@@ -56,7 +56,7 @@ const CustomerServiceOrders = () => {
                       </TableCell>
                       <TableCell className="text-right">
                         <Button size="sm" variant="outline" asChild>
-                          <Link to={`/cliente/ordens/${service.serviceOrderId}`}>
+                          <Link to={`/cliente/servicos/${service.id}`}>
                             <Search className="mr-2 h-4 w-4" />
                             Visualizar
                           </Link>

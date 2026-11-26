@@ -1,3 +1,4 @@
+import PhotoHeading from '@/components/layout/PhotoHeading';
 
 import React from 'react';
 import Navbar from '@/components/layout/Navbar';
@@ -6,18 +7,11 @@ import Footer from '@/components/layout/Footer';
 const Privacy = () => {
   return (
     <div className="min-h-screen bg-white">
-      <Navbar />
-      
-      <div className="section-padding">
+      <Navbar /><PhotoHeading title="Política de privacidade" description="Uso de informações e canais de contato." photo="bancada"/>
+
+      <main className="section-padding">
         <div className="container-standard max-w-4xl">
-          <div className="text-center mb-12">
-            <h1 className="text-4xl font-bold text-tech-primary mb-4 font-inter">
-              Política de Privacidade
-            </h1>
-            <p className="text-lg text-gray-secondary font-inter">
-              Última atualização: 25 de junho de 2025
-            </p>
-          </div>
+
 
           <div className="prose prose-lg max-w-none">
             <div className="space-y-8">
@@ -124,16 +118,16 @@ const Privacy = () => {
                 </p>
                 <div className="mt-4 p-4 bg-gray-light rounded-lg">
                   <p className="text-gray-primary font-inter">
-                    <strong>Email:</strong> privacidade@assistanywhere.com<br />
-                    <strong>Telefone:</strong> (11) 9999-9999<br />
-                    <strong>Endereço:</strong> São Paulo, SP - Brasil
+                    <strong>Email:</strong> comercial@dossgroup.com.br<br />
+                    <strong>Telefone:</strong> (47) 99230-7367<br />
+                    <strong>Endereço:</strong> Joinville, SC - Brasil
                   </p>
                 </div>
               </section>
             </div>
           </div>
         </div>
-      </div>
+      </main>
 
       <Footer />
     </div>

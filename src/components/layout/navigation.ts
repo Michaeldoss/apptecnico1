@@ -1,0 +1,231 @@
+import {
+  Activity,
+  BadgeCheck,
+  BookOpen,
+  Boxes,
+  CalendarDays,
+  ChartColumn,
+  CircleHelp,
+  ClipboardList,
+  Compass,
+  CreditCard,
+  FileText,
+  Handshake,
+  Headphones,
+  HeartPulse,
+  House,
+  Info,
+  Layers,
+  MapPin,
+  MessageSquare,
+  Package,
+  Plus,
+  Search,
+  Settings,
+  ShieldCheck,
+  ShoppingBag,
+  Store,
+  UserRound,
+  UsersRound,
+  Wallet,
+  Wrench,
+  type LucideIcon,
+} from 'lucide-react';
+
+export type Area = 'cliente' | 'tecnico' | 'loja' | 'admin';
+export type Destination = { label: string; to: string; icon: LucideIcon; aliases?: string[] };
+export type MenuGroup = { label: string; items: Destination[] };
+const item = (label: string, to: string, icon: LucideIcon, ...aliases: string[]): Destination => ({
+  label,
+  to,
+  icon,
+  aliases,
+});
+
+export const publicMenu: MenuGroup[] = [
+  {
+    label: 'Assistência',
+    items: [
+      item('Encontrar técnico', '/encontrar-tecnico', Search, '/find-technician'),
+      item('Tipos de serviço', '/servicos', Wrench, '/services'),
+      item('Solicitar atendimento', '/cliente/solicitar-servico', ClipboardList),
+    ],
+  },
+  {
+    label: 'Equipamentos',
+    items: [
+      item('Catálogo de peças', '/store', Boxes),
+      item('Compra e venda de máquinas', '/sell-equipment', Store),
+      item('Anunciar equipamento', '/sell-equipment/create', Plus),
+    ],
+  },
+  {
+    label: 'Ajuda',
+    items: [
+      item('Central de ajuda', '/support', Headphones),
+      item('Perguntas frequentes', '/faq', CircleHelp),
+      item('Fale conosco', '/contact', MessageSquare),
+      item('Sobre o Instalei', '/about', Info),
+    ],
+  },
+];
+export const accessMenu: MenuGroup = {
+  label: 'Acessos',
+  items: [
+    item('Entrar na conta', '/login', UserRound),
+    item('Criar conta', '/register', Plus),
+    item('Portal do cliente', '/cliente/register', Layers),
+    item('Portal do técnico', '/tecnico/register', Wrench, '/technician'),
+    item('Portal da loja', '/loja/register', Store),
+  ],
+};
+export const areas: Record<Area, { label: string; home: string; profile: string; groups: MenuGroup[] }> = {
+  cliente: {
+    label: 'Portal do cliente',
+    home: '/cliente/painel',
+    profile: '/cliente/perfil',
+    groups: [
+      {
+        label: 'Atendimento',
+        items: [
+          item('Visão geral', '/cliente/painel', House, '/cliente/dashboard'),
+          item('Solicitar atendimento', '/cliente/solicitar-servico', Plus),
+          item('Meus serviços', '/cliente/servicos', Wrench, '/cliente/services'),
+          item('Ordens de serviço', '/cliente/ordens', FileText, '/cliente/orders'),
+          item('Agenda', '/cliente/agenda', CalendarDays, '/cliente/schedule'),
+          item('Rastreamento', '/cliente/rastreamento', MapPin, '/cliente/tracking'),
+        ],
+      },
+      {
+        label: 'Equipamentos',
+        items: [
+          item('Minhas máquinas', '/cliente/equipamentos', Boxes, '/cliente/equipment'),
+          item('Manutenção preventiva', '/cliente/manutencao-preventiva', HeartPulse),
+          item('Atendimento urgente', '/cliente/emergencia', Activity),
+        ],
+      },
+      {
+        label: 'Minha conta',
+        items: [
+          item('Pagamentos', '/cliente/pagamentos', CreditCard, '/cliente/payments'),
+          item('Carteira', '/cliente/carteira', Wallet),
+          item('Prontuário técnico', '/cliente/clientes', UsersRound),
+          item('Relatórios', '/cliente/relatorios', ChartColumn),
+          item('Afiliados', '/cliente/afiliados', Handshake),
+          item('Meu perfil', '/cliente/perfil', UserRound, '/cliente/profile'),
+        ],
+      },
+    ],
+  },
+  tecnico: {
+    label: 'Portal do técnico',
+    home: '/tecnico/painel',
+    profile: '/tecnico/perfil',
+    groups: [
+      {
+        label: 'Atendimento',
+        items: [
+          item('Visão geral', '/tecnico/painel', House, '/tecnico/dashboard'),
+          item('Chamados', '/tecnico/servicos', Wrench),
+          item('Ordens de serviço', '/tecnico/ordens-servico', ClipboardList, '/tecnico/service-orders'),
+          item('Agenda', '/tecnico/agenda', CalendarDays, '/tecnico/schedule'),
+          item('Mensagens', '/tecnico/mensagens', MessageSquare, '/tecnico/chat'),
+        ],
+      },
+      {
+        label: 'Oficina',
+        items: [
+          item('Clientes', '/tecnico/clientes', UsersRound, '/tecnico/customers'),
+          item('Equipamentos', '/tecnico/equipamentos', Boxes, '/tecnico/equipment'),
+          item('Peças', '/tecnico/pecas', Package, '/tecnico/parts'),
+          item('Simulação de atendimento', '/tecnico/simulacao', BookOpen),
+        ],
+      },
+      {
+        label: 'Minha conta',
+        items: [
+          item('Ganhos', '/tecnico/pagamentos', Wallet, '/tecnico/payments'),
+          item('Planos', '/tecnico/planos', BadgeCheck, '/tecnico/subscription'),
+          item('Afiliados', '/tecnico/afiliados', Handshake),
+          item('Meu perfil', '/tecnico/perfil', UserRound, '/tecnico/profile'),
+          item('Configurações', '/tecnico/configuracoes', Settings, '/tecnico/settings'),
+        ],
+      },
+    ],
+  },
+  loja: {
+    label: 'Portal da loja',
+    home: '/loja/dashboard',
+    profile: '/loja/profile',
+    groups: [
+      {
+        label: 'Operação',
+        items: [
+          item('Visão geral', '/loja/dashboard', House),
+          item('Produtos', '/loja/products', Package),
+          item('Cadastrar produto', '/loja/products/create', Plus),
+          item('Pedidos', '/loja/orders', ClipboardList),
+          item('Estoque', '/loja/estoque', Boxes),
+        ],
+      },
+      {
+        label: 'Minha loja',
+        items: [
+          item('Financeiro', '/loja/financeiro', Wallet, '/loja/financial'),
+          item('Avaliações', '/loja/avaliacoes', BadgeCheck),
+          item('Afiliados', '/loja/afiliados', Handshake),
+          item('Perfil da loja', '/loja/profile', Store, '/store/profile'),
+          item('Configurações', '/loja/configuracoes', Settings),
+        ],
+      },
+    ],
+  },
+  admin: {
+    label: 'Administração',
+    home: '/admin/painel',
+    profile: '/admin/configuracoes',
+    groups: [
+      {
+        label: 'Gestão',
+        items: [
+          item('Visão geral', '/admin/painel', House, '/admin/dashboard'),
+          item('Usuários', '/admin/usuarios', UsersRound, '/admin/users'),
+          item('Perfis de acesso', '/admin/roles', ShieldCheck),
+          item('Serviços', '/admin/services', ClipboardList),
+          item('Pagamentos', '/admin/payments', CreditCard),
+          item('Relatórios', '/admin/reports', ChartColumn),
+          item('Configurações', '/admin/configuracoes', Settings, '/admin/settings'),
+        ],
+      },
+    ],
+  },
+};
+export function areaForRole(role?: string | null): Area | undefined {
+  return (
+    { customer: 'cliente', technician: 'tecnico', company: 'loja', admin: 'admin' } as Record<string, Area>
+  )[role ?? ''];
+}
+export function activePage(groups: MenuGroup[], path: string) {
+  const options = groups
+    .flatMap((g) => g.items)
+    .flatMap((entry) => [entry.to, ...(entry.aliases ?? [])].map((url) => ({ entry, url })));
+  return options
+    .filter(({ url }) => path === url || path.startsWith(url + '/'))
+    .sort((a, b) => b.url.length - a.url.length)[0]?.entry;
+}
+export function destinationAfterLogin(role: string, requested?: string) {
+  const area = areaForRole(role);
+  if (!area) return '/';
+  const path = requested?.split(/[?#]/)[0];
+  const page = path && activePage(areas[area].groups, path);
+  return page && requested && !requested.includes('\\') ? requested : areas[area].home;
+}
+export const extraPages = [
+  item('Recuperar senha', '/forgot-password', UserRound),
+  item('Redefinir senha', '/reset-password', UserRound),
+  item('Minha lista de cotação', '/carrinho', ShoppingBag),
+  item('Privacidade', '/privacy', ShieldCheck),
+  item('Termos de uso', '/terms', FileText),
+  item('Marketplace', '/marketplace', Store),
+  item('Início', '/', Compass),
+];

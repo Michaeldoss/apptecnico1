@@ -1,3 +1,4 @@
+import {destinationAfterLogin} from '@/components/layout/navigation';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -60,16 +61,12 @@ const GoogleAuthCallback: React.FC = () => {
     handleGoogleCallback();
   }, [navigate]);
 
-  const redirectToDashboard = (role: string) => {
-    const dashboardPaths: Record<string, string> = {
-      cliente: '/cliente/dashboard',
-      tecnico: '/tecnico/dashboard',
-      loja: '/loja/dashboard',
-      admin: '/admin/dashboard',
-    };
-
-    const path = dashboardPaths[role] || '/';
-    navigate(path);
+  const redirectToDashboard = (role: string, reload = false) => {
+    const roles: Record<string,string>={cliente:'customer',tecnico:'technician',loja:'company',admin:'admin'};
+    const requested=sessionStorage.getItem('instalei-after-google')??undefined;
+    sessionStorage.removeItem('instalei-after-google');
+    const destination=destinationAfterLogin(roles[role]??role,requested);
+    if(reload)window.location.replace(destination);else navigate(destination,{replace:true});
   };
 
   const handleUserTypeSelection = async (userType: 'customer' | 'technician' | 'company') => {
@@ -151,7 +148,8 @@ const GoogleAuthCallback: React.FC = () => {
         description: "Complete seu perfil para começar a usar a plataforma.",
       });
 
-      redirectToDashboard(tipo);
+      await supabase.auth.refreshSession();
+      redirectToDashboard(tipo,true);
     } catch (error) {
       console.error('Error creating user profile:', error);
       toast({

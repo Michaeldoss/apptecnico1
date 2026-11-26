@@ -7,7 +7,9 @@ import { AuthProvider } from '@/context/AuthContext';
 import './index.css';
 import './identity.css';
 import './photography.css';
+import './workspace-design.css';
 
+try { if (localStorage.getItem('instalei-density') === 'compact') document.documentElement.dataset.density = 'compact'; } catch {}
 const root = createRoot(document.getElementById("root")!);
 root.render(
   <React.StrictMode>

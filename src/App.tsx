@@ -1,97 +1,77 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { Toaster as NoticeToaster } from '@/components/ui/toaster';
 import { Toaster } from '@/components/ui/sonner';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import SecurityHeaderProvider from '@/components/security/SecurityHeaderProvider';
+import Workspace from '@/components/layout/Workspace';
 import { ScrollToTop } from '@/components/ScrollToTop';
 
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import { CartProvider } from '@/hooks/useCart';
-import TestRunner from '@/pages/TestRunner';
+const TestRunner = import.meta.env.DEV && React.lazy(() => import('@/pages/TestRunner'));
 
 // Pages
 import Index from '@/pages/Index';
-import NotFound from '@/pages/NotFound';
-import Login from '@/pages/Login';
-import NewRegister from '@/pages/NewRegister';
-import UnifiedLogin from '@/pages/UnifiedLogin';
-import UnifiedRegister from '@/pages/UnifiedRegister';
-import GoogleAuthCallback from '@/components/auth/GoogleAuthCallback';
-import ProductDetails from '@/pages/ProductDetails';
+const NotFound = React.lazy(() => import('@/pages/NotFound'));
+const Login = React.lazy(() => import('@/pages/Login'));
+const NewRegister = React.lazy(() => import('@/pages/NewRegister'));
+const UnifiedLogin = React.lazy(() => import('@/pages/UnifiedLogin'));
+const UnifiedRegister = React.lazy(() => import('@/pages/UnifiedRegister'));
+const GoogleAuthCallback = React.lazy(() => import('@/components/auth/GoogleAuthCallback'));
 
-import CustomerAffiliates from '@/pages/customer/Affiliates';
+const CustomerAffiliates = React.lazy(() => import('@/pages/customer/Affiliates'));
 import TechnicianLayout from '@/components/layout/TechnicianLayout';
-import TechnicianAffiliates from '@/pages/technician/Affiliates';
-import CompanyAffiliates from '@/pages/store/CompanyAffiliates';
-import FindTechnician from '@/pages/FindTechnician';
-import Store from '@/pages/Store';
-import Marketplace from '@/pages/Marketplace';
-import CategoryPage from '@/pages/store/CategoryPage';
-import SellEquipment from '@/pages/SellEquipment';
-import SellEquipmentCreate from '@/pages/SellEquipmentCreate';
-import Services from '@/pages/Services';
-import About from '@/pages/About';
-import Contact from '@/pages/Contact';
-import Support from '@/pages/Support';
-import FAQ from '@/pages/FAQ';
+const TechnicianAffiliates = React.lazy(() => import('@/pages/technician/Affiliates'));
+const CompanyAffiliates = React.lazy(() => import('@/pages/store/CompanyAffiliates'));
+const FindTechnician = React.lazy(() => import('@/pages/FindTechnician'));
+const EquipmentCenter = React.lazy(() => import('@/pages/EquipmentCenter'));
+const PortalOverview = React.lazy(() => import('@/pages/PortalOverview'));
+const AdminRecords = React.lazy(() => import('@/pages/admin/Records'));
+const Maintenance=React.lazy(()=>import('@/pages/customer/Maintenance'));
+const Worklist=React.lazy(()=>import('@/pages/technician/Worklist'));
+const Stock=React.lazy(()=>import('@/pages/store/Stock'));
+const AccountProfile=React.lazy(()=>import('@/pages/AccountProfile'));
+const PortalSettings=React.lazy(()=>import('@/pages/PortalSettings'));
+const Contacts=React.lazy(()=>import('@/pages/technician/Contacts'));
+const Catalog = React.lazy(() => import('@/pages/Catalog'));
+const CategoryPage = React.lazy(() => import('@/pages/store/CategoryPage'));
+const Services = React.lazy(() => import('@/pages/Services'));
+const About = React.lazy(() => import('@/pages/About'));
+const Contact = React.lazy(() => import('@/pages/Contact'));
+const Support = React.lazy(() => import('@/pages/Support'));
+const FAQ = React.lazy(() => import('@/pages/FAQ'));
 
 // Customer pages
-import CustomerDashboard from '@/pages/customer/Dashboard';
-import CustomerProfile from '@/pages/customer/Profile';
-import CustomerServices from '@/pages/customer/Services';
-import CustomerServiceDetails from '@/pages/customer/ServiceDetails';
-import CustomerEquipment from '@/pages/customer/Equipment';
-import CustomerPayments from '@/pages/customer/Payments';
-import CustomerPaymentDetails from '@/pages/customer/PaymentDetails';
-import CustomerServiceOrders from '@/pages/customer/ServiceOrders';
-import CustomerTracking from '@/pages/customer/Tracking';
-import CustomerClients from '@/pages/customer/Clients';
-import CustomerSchedule from '@/pages/customer/Schedule';
-import CustomerServiceRequest from '@/pages/customer/ServiceRequest';
-import CustomerEmergency from '@/pages/customer/Emergency';
-import CustomerPreventiveMaintenance from '@/pages/customer/PreventiveMaintenance';
-import CustomerBusinessReports from '@/pages/customer/BusinessReports';
-import CustomerWallet from '@/pages/customer/Wallet';
+const CustomerSchedule = React.lazy(() => import('@/pages/customer/Schedule'));
+const CustomerOrderCenter = React.lazy(() => import('@/pages/customer/OrderCenter'));
+const CustomerServiceRequest = React.lazy(() => import('@/pages/customer/OrderCenter').then(module => ({ default: module.OrderRequest })));
+const CustomerWallet = React.lazy(() => import('@/pages/customer/Wallet'));
 
 // Technician pages
-import TechnicianDashboard from '@/pages/technician/Dashboard';
-import TechnicianProfile from '@/pages/technician/Profile';
-import TechnicianServices from '@/pages/technician/Services';
-import TechnicianServiceOrders from '@/pages/technician/ServiceOrders';
-import TechnicianCustomers from '@/pages/technician/Customers';
-import TechnicianEquipments from '@/pages/technician/Equipments';
-import TechnicianSettings from '@/pages/technician/Settings';
-import TechnicianChat from '@/pages/technician/Chat';
-import TechnicianParts from '@/pages/technician/Parts';
-import TechnicianPayments from '@/pages/technician/Payments';
-import TechnicianSubscription from '@/pages/technician/Subscription';
-import TechnicianSchedule from '@/pages/technician/Schedule';
-import TechnicianRegister from '@/pages/technician/Register';
-import ClientRegister from '@/pages/ClientRegister';
-import StoreRegister from '@/pages/StoreRegister';
-import SimulationDemo from '@/pages/technician/SimulationDemo';
+const TechnicianServiceOrders = React.lazy(() => import('@/pages/technician/ServiceOrders'));
+const TechnicianParts = React.lazy(() => import('@/pages/technician/Parts'));
+const TechnicianPayments = React.lazy(() => import('@/pages/technician/Payments'));
+const TechnicianSubscription = React.lazy(() => import('@/pages/technician/Subscription'));
+const TechnicianRegister = React.lazy(() => import('@/pages/technician/Register'));
+const ClientRegister = React.lazy(() => import('@/pages/ClientRegister'));
+const StoreRegister = React.lazy(() => import('@/pages/StoreRegister'));
+const SimulationDemo = React.lazy(() => import('@/pages/technician/SimulationDemo'));
 
 // Store pages
-import CompanyDashboard from '@/pages/store/CompanyDashboard';
-import CompanyRegister from '@/pages/store/CompanyRegister';
-import CompanyProducts from '@/pages/store/CompanyProducts';
-import CompanyOrders from '@/pages/store/CompanyOrders';
-import CompanyFinancial from '@/pages/store/CompanyFinancial';
-import CompanyReviews from '@/pages/store/CompanyReviews';
-import CompanyInventory from '@/pages/store/CompanyInventory';
-import CompanyProfile from '@/pages/store/CompanyProfile';
-import CompanySettings from '@/pages/store/CompanySettings';
-import ProductCreate from '@/pages/store/ProductCreate';
+const AccountRecovery = React.lazy(() => import('@/pages/AccountRecovery'));
+const Terms = React.lazy(() => import('@/pages/Terms'));
+const Privacy = React.lazy(() => import('@/pages/Privacy'));
+const CompanyProducts = React.lazy(() => import('@/pages/store/CompanyProducts'));
+const CompanyOrders = React.lazy(() => import('@/pages/store/CompanyOrders'));
+const CompanyFinancial = React.lazy(() => import('@/pages/store/CompanyFinancial'));
+const CompanyReviews = React.lazy(() => import('@/pages/store/CompanyReviews'));
+const ProductCreate = React.lazy(() => import('@/pages/store/ProductCreate'));
 
 // Admin pages
-import AdminDashboard from '@/pages/admin/Dashboard';
-import AdminUsers from '@/pages/admin/AdminUsers';
-import AdminPayments from '@/pages/admin/AdminPayments';
-import AdminServices from '@/pages/admin/AdminServices';
-import AdminReports from '@/pages/admin/AdminReports';
-import AdminRoles from '@/pages/admin/Roles';
-import AdminSettings from '@/pages/admin/Settings';
+const AdminRoles = React.lazy(() => import('@/pages/admin/Roles'));
 
+function TechnicianTools(){return TestRunner ? <Workspace area="admin" title="Diagnóstico"><TestRunner/></Workspace> : null;}
 const queryClient = new QueryClient();
 
 function App() {
@@ -102,10 +82,13 @@ function App() {
           <Router>
             <ScrollToTop />
             <div className="App">
-            <Routes>
+            <React.Suspense fallback={<main className="ux-loading" role="status">Abrindo página…</main>}><Routes>
               {/* Public routes */}
               <Route path="/" element={<Index />} />
               <Route path="/login" element={<UnifiedLogin />} />
+              <Route path="/forgot-password" element={<AccountRecovery key="request"/>} />
+              <Route path="/reset-password" element={<AccountRecovery key="reset" reset/>} />
+              <Route path="/terms" element={<Terms/>} /><Route path="/privacy" element={<Privacy/>} />
               <Route path="/auth/callback" element={<GoogleAuthCallback />} />
               <Route path="/register" element={<UnifiedRegister />} />
               {/* Legacy routes - redirecting to new unified system */}
@@ -117,25 +100,30 @@ function App() {
               <Route path="/loja/register" element={<StoreRegister />} />
               <Route path="/find-technician" element={<FindTechnician />} />
               <Route path="/encontrar-tecnico" element={<FindTechnician />} />
-              <Route path="/store" element={<Store />} />
-              <Route path="/store/product/:codigo" element={<ProductDetails />} />
-              <Route path="/marketplace" element={<Marketplace />} />
+              <Route path="/store" element={<Catalog mode="parts"/>} />
+              <Route path="/store/product/:codigo" element={<Catalog mode="reference"/>} />
+              <Route path="/marketplace" element={<Catalog mode="parts"/>} />
+              <Route path="/marketplace/produto/:id" element={<Catalog mode="item"/>}/>
+              <Route path="/produto/:id" element={<Catalog mode="item"/>}/>
+              <Route path="/carrinho" element={<Catalog mode="cart"/>}/>
+              <Route path="/checkout" element={<Catalog mode="cart"/>}/>
+              <Route path="/store/register" element={<Navigate to="/loja/register" replace/>}/>
               <Route path="/store/category/:categorySlug" element={<CategoryPage />} />
-              <Route path="/sell-equipment" element={<SellEquipment />} />
-              <Route path="/sell-equipment/create" element={<SellEquipmentCreate />} />
+              <Route path="/sell-equipment" element={<Catalog mode="machines"/>} />
+              <Route path="/sell-equipment/create" element={<Catalog mode="publish"/>} />
               <Route path="/services" element={<Services />} />
               <Route path="/servicos" element={<Services />} />
               <Route path="/about" element={<About />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/support" element={<Support />} />
               <Route path="/faq" element={<FAQ />} />
-              <Route path="/test-runner" element={<TestRunner />} />
+              {import.meta.env.DEV && <Route path="/test-runner" element={<ProtectedRoute userType="admin"><TechnicianTools/></ProtectedRoute>}/>}
                
                {/* Store routes */}
-               <Route path="/loja/register" element={<CompanyRegister />} />
+
                <Route path="/loja/dashboard" element={
                  <ProtectedRoute userType="company">
-                   <CompanyDashboard />
+                   <PortalOverview area="loja"/>
                  </ProtectedRoute>
                } />
                <Route path="/loja/products" element={
@@ -170,7 +158,7 @@ function App() {
                } />
                 <Route path="/loja/estoque" element={
                   <ProtectedRoute userType="company">
-                    <CompanyInventory />
+                    <Stock/>
                   </ProtectedRoute>
                 } />
                  <Route path="/loja/afiliados" element={
@@ -180,34 +168,34 @@ function App() {
                  } />
                  <Route path="/loja/profile" element={
                    <ProtectedRoute userType="company">
-                     <CompanyProfile />
+                     <AccountProfile area="loja"/>
                   </ProtectedRoute>
                 } />
                 <Route path="/loja/configuracoes" element={
                   <ProtectedRoute userType="company">
-                    <CompanySettings />
+                    <PortalSettings area="loja"/>
                   </ProtectedRoute>
                 } />
                   <Route path="/store/profile" element={
                    <ProtectedRoute userType="company">
-                     <CompanyProfile />
+                     <AccountProfile area="loja"/>
                    </ProtectedRoute>
                  } />
                
                {/* Customer routes */}
               <Route path="/cliente/painel" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerDashboard />
+                  <PortalOverview area="cliente"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/dashboard" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerDashboard />
+                  <PortalOverview area="cliente"/>
                 </ProtectedRoute>
               } />
                <Route path="/cliente/perfil" element={
                  <ProtectedRoute userType="customer">
-                   <CustomerProfile />
+                   <AccountProfile area="cliente"/>
                  </ProtectedRoute>
                } />
                 <Route path="/cliente/afiliados" element={
@@ -217,82 +205,82 @@ function App() {
                 } />
               <Route path="/cliente/profile" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerProfile />
+                  <AccountProfile area="cliente"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/servicos" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerServices />
+                  <CustomerOrderCenter view="list"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/services" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerServices />
+                  <CustomerOrderCenter view="list"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/servicos/:id" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerServiceDetails />
+                  <CustomerOrderCenter view="detail"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/services/:id" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerServiceDetails />
+                  <CustomerOrderCenter view="detail"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/equipamentos" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerEquipment />
+                  <EquipmentCenter area="cliente"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/equipment" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerEquipment />
+                  <EquipmentCenter area="cliente"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/ordens" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerServiceOrders />
+                  <CustomerOrderCenter view="orders"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/orders" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerServiceOrders />
+                  <CustomerOrderCenter view="orders"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/pagamentos" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerPayments />
+                  <CustomerOrderCenter view="payments"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/payments" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerPayments />
+                  <CustomerOrderCenter view="payments"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/pagamentos/:id" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerPaymentDetails />
+                  <CustomerOrderCenter view="payment"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/payments/:id" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerPaymentDetails />
+                  <CustomerOrderCenter view="payment"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/rastreamento" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerTracking />
+                  <CustomerOrderCenter view="tracking"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/tracking" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerTracking />
+                  <CustomerOrderCenter view="tracking"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/clientes" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerClients />
+                  <Maintenance mode="history"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/agenda" element={
@@ -312,17 +300,17 @@ function App() {
               } />
               <Route path="/cliente/emergencia" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerEmergency />
+                  <Maintenance mode="urgent"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/manutencao-preventiva" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerPreventiveMaintenance />
+                  <Maintenance mode="preventive"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/relatorios" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerBusinessReports />
+                  <Maintenance mode="reports"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/carteira" element={
@@ -334,27 +322,27 @@ function App() {
               {/* Technician routes */}
               <Route path="/tecnico/painel" element={
                 <ProtectedRoute userType="technician">
-                  <TechnicianDashboard />
+                  <PortalOverview area="tecnico"/>
                 </ProtectedRoute>
               } />
               <Route path="/tecnico/dashboard" element={
                 <ProtectedRoute userType="technician">
-                  <TechnicianDashboard />
+                  <PortalOverview area="tecnico"/>
                 </ProtectedRoute>
               } />
               <Route path="/tecnico/perfil" element={
                 <ProtectedRoute userType="technician">
-                  <TechnicianProfile />
+                  <AccountProfile area="tecnico"/>
                 </ProtectedRoute>
               } />
               <Route path="/tecnico/profile" element={
                 <ProtectedRoute userType="technician">
-                  <TechnicianProfile />
+                  <AccountProfile area="tecnico"/>
                 </ProtectedRoute>
               } />
               <Route path="/tecnico/servicos" element={
                 <ProtectedRoute userType="technician">
-                  <TechnicianServices />
+                  <Worklist/>
                 </ProtectedRoute>
               } />
               <Route path="/tecnico/ordens-servico" element={
@@ -369,12 +357,12 @@ function App() {
               } />
               <Route path="/tecnico/mensagens" element={
                 <ProtectedRoute userType="technician">
-                  <TechnicianChat />
+                  <Contacts messages/>
                 </ProtectedRoute>
               } />
               <Route path="/tecnico/chat" element={
                 <ProtectedRoute userType="technician">
-                  <TechnicianChat />
+                  <Contacts messages/>
                 </ProtectedRoute>
               } />
               <Route path="/tecnico/pecas" element={
@@ -409,7 +397,7 @@ function App() {
               } />
               <Route path="/tecnico/agenda" element={
                 <ProtectedRoute userType="technician">
-                  <TechnicianSchedule />
+                  <Worklist schedule/>
                 </ProtectedRoute>
               } />
               <Route path="/tecnico/simulacao" element={
@@ -419,37 +407,37 @@ function App() {
               } />
               <Route path="/tecnico/schedule" element={
                 <ProtectedRoute userType="technician">
-                  <TechnicianSchedule />
+                  <Worklist schedule/>
                 </ProtectedRoute>
               } />
               <Route path="/tecnico/clientes" element={
                 <ProtectedRoute userType="technician">
-                  <TechnicianCustomers />
+                  <Contacts/>
                 </ProtectedRoute>
               } />
               <Route path="/tecnico/customers" element={
                 <ProtectedRoute userType="technician">
-                  <TechnicianCustomers />
+                  <Contacts/>
                 </ProtectedRoute>
               } />
               <Route path="/tecnico/equipamentos" element={
                 <ProtectedRoute userType="technician">
-                  <TechnicianEquipments />
+                  <EquipmentCenter area="tecnico"/>
                 </ProtectedRoute>
               } />
               <Route path="/tecnico/equipment" element={
                 <ProtectedRoute userType="technician">
-                  <TechnicianEquipments />
+                  <EquipmentCenter area="tecnico"/>
                 </ProtectedRoute>
               } />
               <Route path="/tecnico/configuracoes" element={
                 <ProtectedRoute userType="technician">
-                  <TechnicianSettings />
+                  <PortalSettings area="tecnico"/>
                 </ProtectedRoute>
               } />
                <Route path="/tecnico/settings" element={
                  <ProtectedRoute userType="technician">
-                   <TechnicianSettings />
+                   <PortalSettings area="tecnico"/>
                  </ProtectedRoute>
                } />
                <Route path="/tecnico/afiliados" element={
@@ -461,37 +449,37 @@ function App() {
               {/* Admin routes */}
               <Route path="/admin/painel" element={
                 <ProtectedRoute userType="admin">
-                  <AdminDashboard />
+                  <PortalOverview area="admin"/>
                 </ProtectedRoute>
               } />
               <Route path="/admin/dashboard" element={
                 <ProtectedRoute userType="admin">
-                  <AdminDashboard />
+                  <PortalOverview area="admin"/>
                 </ProtectedRoute>
               } />
               <Route path="/admin/usuarios" element={
                 <ProtectedRoute userType="admin">
-                  <AdminUsers />
+                  <AdminRecords view="users"/>
                 </ProtectedRoute>
               } />
               <Route path="/admin/users" element={
                 <ProtectedRoute userType="admin">
-                  <AdminUsers />
+                  <AdminRecords view="users"/>
                 </ProtectedRoute>
               } />
               <Route path="/admin/payments" element={
                 <ProtectedRoute userType="admin">
-                  <AdminPayments />
+                  <AdminRecords view="payments"/>
                 </ProtectedRoute>
               } />
               <Route path="/admin/services" element={
                 <ProtectedRoute userType="admin">
-                  <AdminServices />
+                  <AdminRecords view="services"/>
                 </ProtectedRoute>
               } />
               <Route path="/admin/reports" element={
                 <ProtectedRoute userType="admin">
-                  <AdminReports />
+                  <AdminRecords view="reports"/>
                 </ProtectedRoute>
               } />
               <Route path="/admin/roles" element={
@@ -501,20 +489,20 @@ function App() {
               } />
               <Route path="/admin/configuracoes" element={
                 <ProtectedRoute userType="admin">
-                  <AdminSettings />
+                  <PortalSettings area="admin"/>
                 </ProtectedRoute>
               } />
               <Route path="/admin/settings" element={
                 <ProtectedRoute userType="admin">
-                  <AdminSettings />
+                  <PortalSettings area="admin"/>
                 </ProtectedRoute>
               } />
 
               {/* 404 route */}
               <Route path="*" element={<NotFound />} />
-            </Routes>
+            </Routes></React.Suspense>
           </div>
-          <Toaster />
+          <Toaster /><NoticeToaster/>
         </Router>
       </CartProvider>
     </QueryClientProvider>

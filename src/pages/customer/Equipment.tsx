@@ -19,7 +19,7 @@ import {
   MapPin,
   Calendar
 } from 'lucide-react';
-import { useCustomerDashboard } from '@/hooks/useCustomerDashboard';
+
 import { useEquipment } from '@/hooks/useEquipment';
 import { Equipment } from '@/types/equipment';
 import EquipmentForm from '@/components/equipment/EquipmentForm';
@@ -55,9 +55,9 @@ interface CustomerEquipment extends Equipment {
 }
 
 const CustomerEquipment = () => {
-  const { equipment: mockEquipment } = useCustomerDashboard();
+
   const { 
-    equipment, 
+    equipment, error, isLoading,
     addEquipment, 
     updateEquipment, 
     deleteEquipment, 
@@ -74,7 +74,7 @@ const CustomerEquipment = () => {
   const [equipmentToDelete, setEquipmentToDelete] = useState<number | null>(null);
   
   // Use equipment array from useEquipment hook (initially empty)
-  const displayEquipment = equipment.length > 0 ? equipment : mockEquipment;
+  const displayEquipment: CustomerEquipment[] = equipment;
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -98,7 +98,7 @@ const CustomerEquipment = () => {
 
   const handleViewServiceOrders = (equipment: CustomerEquipment) => {
     console.log('Viewing service orders for:', equipment.type);
-    window.location.href = `/cliente/servicos?equipment=${equipment.id}`;
+    window.location.href = `/cliente/servicos?busca=${encodeURIComponent(equipment.name)}`;
   };
 
   const handleViewParts = (equipment: CustomerEquipment) => {
@@ -108,7 +108,7 @@ const CustomerEquipment = () => {
 
   const handleRequestService = (equipment: CustomerEquipment) => {
     console.log('Requesting service for:', equipment.type);
-    window.location.href = `/cliente/solicitar?equipment=${equipment.id}`;
+    window.location.href = `/cliente/solicitar-servico?equipment=${equipment.id}`;
   };
 
   const handleDeleteEquipment = (equipmentId: number) => {
@@ -130,27 +130,24 @@ const CustomerEquipment = () => {
       brand: equipment.brand,
       serialNumber: equipment.serialNumber,
       purchaseDate: equipment.purchaseDate,
-      lastMaintenanceDate: equipment.lastMaintenance,
-      status: 'operational',
+      lastMaintenanceDate: equipment.lastMaintenanceDate,
+      status: equipment.status,
       notes: equipment.notes
     };
     setEditingEquipment(equipmentForForm);
     setIsFormOpen(true);
   };
 
-  const handleSaveEquipment = (equipmentData: any) => {
-    if (editingEquipment) {
-      updateEquipment(editingEquipment.id, equipmentData);
-    } else {
-      addEquipment(equipmentData);
-    }
+  const handleSaveEquipment = async (equipmentData: Omit<Equipment, 'id'>) => {
+    const saved = editingEquipment ? await updateEquipment(editingEquipment.id, equipmentData) : await addEquipment(equipmentData);
+    if (!saved) return;
     setIsFormOpen(false);
     setEditingEquipment(null);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (equipmentToDelete !== null) {
-      deleteEquipment(equipmentToDelete);
+      await deleteEquipment(equipmentToDelete);
       setEquipmentToDelete(null);
     }
   };
@@ -180,7 +177,7 @@ const CustomerEquipment = () => {
           </Button>
         </div>
 
-        {/* Grid de Equipamentos */}
+        {error && <p role="alert">Não foi possível consultar os equipamentos. Tente novamente.</p>}{isLoading && <p role="status">Consultando equipamentos…</p>}{/* Grid de Equipamentos */}
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-8">
           {displayEquipment.map((item) => (
             <Card key={item.id} className="bg-white border-2 border-gray-200 hover:border-yellow-400 hover:shadow-xl transition-all duration-300 overflow-hidden">

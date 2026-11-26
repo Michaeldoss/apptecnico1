@@ -1,3 +1,4 @@
+import { technicianPopup } from './technicianPopup';
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -99,44 +100,7 @@ const SimpleLeafletMap: React.FC<SimpleLeafletMapProps> = ({
 
       const marker = L.marker(position)
         .addTo(mapInstance.current!)
-        .bindPopup(`
-          <div style="max-width: 250px;">
-            <div style="font-weight: bold; font-size: 16px; margin-bottom: 8px;">${technician.name}</div>
-            
-            <div style="display: flex; align-items: center; gap: 4px; margin-bottom: 8px;">
-              <span style="color: #fbbf24;">★</span>
-              <span style="font-weight: 600;">${technician.rating}</span>
-              <span style="color: #6b7280; font-size: 14px;">(${technician.reviewCount} avaliações)</span>
-            </div>
-            
-            <div style="display: flex; align-items: center; gap: 4px; margin-bottom: 8px;">
-              <span style="color: #6b7280;">📍</span>
-              <span style="font-size: 14px;">${technician.location}</span>
-            </div>
-            
-            <div style="margin-bottom: 12px;">
-              <div style="font-weight: 600; font-size: 14px; margin-bottom: 4px;">Especialidades:</div>
-              <div style="color: #6b7280; font-size: 14px;">
-                ${technician.specialties.slice(0, 3).join(', ')}${technician.specialties.length > 3 ? '...' : ''}
-              </div>
-            </div>
-            
-            ${technician.pricing ? `
-              <div style="background: #f9fafb; padding: 8px; border-radius: 6px; margin-bottom: 12px; font-size: 14px;">
-                <div>Orçamento: <span style="color: #059669; font-weight: 600;">Gratuito</span></div>
-                <div>Visita: <span style="font-weight: 600;">R$ ${technician.pricing.visitPrice}</span></div>
-                <div>Mão de obra: <span style="font-weight: 600;">R$ ${technician.pricing.laborPrice}/h</span></div>
-              </div>
-            ` : ''}
-            
-            <button 
-              onclick="window.open('https://www.google.com/maps/search/${encodeURIComponent(technician.name + ' ' + technician.location)}', '_blank')"
-              style="background: #3b82f6; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; width: 100%; font-size: 14px;"
-            >
-              🔗 Ver no Google Maps
-            </button>
-          </div>
-        `);
+        .bindPopup(technicianPopup(technician));
 
       marker.on('click', () => {
         setSelectedTechnician(technician);

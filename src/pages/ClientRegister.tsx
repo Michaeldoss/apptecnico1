@@ -216,7 +216,7 @@ const ClientRegister = () => {
         if (result.redirectPath) {
           navigate(result.redirectPath);
         } else {
-          navigate('/customer/profile-complete');
+          navigate('/cliente/perfil');
         }
       } else {
         toast({
@@ -252,7 +252,7 @@ const ClientRegister = () => {
         if (result.redirectPath) {
           navigate(result.redirectPath, { replace: true });
         } else {
-          navigate('/customer/dashboard');
+          navigate('/cliente/painel');
         }
       } else {
         toast({

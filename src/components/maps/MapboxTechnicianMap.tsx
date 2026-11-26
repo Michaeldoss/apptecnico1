@@ -1,3 +1,4 @@
+import { technicianPopup } from './technicianPopup';
 import React, { useEffect, useRef, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
@@ -177,17 +178,7 @@ const MapboxTechnicianMap: React.FC<MapboxTechnicianMapProps> = ({
         const marker = new mapboxgl.Marker(el)
           .setLngLat([techLng, techLat])
           .setPopup(
-            new mapboxgl.Popup({ offset: 25 }).setHTML(`
-              <div class="p-2">
-                <h3 class="font-semibold">${technician.name}</h3>
-                <p class="text-sm text-gray-600">${technician.location}</p>
-                <p class="text-sm">${technician.specialties.slice(0, 2).join(', ')}</p>
-                <div class="mt-2 flex gap-1">
-                  <button onclick="window.open('https://www.google.com/maps/search/${encodeURIComponent(technician.name + ' - ' + technician.location)}/@${techLat},${techLng},15z', '_blank')" class="text-xs bg-blue-500 text-white px-2 py-1 rounded">Ver no Maps</button>
-                  <button onclick="window.open('https://www.google.com/maps/dir/${userLocation?.lat || -23.5505},${userLocation?.lng || -46.6333}/${techLat},${techLng}', '_blank')" class="text-xs bg-green-500 text-white px-2 py-1 rounded">Rota</button>
-                </div>
-              </div>
-            `)
+            new mapboxgl.Popup({ offset: 25 }).setDOMContent(technicianPopup(technician))
           )
           .addTo(map.current);
 

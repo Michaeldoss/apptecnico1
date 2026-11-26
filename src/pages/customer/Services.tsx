@@ -61,7 +61,7 @@ const CustomerServices = () => {
           
           <div className="flex items-center gap-2">
             <Button asChild className="bg-white text-blue-600 hover:bg-gray-100">
-              <Link to="/store">Solicitar Novo Serviço</Link>
+              <Link to="/cliente/solicitar-servico">Solicitar Novo Serviço</Link>
             </Button>
           </div>
         </div>

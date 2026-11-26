@@ -9,6 +9,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogFooter 
 } from '@/components/ui/dialog';
 import { Equipment, EquipmentType, getAllEquipmentTypes } from '@/types/equipment';
@@ -23,7 +24,7 @@ import {
 interface EquipmentFormProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (equipment: Omit<Equipment, 'id'> | Partial<Equipment> & { id: number }) => void;
+  onSave: (equipment: Omit<Equipment, 'id'>) => void | Promise<void>;
   equipment?: Equipment;
 }
 
@@ -80,24 +81,20 @@ const EquipmentForm: React.FC<EquipmentFormProps> = ({ isOpen, onClose, onSave, 
     setFormData(prev => ({ ...prev, [name]: value }));
   };
   
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isEditing && equipment) {
-      onSave({
-        id: equipment.id,
-        ...formData
-      });
-    } else {
-      onSave(formData as Omit<Equipment, 'id'>);
-    }
-    onClose();
+  const [saving, setSaving] = useState(false);
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    try { await onSave(formData as Omit<Equipment, 'id'>); }
+    finally { setSaving(false); }
   };
   
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>{isEditing ? 'Editar Equipamento' : 'Adicionar Novo Equipamento'}</DialogTitle>
+          <DialogTitle>{isEditing ? 'Editar Equipamento' : 'Adicionar Novo Equipamento'}</DialogTitle><DialogDescription>Informe o nome e o tipo da máquina. Acrescente os dados de identificação que tiver disponíveis.</DialogDescription>
         </DialogHeader>
         
         <form onSubmit={handleSubmit} className="space-y-4 py-4">
@@ -115,12 +112,12 @@ const EquipmentForm: React.FC<EquipmentFormProps> = ({ isOpen, onClose, onSave, 
             
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="type">Tipo</Label>
+                <Label htmlFor="equipment-type">Tipo</Label>
                 <Select
                   value={formData.type}
                   onValueChange={(value) => handleSelectChange('type', value as EquipmentType)}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="equipment-type">
                     <SelectValue placeholder="Selecione o tipo" />
                   </SelectTrigger>
                   <SelectContent>
@@ -139,7 +136,7 @@ const EquipmentForm: React.FC<EquipmentFormProps> = ({ isOpen, onClose, onSave, 
                   value={formData.status}
                   onValueChange={(value) => handleSelectChange('status', value)}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="status">
                     <SelectValue placeholder="Selecione o status" />
                   </SelectTrigger>
                   <SelectContent>
@@ -161,7 +158,6 @@ const EquipmentForm: React.FC<EquipmentFormProps> = ({ isOpen, onClose, onSave, 
                   name="brand"
                   value={formData.brand}
                   onChange={handleChange}
-                  required
                 />
               </div>
               
@@ -172,7 +168,6 @@ const EquipmentForm: React.FC<EquipmentFormProps> = ({ isOpen, onClose, onSave, 
                   name="model"
                   value={formData.model}
                   onChange={handleChange}
-                  required
                 />
               </div>
             </div>
@@ -184,7 +179,6 @@ const EquipmentForm: React.FC<EquipmentFormProps> = ({ isOpen, onClose, onSave, 
                 name="serialNumber"
                 value={formData.serialNumber}
                 onChange={handleChange}
-                required
               />
             </div>
             
@@ -194,11 +188,9 @@ const EquipmentForm: React.FC<EquipmentFormProps> = ({ isOpen, onClose, onSave, 
                 <Input
                   id="purchaseDate"
                   name="purchaseDate"
-                  type="text"
+                  type="date"
                   value={formData.purchaseDate}
                   onChange={handleChange}
-                  placeholder="DD/MM/AAAA"
-                  required
                 />
               </div>
               
@@ -207,10 +199,9 @@ const EquipmentForm: React.FC<EquipmentFormProps> = ({ isOpen, onClose, onSave, 
                 <Input
                   id="lastMaintenanceDate"
                   name="lastMaintenanceDate"
-                  type="text"
+                  type="date"
                   value={formData.lastMaintenanceDate || ''}
                   onChange={handleChange}
-                  placeholder="DD/MM/AAAA"
                 />
               </div>
             </div>
@@ -231,8 +222,8 @@ const EquipmentForm: React.FC<EquipmentFormProps> = ({ isOpen, onClose, onSave, 
             <Button type="button" variant="outline" onClick={onClose}>
               Cancelar
             </Button>
-            <Button type="submit">
-              {isEditing ? 'Salvar Alterações' : 'Adicionar Equipamento'}
+            <Button type="submit" disabled={saving}>
+              {saving ? 'Salvando…' : isEditing ? 'Salvar Alterações' : 'Adicionar Equipamento'}
             </Button>
           </DialogFooter>
         </form>

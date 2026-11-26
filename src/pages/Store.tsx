@@ -86,7 +86,7 @@ const Store = () => {
                   Faça parte do nosso marketplace e alcance mais clientes.
                 </p>
                 <Button asChild>
-                  <Link to="/store/register">
+                  <Link to="/loja/register">
                     Cadastrar Loja
                   </Link>
                 </Button>

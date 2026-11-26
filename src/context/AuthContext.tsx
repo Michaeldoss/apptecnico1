@@ -1,3 +1,4 @@
+import { buscarTipoUsuario } from '@/utils/buscarTipoUsuario';
 // src/context/AuthContext.tsx
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { toast } from '@/hooks/use-toast';
@@ -158,159 +159,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  const safeMaybeSingle = async (
-    tableName: string,
-    columnName: string,
-    userId: string,
-    selectFields = 'id'
-  ) => {
-    try {
-      const { data, error } = await supabase
-        .from(tableName as any)
-        .select(selectFields)
-        .eq(columnName, userId)
-        .maybeSingle();
-
-      if (error) {
-        console.warn(`⚠️ Falha ao consultar ${tableName}.${columnName}:`, error.message);
-        return null;
-      }
-
-      return data;
-    } catch (error) {
-      console.warn(`⚠️ Erro inesperado ao consultar ${tableName}.${columnName}:`, error);
-      return null;
-    }
-  };
-
-  const findProfileInTable = async (tableName: string, userId: string) => {
-    const possibleColumns = ['id', 'user_id', 'usuario_id', 'auth_id', 'profile_id'];
-
-    for (const columnName of possibleColumns) {
-      const result = await safeMaybeSingle(tableName, columnName, userId);
-      if (result) {
-        console.log(`✅ Perfil encontrado em ${tableName}.${columnName}`);
-        return result;
-      }
-    }
-
-    return null;
-  };
-
-  const findUserTypeInUsuarios = async (userId: string): Promise<UserType> => {
-    const possibleColumns = ['id', 'user_id', 'usuario_id', 'auth_id', 'profile_id'];
-
-    for (const columnName of possibleColumns) {
-      try {
-        const { data, error } = await supabase
-          .from('usuarios' as any)
-          .select('tipo_usuario, perfil, perfil_tipo, categoria, segmento, role, type')
-          .eq(columnName, userId)
-          .maybeSingle();
-
-        if (error) {
-          console.warn(`⚠️ Falha ao consultar usuarios.${columnName}:`, error.message);
-          continue;
-        }
-
-        if (data) {
-          const hint =
-            resolveUserTypeAlias((data as any)?.tipo_usuario) ||
-            resolveUserTypeAlias((data as any)?.perfil) ||
-            resolveUserTypeAlias((data as any)?.perfil_tipo) ||
-            resolveUserTypeAlias((data as any)?.categoria) ||
-            resolveUserTypeAlias((data as any)?.segmento) ||
-            resolveUserTypeAlias((data as any)?.role) ||
-            resolveUserTypeAlias((data as any)?.type);
-
-          if (hint) {
-            console.log(`✅ Tipo encontrado em usuarios.${columnName}:`, hint);
-            return hint;
-          }
-        }
-      } catch (error) {
-        console.warn(`⚠️ Erro inesperado ao consultar usuarios.${columnName}:`, error);
-      }
-    }
-
-    return null;
-  };
-
-  const checkAdminRole = async (userId: string): Promise<boolean> => {
-    try {
-      const { data, error } = await supabase
-        .from('user_roles' as any)
-        .select('role')
-        .eq('user_id', userId)
-        .eq('role', 'admin')
-        .maybeSingle();
-
-      if (error) {
-        console.warn('⚠️ Falha ao consultar user_roles:', error.message);
-        return false;
-      }
-
-      return !!data;
-    } catch (error) {
-      console.warn('⚠️ Erro inesperado ao consultar user_roles:', error);
-      return false;
-    }
-  };
-
-  const checkUserTypeByRpc = async (): Promise<UserType> => {
-    try {
-      const { data, error } = await supabase.rpc('get_current_user_type');
-
-      if (error) {
-        console.warn('⚠️ RPC get_current_user_type falhou:', error.message);
-        return null;
-      }
-
-      const rpcHint = resolveUserTypeAlias(data as any);
-      if (rpcHint) {
-        console.log('✅ Tipo encontrado via RPC:', rpcHint);
-        return rpcHint;
-      }
-
-      return null;
-    } catch (error) {
-      console.warn('⚠️ Erro inesperado na RPC get_current_user_type:', error);
-      return null;
-    }
-  };
-
-  const checkUserTypeInTables = async (
-    userId: string,
-    metadataHint?: ResolvedUserType | null
-  ): Promise<UserType> => {
-    console.log('🔍 Identificando tipo de usuário para:', userId, metadataHint);
-
-    if (metadataHint) {
-      console.log('✅ Tipo identificado por metadata:', metadataHint);
-      return metadataHint;
-    }
-
-    const isAdmin = await checkAdminRole(userId);
-    if (isAdmin) return 'admin';
-
-    const [tech, store, customer] = await Promise.all([
-      findProfileInTable('tecnicos', userId),
-      findProfileInTable('lojas', userId),
-      findProfileInTable('clientes', userId),
-    ]);
-
-    if (tech) return 'technician';
-    if (store) return 'company';
-    if (customer) return 'customer';
-
-    const usuarioType = await findUserTypeInUsuarios(userId);
-    if (usuarioType) return usuarioType;
-
-    const rpcType = await checkUserTypeByRpc();
-    if (rpcType) return rpcType;
-
-    console.log('❌ Tipo não identificado para o usuário:', userId);
-    return null;
+  const checkUserTypeInTables = async (userId: string, metadataHint?: ResolvedUserType | null): Promise<UserType> => {
+    const { role } = await buscarTipoUsuario(userId);
+    if (role !== 'desconhecido') return {cliente:'customer',tecnico:'technician',loja:'company',admin:'admin'}[role] as ResolvedUserType;
+    return metadataHint && metadataHint !== 'admin' ? metadataHint : null;
   };
 
   const resetAuthState = () => {
@@ -772,135 +624,34 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       hardReset();
     }
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, currentSession) => {
-      console.log('🔄 Auth state change:', event, currentSession?.user?.email);
-
-      if (event === 'SIGNED_OUT') {
-        resetAuthState();
-        setIsLoading(false);
-        return;
-      }
-
+    let revision=0;
+    let currentId: string | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,currentSession)=>{
+      const version=++revision;
+      clearTimeout(timer);
+      const account=currentSession?.user;
       setSession(currentSession);
-      setUser(currentSession?.user ?? null);
-      setIsAuthenticated(!!currentSession?.user);
-
-      if (currentSession?.user) {
-        setTimeout(async () => {
-          try {
-            console.log('🔍 Buscando tipo de usuário para:', currentSession.user.id);
-
-            const pendingUserType = sessionStorage.getItem('pending_google_user_type');
-
-            if (pendingUserType && event === 'SIGNED_IN') {
-              sessionStorage.removeItem('pending_google_user_type');
-
-              const selectedType = pendingUserType as 'customer' | 'technician' | 'company';
-              const fullName =
-                currentSession.user.user_metadata?.name ||
-                currentSession.user.email?.split('@')[0] ||
-                'Usuário';
-
-              let tableName = 'clientes';
-              let insertPayload: any = {
-                id: currentSession.user.id,
-                user_id: currentSession.user.id,
-                email: currentSession.user.email,
-              };
-
-              if (selectedType === 'customer') {
-                tableName = 'clientes';
-                insertPayload = {
-                  ...insertPayload,
-                  nome: fullName,
-                };
-              } else if (selectedType === 'technician') {
-                tableName = 'tecnicos';
-                insertPayload = {
-                  ...insertPayload,
-                  nome: fullName,
-                };
-              } else {
-                tableName = 'lojas';
-                insertPayload = {
-                  ...insertPayload,
-                  nome_contato: fullName,
-                  nome_empresa: fullName,
-                };
-              }
-
-              try {
-                const { error: insertError } = await supabase
-                  .from(tableName as any)
-                  .insert(insertPayload);
-
-                if (insertError) {
-                  console.error('❌ Erro ao criar perfil Google:', insertError);
-                } else {
-                  console.log('✅ Perfil Google criado:', selectedType);
-                  setUserType(selectedType);
-                }
-              } catch (insertException) {
-                console.error('❌ Erro inesperado ao criar perfil Google:', insertException);
-              }
-            }
-
-            const metadataUserType = extractUserTypeFromMetadata(currentSession.user);
-            const detectedType = await checkUserTypeInTables(
-              currentSession.user.id,
-              metadataUserType
-            );
-
-            setUserType(detectedType);
-
-            if (!detectedType) {
-              toast({
-                variant: 'destructive',
-                title: 'Erro de Configuração',
-                description:
-                  'Perfil não encontrado. Faça o cadastro completo ou entre em contato com o suporte.',
-              });
-
-              await supabase.auth.signOut();
-              resetAuthState();
-            } else {
-              console.log('✅ Tipo de usuário identificado:', detectedType);
-            }
-          } catch (error) {
-            console.error('💥 Erro crítico ao buscar dados do usuário:', error);
-
-            setUserType(null);
-
+      setUser(account??null);
+      setIsAuthenticated(!!account);
+      if(!account){currentId=undefined;setUserType(null);setIsLoading(false);return;}
+      if(currentId!==account.id){setUserType(null);setIsLoading(true);}
+      currentId=account.id;
+      // Supabase releases the authentication lock after this callback returns.
+      timer=setTimeout(async()=>{
+        try {
+          const role=await checkUserTypeInTables(account.id,extractUserTypeFromMetadata(account));
+          if(version!==revision)return;
+          setUserType(role);
+          if(!role && !['/auth/callback','/reset-password'].includes(window.location.pathname)){
+            toast({variant:'destructive',title:'Perfil não encontrado',description:'Acesse a central de ajuda se o problema continuar.'});
             await supabase.auth.signOut();
-            resetAuthState();
           }
-        }, 0);
-      } else {
-        setUserType(null);
-      }
-
-      setIsLoading(false);
+        }catch{if(version===revision)setUserType(null);}
+        finally{if(version===revision)setIsLoading(false);}
+      },0);
     });
-
-    supabase.auth.getSession().then(({ data }) => {
-      const currentSession = data.session;
-
-      setSession(currentSession);
-      setUser(currentSession?.user ?? null);
-      setIsAuthenticated(!!currentSession?.user);
-
-      if (!currentSession?.user) {
-        setUserType(null);
-      }
-
-      setIsLoading(false);
-    });
-
-    return () => {
-      subscription.unsubscribe();
-    };
+    return ()=>{revision++;clearTimeout(timer);subscription.unsubscribe();};
   }, []);
 
   return (

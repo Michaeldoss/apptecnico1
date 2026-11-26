@@ -4,11 +4,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 
 interface GoogleLoginButtonProps {
+  returnTo?: string;
   onSuccess?: () => void;
   userType?: 'customer' | 'technician' | 'company' | 'client' | 'store';
 }
 
-const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, userType }) => {
+const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, userType, returnTo }) => {
   const handleGoogleLogin = async () => {
     try {
       // Save user type to localStorage if provided (for registration flow)
@@ -17,7 +18,9 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, userTy
         localStorage.setItem('pendingGoogleUserType', normalizedType);
       }
 
-      const { data, error } = await supabase.auth.signInWithOAuth({
+      if(returnTo) sessionStorage.setItem('instalei-after-google',returnTo);
+      else sessionStorage.removeItem('instalei-after-google');
+      const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
           redirectTo: `${window.location.origin}/auth/callback`,

@@ -1,0 +1,406 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { CalendarDays, ClipboardList, MapPin, Plus } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import CustomerLayout from '@/components/layout/CustomerLayout';
+import { equipmentTypeLabels, type EquipmentType } from '@/types/equipment';
+import { serviceTypeLabels } from '@/types/technician';
+
+const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+const statusName: Record<string, string> = {
+  aberta: 'Aberta',
+  pendente: 'Pendente',
+  agendada: 'Agendada',
+  em_andamento: 'Em andamento',
+  concluida: 'Concluída',
+  cancelada: 'Cancelada',
+  aprovado: 'Aprovado',
+  aprovada: 'Aprovada',
+  pago: 'Pago',
+  liberado: 'Liberado',
+  estornado: 'Estornado',
+};
+const date = (raw: string | null) => (raw ? new Date(raw).toLocaleDateString('pt-BR') : 'A combinar');
+const amount = (v: number | null) =>
+  v === null ? 'A combinar' : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const nice = (s: string | null) => statusName[s ?? ''] ?? (s || 'Não informado').replace(/_/g, ' ');
+export function useCustomerOrders() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ['customer-orders', user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('ordens_servico')
+        .select(
+          'id,titulo,descricao,status,data_agendada,endereco_servico,valor_total,created_at,categoria,avaliacao,tecnico_id',
+        )
+        .eq('cliente_id', user!.id)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+export function OrderRequest() {
+  const [params] = useSearchParams();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const cache = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const [draftId] = useState(() => crypto.randomUUID());
+  const tech = params.get('tecnico') ?? '';
+  const requested = params.get('equipamento') ?? params.get('equipment') ?? '';
+  const { data: provider } = useQuery({
+    queryKey: ['public-provider-for-order', tech],
+    enabled: uuid.test(tech),
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('tecnicos')
+        .select('id,nome')
+        .eq('ativo', true)
+        .eq('id', tech)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  const { data: machines } = useQuery({
+    queryKey: ['request-machines', user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('portal_equipamentos')
+        .select('id,nome,marca,modelo')
+        .eq('owner_id', user!.id);
+      if (error) throw error;
+      return data ?? [];
+    },
+    retry: false,
+  });
+  const types: Record<string, string> = {
+    assistencia: 'Assistência técnica',
+    orcamento: 'Orçamento',
+    visita: 'Visita técnica',
+    urgente: 'Atendimento urgente',
+    ...serviceTypeLabels,
+  };
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy || !user) return;
+    const f = new FormData(e.currentTarget);
+    const subject = String(f.get('title')).trim(),
+      description = String(f.get('description')).trim(),
+      place = String(f.get('address')).trim();
+    if (!subject || description.length < 10 || !place) {
+      setProblem(
+        'Informe o assunto, a cidade ou endereço e descreva a necessidade em pelo menos 10 caracteres.',
+      );
+      return;
+    }
+    if (tech && (!uuid.test(tech) || !provider)) {
+      setProblem(
+        'O técnico selecionado está indisponível. Volte à busca para escolher outro profissional.',
+      );
+      return;
+    }
+    const machine = String(f.get('machine') ?? '').trim(),
+      region = String(f.get('region') ?? ''),
+      day = String(f.get('day') ?? '');
+    const details = [
+      description,
+      machine && 'Equipamento: ' + machine,
+      region && 'Região indicada: ' + region,
+      day && 'Data de preferência: ' + day.split('-').reverse().join('/'),
+    ]
+      .filter(Boolean)
+      .join('\n');
+    setBusy(true);
+    setProblem('');
+    try {
+      const { error } = await supabase
+        .from('ordens_servico')
+        .insert({
+          id: draftId,
+          cliente_id: user.id,
+          tecnico_id: tech || null,
+          categoria: String(f.get('category')),
+          titulo: subject,
+          descricao: details,
+          endereco_servico: place,
+          status: 'aberta',
+          prioridade: f.get('category') === 'urgente' ? 'alta' : 'normal',
+        });
+      if (error) {
+        if (error.code !== '23505') throw error;
+        const check = await supabase
+          .from('ordens_servico')
+          .select('id')
+          .eq('id', draftId)
+          .eq('cliente_id', user.id)
+          .maybeSingle();
+        if (!check.data) throw error;
+      }
+      await cache.invalidateQueries({ queryKey: ['customer-orders', user.id] });
+      navigate('/cliente/servicos/' + draftId, { replace: true });
+    } catch {
+      setProblem(
+        'Não foi possível registrar o pedido. Seus dados continuam no formulário para tentar novamente.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  const chosen = machines?.find((m) => String(m.id) === requested);
+  const machineDefault = chosen ? chosen.nome : (equipmentTypeLabels[requested as EquipmentType] ?? '');
+  return (
+    <CustomerLayout
+      title="Solicitar atendimento"
+      subtitle="Conte o que aconteceu para registrar sua ordem de serviço."
+    >
+      <form className="ux-form ux-order-form" onSubmit={submit}>
+        {tech && (
+          <p className="ux-notice">
+            {provider ? 'Técnico selecionado: ' + provider.nome : 'Verificando o técnico selecionado…'}
+          </p>
+        )}
+        <label>
+          Tipo de atendimento
+          <select
+            name="category"
+            defaultValue={
+              Object.prototype.hasOwnProperty.call(types, params.get('tipo') ?? '')
+                ? params.get('tipo')!
+                : 'assistencia'
+            }
+          >
+            {Object.entries(types).map(([key, val]) => (
+              <option key={key} value={key}>
+                {val}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Assunto
+          <input name="title" maxLength={150} required placeholder="Ex.: falha na impressão do branco" />
+        </label>
+        <label>
+          Máquina <small>opcional</small>
+          <input
+            name="machine"
+            key={machineDefault}
+            defaultValue={machineDefault}
+            list="registered-machines"
+            maxLength={160}
+            placeholder="Modelo ou tipo de equipamento"
+          />
+          <datalist id="registered-machines">
+            {machines?.map((m) => (
+              <option key={m.id} value={m.nome} />
+            ))}
+          </datalist>
+        </label>
+        <label>
+          Onde percebeu o problema? <small>opcional</small>
+          <select name="region">
+            <option value="">Não sei informar</option>
+            {[
+              'Entrada de material',
+              'Carro de impressão',
+              'Saída do material',
+              'Painel de controle',
+              'Outra região',
+            ].map((v) => (
+              <option key={v}>{v}</option>
+            ))}
+          </select>
+        </label>
+        <label className="ux-wide">
+          Descrição
+          <textarea
+            name="description"
+            rows={4}
+            minLength={10}
+            maxLength={4000}
+            required
+            placeholder="O que a máquina está fazendo? Quando começou?"
+          />
+        </label>
+        <label>
+          Cidade ou endereço do serviço
+          <input name="address" autoComplete="street-address" maxLength={260} required />
+        </label>
+        <label>
+          Data de preferência <small>opcional</small>
+          <input name="day" type="date" />
+        </label>
+        {problem && (
+          <p role="alert" className="ux-wide">
+            {problem}
+          </p>
+        )}
+        <div className="ux-inline ux-wide">
+          <button className="ux-primary" disabled={busy}>
+            {busy ? 'Registrando…' : 'Registrar pedido'}
+          </button>
+          <Link className="ux-link" to="/cliente/servicos">
+            Meus serviços
+          </Link>
+        </div>
+      </form>
+    </CustomerLayout>
+  );
+}
+type View = 'list' | 'orders' | 'detail' | 'tracking' | 'payments' | 'payment';
+export default function OrderCenter({ view = 'list' }: { view?: View }) {
+  const { user } = useAuth();
+  const [params] = useSearchParams();
+  const { id } = useParams();
+  const [filter, setFilter] = useState(params.get('busca') ?? '');
+  const orders = useCustomerOrders();
+  const isMoney = view === 'payments' || view === 'payment';
+  const money = useQuery({
+    queryKey: ['customer-transactions', user?.id],
+    enabled: isMoney && !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('transacoes')
+        .select('id,servico_id,valor_total,status,meio_pagamento,created_at')
+        .eq('cliente_id', user!.id)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const titles = {
+    list: 'Meus serviços',
+    orders: 'Ordens de serviço',
+    detail: 'Detalhes do atendimento',
+    tracking: 'Acompanhar atendimento',
+    payments: 'Pagamentos',
+    payment: 'Detalhes do pagamento',
+  };
+  const key = view === 'tracking' ? params.get('servico') : id;
+  const order = orders.data?.find((o) => o.id === key);
+  const selectedPayment = money.data?.filter((t) => !id || t.id === id || t.servico_id === id) ?? [];
+  const loading = isMoney ? money.isLoading : orders.isLoading;
+  const failed = isMoney ? money.isError : orders.isError;
+  return (
+    <CustomerLayout
+      title={titles[view]}
+      action={
+        <Link className="ux-primary" to="/cliente/solicitar-servico">
+          <Plus size={16} /> Novo pedido
+        </Link>
+      }
+    >
+      {loading ? (
+        <p role="status" className="ux-empty">
+          Carregando…
+        </p>
+      ) : failed ? (
+        <div className="ux-empty" role="alert">
+          Não foi possível consultar os dados.{' '}
+          <button className="ux-link" onClick={() => void (isMoney ? money : orders).refetch()}>
+            Tentar novamente
+          </button>
+        </div>
+      ) : isMoney ? (
+        <div className="ux-records">
+          {selectedPayment.length ? (
+            selectedPayment.map((t) => (
+              <article key={t.id}>
+                <div>
+                  <h2>
+                    {orders.data?.find((o) => o.id === t.servico_id)?.titulo ?? 'Pagamento de serviço'}
+                  </h2>
+                  <p>
+                    {date(t.created_at)} · {t.meio_pagamento} · {nice(t.status)}
+                  </p>
+                </div>
+                <strong>{amount(t.valor_total)}</strong>
+                {view === 'payments' && (
+                  <Link className="ux-link" to={'/cliente/pagamentos/' + t.id}>
+                    Ver pagamento
+                  </Link>
+                )}
+              </article>
+            ))
+          ) : (
+            <p className="ux-empty">Nenhum pagamento encontrado para esta conta.</p>
+          )}
+        </div>
+      ) : key ? (
+        <div className="ux-order-sheet">
+          {order ? (
+            <>
+              <span className="ux-status">{nice(order.status)}</span>
+              <h2>{order.titulo}</h2>
+              <p className="whitespace-pre-line">{order.descricao}</p>
+              <dl>
+                <dt>Local do serviço</dt>
+                <dd>{order.endereco_servico || 'A combinar'}</dd>
+                <dt>Agendamento</dt>
+                <dd>{date(order.data_agendada)}</dd>
+                <dt>Valor da ordem</dt>
+                <dd>{amount(order.valor_total)}</dd>
+                <dt>Protocolo</dt>
+                <dd>{order.id}</dd>
+              </dl>
+            </>
+          ) : (
+            <p>Atendimento não encontrado nesta conta.</p>
+          )}
+          <Link className="ux-link" to="/cliente/servicos">
+            Voltar aos meus serviços
+          </Link>
+        </div>
+      ) : (
+        <>
+          <label className="ux-list-filter">
+            Pesquisar atendimentos
+            <input
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              placeholder="Assunto, protocolo ou equipamento"
+            />
+          </label>
+          <div className="ux-records">
+            {(orders.data ?? [])
+              .filter((o) =>
+                [o.titulo, o.descricao, o.id].join(' ').toLowerCase().includes(filter.toLowerCase()),
+              )
+              .map((o) => (
+                <article key={o.id}>
+                  <ClipboardList size={22} />
+                  <div>
+                    <span className="ux-status">{nice(o.status)}</span>
+                    <h2>{o.titulo}</h2>
+                    <p>
+                      {date(o.created_at)} · {o.endereco_servico || 'Local a combinar'}
+                    </p>
+                  </div>
+                  <Link className="ux-link" to={'/cliente/servicos/' + o.id}>
+                    Ver atendimento
+                  </Link>
+                </article>
+              ))}
+            {!(orders.data ?? []).some((o) =>
+              [o.titulo, o.descricao, o.id].join(' ').toLowerCase().includes(filter.toLowerCase()),
+            ) && (
+              <p className="ux-empty">
+                {filter
+                  ? 'Nenhum atendimento corresponde à busca.'
+                  : 'Você ainda não tem atendimentos registrados.'}
+              </p>
+            )}
+          </div>
+        </>
+      )}
+    </CustomerLayout>
+  );
+}

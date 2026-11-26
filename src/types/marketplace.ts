@@ -47,6 +47,7 @@ export interface MarketplaceProduct {
 }
 
 export type ProductCategory = 
+  | 'equipamento-usado'
   | 'damper'
   | 'capping'
   | 'wiper'
@@ -79,7 +80,7 @@ export type EquipmentType =
   | 'Outros';
 
 export interface CartItem {
-  product: MarketplaceProduct;
+  product: Pick<MarketplaceProduct, 'id'|'nome'|'preco'|'imagemPrincipal'|'quantidadeEstoque'|'vendorName'|'tipoEquipamento'>;
   quantity: number;
   subtotal: number;
 }

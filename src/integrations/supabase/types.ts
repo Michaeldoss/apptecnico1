@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      portal_equipamentos: {
+        Row: {id:number;owner_id:string;nome:string;tipo:string;marca:string;modelo:string;serie:string;compra:string|null;ultima_manutencao:string|null;situacao:string;notas:string}
+        Insert: {owner_id:string;nome:string;tipo:string;marca?:string;modelo?:string;serie?:string;compra?:string|null;ultima_manutencao?:string|null;situacao?:string;notas?:string}
+        Update: Partial<Database['public']['Tables']['portal_equipamentos']['Insert']>
+        Relationships: []
+      }
       admins: {
         Row: {
           ativo: boolean | null

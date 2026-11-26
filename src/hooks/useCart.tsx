@@ -5,7 +5,7 @@ import { toast } from '@/hooks/use-toast';
 
 interface CartContextType {
   cart: Cart;
-  addToCart: (product: MarketplaceProduct, quantity?: number) => void;
+  addToCart: (product: CartItem['product'], quantity?: number) => void;
   removeFromCart: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
@@ -16,31 +16,23 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
-  const [cart, setCart] = useState<Cart>({
-    items: [],
-    total: 0,
-    itemCount: 0
-  });
-
-  // Load cart from localStorage on mount
-  useEffect(() => {
-    const savedCart = localStorage.getItem('marketplace-cart');
-    if (savedCart) {
-      try {
-        const parsedCart = JSON.parse(savedCart);
-        setCart(parsedCart);
-      } catch (error) {
-        console.error('Error loading cart from localStorage:', error);
+  const [cart, setCart] = useState<Cart>(() => {
+    try {
+      const saved=JSON.parse(localStorage.getItem('marketplace-cart')||'null');
+      if(Array.isArray(saved?.items)){
+        const items: CartItem[]=saved.items.filter((item:CartItem)=>item?.product?.id && Number.isInteger(item.quantity) && item.quantity>0 && Number.isFinite(item.product.preco)).map((item:CartItem)=>({...item,subtotal:item.product.preco*item.quantity}));
+        return {items,total:items.reduce((n,i)=>n+i.subtotal,0),itemCount:items.reduce((n,i)=>n+i.quantity,0)};
       }
-    }
-  }, []);
+    }catch{}
+    return {items:[],total:0,itemCount:0};
+  });
 
   // Save cart to localStorage whenever it changes
   useEffect(() => {
-    localStorage.setItem('marketplace-cart', JSON.stringify(cart));
+    try { localStorage.setItem('marketplace-cart', JSON.stringify(cart)); } catch { /* Browsing can continue without local storage. */ }
   }, [cart]);
 
-  const addToCart = (product: MarketplaceProduct, quantity: number = 1) => {
+  const addToCart = (product: CartItem['product'], quantity: number = 1) => {
     setCart(prevCart => {
       const existingItemIndex = prevCart.items.findIndex(item => item.product.id === product.id);
       let newItems: CartItem[];

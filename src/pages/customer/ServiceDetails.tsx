@@ -96,7 +96,7 @@ const CustomerServiceDetails = () => {
             <div className="flex flex-wrap gap-2 mt-4">
               {service.serviceOrderId && (
                 <Button variant="outline" asChild>
-                  <Link to={`/cliente/servicos/${service.id}/os`}>
+                  <Link to={`/cliente/ordens`}>
                     <FileText className="h-4 w-4 mr-2" />
                     Ver Ordem de Serviço
                   </Link>
@@ -105,7 +105,7 @@ const CustomerServiceDetails = () => {
               
               {service.tracking?.checkedIn && !service.tracking?.checkedOut && (
                 <Button variant="outline" asChild>
-                  <Link to={`/cliente/rastreamento/${service.id}`}>
+                  <Link to={`/cliente/rastreamento?servico=${service.id}`}>
                     <MapPin className="h-4 w-4 mr-2" />
                     Rastrear Técnico
                   </Link>

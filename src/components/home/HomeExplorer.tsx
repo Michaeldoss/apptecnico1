@@ -1,11 +1,16 @@
+import { Box, Images } from 'lucide-react';
+import { lazy, Suspense } from 'react';
 import EquipmentGallery from "./EquipmentGallery";
 import { FormEvent, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, ArrowUpRight, MapPin, Search, Wrench } from "lucide-react";
 import { equipmentCategories, equipmentTypeLabels } from "@/types/equipment";
 
+const PrintScene=lazy(()=>import('./PrintScene'));
+
 export default function HomeExplorer() {
   const [view, setView] = useState<"client" | "technician">("client");
+  const [media,setMedia]=useState<"scene"|"photos">(()=>window.matchMedia("(min-width: 900px) and (prefers-reduced-motion: no-preference)").matches?"scene":"photos");
   const [equipment, setEquipment] = useState("");
   const [city, setCity] = useState("");
   const cityInput = useRef<HTMLInputElement>(null);
@@ -53,7 +58,11 @@ export default function HomeExplorer() {
           <Link className="in-text-link" to="/tecnico/painel">Acessar meu painel <ArrowUpRight size={16}/></Link>
         </div>}
       </div>
-      <EquipmentGallery technician={!isClient}/>
+      <div className="ux-media">{isClient&&<div className="ux-media-switch" role="group" aria-label="Visualização da oficina">
+          <button aria-pressed={media==='scene'} onClick={()=>setMedia('scene')}><Box size={15}/> Explorar em 3D</button>
+          <button aria-pressed={media==='photos'} onClick={()=>setMedia('photos')}><Images size={15}/> Fotografias</button>
+        </div>}
+        {isClient&&media==='scene'?<Suspense fallback={<div className="ux-scene-load" role="status">Carregando a oficina 3D…</div>}><PrintScene activate/></Suspense>:<EquipmentGallery technician={!isClient}/>}</div>
     </div>
   </section>;
 }

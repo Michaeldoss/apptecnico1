@@ -96,6 +96,7 @@ const mockProducts: MarketplaceProduct[] = [
 ];
 
 const categoryLabels: Record<ProductCategory, string> = {
+  'equipamento-usado': 'Máquina usada',
   'damper': 'Dampers',
   'capping': 'Cappings',
   'wiper': 'Wipers',

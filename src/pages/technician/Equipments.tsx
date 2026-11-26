@@ -1,3 +1,4 @@
+import type { Equipment } from '@/types/equipment';
 
 import React, { useState } from 'react';
 import TechnicianLayout from '@/components/layout/TechnicianLayout';
@@ -37,7 +38,7 @@ import {
 
 const TechnicianEquipments = () => {
   const { 
-    equipment, 
+    equipment, error, isLoading,
     addEquipment, 
     updateEquipment, 
     deleteEquipment, 
@@ -74,12 +75,9 @@ const TechnicianEquipments = () => {
     setIsFormOpen(true);
   };
 
-  const handleSaveEquipment = (equipmentData: any) => {
-    if (editingEquipment) {
-      updateEquipment(editingEquipment.id, equipmentData);
-    } else {
-      addEquipment(equipmentData);
-    }
+  const handleSaveEquipment = async (equipmentData: Omit<Equipment, 'id'>) => {
+    const saved = editingEquipment ? await updateEquipment(editingEquipment.id, equipmentData) : await addEquipment(equipmentData);
+    if (!saved) return;
     setIsFormOpen(false);
     setEditingEquipment(null);
   };
@@ -88,9 +86,9 @@ const TechnicianEquipments = () => {
     setEquipmentToDelete(equipmentId);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (equipmentToDelete !== null) {
-      deleteEquipment(equipmentToDelete);
+      await deleteEquipment(equipmentToDelete);
       setEquipmentToDelete(null);
     }
   };
@@ -120,7 +118,7 @@ const TechnicianEquipments = () => {
           </Button>
         </div>
 
-        {/* Grid de Equipamentos */}
+        {error && <p role="alert">Não foi possível consultar os equipamentos. Tente novamente.</p>}{isLoading && <p role="status">Consultando equipamentos…</p>}{/* Grid de Equipamentos */}
         {equipment.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {equipment.map((item) => (

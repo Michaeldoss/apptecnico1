@@ -1,5 +1,6 @@
+import {destinationAfterLogin} from '@/components/layout/navigation';
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -31,45 +32,18 @@ type LoginFormData = z.infer<typeof loginSchema>;
 
 const UnifiedLogin = () => {
   const [isLoading, setIsLoading] = useState(false);
+  const [problem,setProblem]=useState('');
   const [showPassword, setShowPassword] = useState(false);
   
   const { login, userType, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
-  // Redirecionamento automático quando o usuário estiver autenticado e o userType estiver definido
-  useEffect(() => {
-    if (isAuthenticated && userType) {
-      console.log('🎯 UnifiedLogin - Usuário autenticado, redirecionando...', { userType });
-      
-      const redirectPaths = {
-        customer: '/cliente/dashboard',
-        technician: '/tecnico/dashboard', 
-        company: '/loja/dashboard',
-        admin: '/admin/dashboard'
-      };
-      
-      const targetPath = redirectPaths[userType as keyof typeof redirectPaths];
-      if (targetPath) {
-        console.log('🚀 Redirecionando para:', targetPath);
-        navigate(targetPath, { replace: true });
-      }
-    }
-  }, [isAuthenticated, userType, navigate]);
-
-  // Redirecionamento automático baseado no tipo de usuário
-  const redirectToUserDashboard = (userType: string | null) => {
-    const redirectPaths = {
-      customer: '/cliente/dashboard',
-      technician: '/tecnico/dashboard', 
-      company: '/loja/dashboard',
-      admin: '/admin/dashboard'
-    };
-    
-    if (userType && redirectPaths[userType as keyof typeof redirectPaths]) {
-      console.log('🔄 Redirecionamento manual para:', redirectPaths[userType as keyof typeof redirectPaths]);
-      navigate(redirectPaths[userType as keyof typeof redirectPaths], { replace: true });
-    }
-  };
+  const {state}=useLocation();
+  const from=state?.from;
+  const requested=typeof from?.pathname==='string' ? from.pathname+(from.search||'')+(from.hash||'') : undefined;
+  useEffect(()=>{
+    if(isAuthenticated&&userType) navigate(destinationAfterLogin(userType,requested),{replace:true});
+  },[isAuthenticated,userType,navigate,requested]);
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -83,30 +57,9 @@ const UnifiedLogin = () => {
     setIsLoading(true);
     
     try {
-      console.log('🔐 Tentando fazer login...', data.email);
-      const result = await login(data.email, data.password);
-
-      if (result.success) {
-        toast({
-          title: "Login realizado com sucesso!",
-          description: "Redirecionando para o dashboard...",
-        });
-        console.log('✅ Login bem-sucedido, aguardando redirecionamento automático...');
-
-        const redirectPaths = {
-          customer: '/cliente/dashboard',
-          technician: '/tecnico/dashboard',
-          company: '/loja/dashboard',
-          admin: '/admin/dashboard'
-        } as const;
-
-        const redirectTarget = result.redirectPath || (result.userType ? redirectPaths[result.userType] : null);
-
-        if (redirectTarget) {
-          navigate(redirectTarget, { replace: true });
-        }
-      }
-      
+      setProblem('');
+      const result=await login(data.email, data.password);
+      if(result && !result.success)setProblem(result.error || 'Não foi possível entrar. Confira o e-mail e a senha.');
     } catch (error) {
       console.error('❌ Erro no login:', error);
       toast({
@@ -149,7 +102,7 @@ const UnifiedLogin = () => {
               {/* Google Login */}
               <div className="space-y-4">
                 <GoogleAuthProvider>
-                  <GoogleLoginButton />
+                  <GoogleLoginButton returnTo={requested}/>
                 </GoogleAuthProvider>
                 
                 <div className="relative">
@@ -163,7 +116,7 @@ const UnifiedLogin = () => {
               </div>
 
               <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">{problem&&<p role="alert" className="ux-notice">{problem}</p>}
                   
                   {/* Email */}
                   <FormField
@@ -212,6 +165,7 @@ const UnifiedLogin = () => {
                             variant="ghost"
                             size="sm"
                             className="absolute right-0 top-0 h-12 px-3 hover:bg-transparent"
+                            aria-label={showPassword?"Ocultar senha":"Mostrar senha"}
                             onClick={() => setShowPassword(!showPassword)}
                           >
                             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

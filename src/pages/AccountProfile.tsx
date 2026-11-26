@@ -1,0 +1,176 @@
+import { useState, type FormEvent } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/context/AuthContext';
+import Workspace from '@/components/layout/Workspace';
+import TechnicianExpensesConfig from '@/components/technician/TechnicianExpensesConfig';
+import { brazilianStates } from '@/types/technician';
+import { equipmentTypeLabels } from '@/types/equipment';
+type Area = 'cliente' | 'loja' | 'tecnico';
+export default function AccountProfile({ area }: { area: Area }) {
+  const { user } = useAuth();
+  const cache = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const table = area === 'loja' ? 'lojas' : area === 'tecnico' ? 'tecnicos' : 'clientes';
+  const id = user?.id;
+  const info = useQuery({
+    queryKey: ['editable-profile', area, id],
+    enabled: !!id,
+    queryFn: async () => {
+      if (area === 'loja') {
+        const { data, error } = await supabase
+          .from('lojas')
+          .select('nome_empresa,nome_contato,cidade,estado,telefone,email,descricao')
+          .eq('id', id!)
+          .single();
+        if (error) throw error;
+        return {
+          ...data,
+          name: data.nome_empresa,
+          contact: data.nome_contato,
+          about: data.descricao,
+          specialties: [] as string[],
+        };
+      }
+      if (area === 'tecnico') {
+        const { data, error } = await supabase
+          .from('tecnicos')
+          .select('nome,cidade,estado,telefone,email,especialidades')
+          .eq('id', id!)
+          .single();
+        if (error) throw error;
+        return { ...data, name: data.nome, contact: '', about: '', specialties: data.especialidades ?? [] };
+      }
+      const { data, error } = await supabase
+        .from('clientes')
+        .select('nome,cidade,estado,telefone,email')
+        .eq('id', id!)
+        .single();
+      if (error) throw error;
+      return { ...data, name: data.nome, contact: '', about: '', specialties: [] as string[] };
+    },
+  });
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!id || busy) return;
+    const data = new FormData(e.currentTarget);
+    const field = (k: string) => String(data.get(k) ?? '').trim();
+    if (!field('name')) return;
+    setBusy(true);
+    setFeedback('');
+    try {
+      const common = { cidade: field('city'), estado: field('state'), telefone: field('phone') };
+      const extra =
+        area === 'loja'
+          ? { nome_empresa: field('name'), nome_contato: field('contact'), descricao: field('about') }
+          : area === 'tecnico'
+            ? { nome: field('name'), especialidades: data.getAll('specialty').map(String) }
+            : { nome: field('name') };
+      const { error } = await supabase
+        .from(table)
+        .update({ ...common, ...extra })
+        .eq('id', id)
+        .select('id')
+        .single();
+      if (error) throw error;
+      await Promise.all([info.refetch(), cache.invalidateQueries({ queryKey: ['directory'] })]);
+      setFeedback('Cadastro atualizado.');
+    } catch {
+      setFeedback('Não foi possível salvar o cadastro. Confira os campos e tente novamente.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  const p = info.data;
+  return (
+    <Workspace
+      area={area}
+      title={area === 'loja' ? 'Perfil da loja' : 'Meu perfil'}
+      subtitle="Mantenha seus dados de contato e sua região de atendimento atualizados."
+    >
+      {info.isLoading ? (
+        <p role="status">Consultando cadastro…</p>
+      ) : !p ? (
+        <div className="ux-empty">
+          Não foi possível consultar seu cadastro.{' '}
+          <button className="ux-link" onClick={() => void info.refetch()}>
+            Tentar novamente
+          </button>
+        </div>
+      ) : (
+        <form className="ux-form ux-order-form" onSubmit={submit}>
+          <label>
+            {area === 'loja' ? 'Nome da loja' : 'Nome'}
+            <input name="name" defaultValue={p.name} required maxLength={160} />
+          </label>
+          <label>
+            E-mail de acesso
+            <input value={p.email ?? user?.email ?? ''} readOnly />
+          </label>
+          <label>
+            Telefone
+            <input type="tel" autoComplete="tel" name="phone" defaultValue={p.telefone ?? ''} />
+          </label>
+          <label>
+            Cidade
+            <input name="city" defaultValue={p.cidade ?? ''} />
+          </label>
+          <label>
+            Estado
+            <select name="state" defaultValue={p.estado ?? ''}>
+              <option value="">Selecione</option>
+              {brazilianStates.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {area === 'loja' && (
+            <>
+              <label>
+                Responsável
+                <input name="contact" required defaultValue={p.contact} />
+              </label>
+              <label className="ux-wide">
+                Descrição da loja
+                <textarea name="about" defaultValue={p.about ?? ''} />
+              </label>
+            </>
+          )}
+          {area === 'tecnico' && (
+            <fieldset className="ux-wide">
+              <legend>Especialidades atendidas</legend>
+              <div className="ux-checks">
+                {Array.from(new Set([...p.specialties, ...Object.keys(equipmentTypeLabels)])).map((v) => (
+                  <label key={v}>
+                    <input
+                      type="checkbox"
+                      name="specialty"
+                      value={v}
+                      defaultChecked={p.specialties.includes(v)}
+                    />
+                    {equipmentTypeLabels[v as keyof typeof equipmentTypeLabels] ?? v}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          <div className="ux-inline ux-wide">
+            <button className="ux-primary" disabled={busy}>
+              {busy ? 'Salvando…' : 'Salvar alterações'}
+            </button>
+            {feedback && <p role="status">{feedback}</p>}
+          </div>
+        </form>
+      )}
+      {area === 'tecnico' && (
+        <details className="ux-overview">
+          <summary>Custos de deslocamento e despesas</summary>
+          <TechnicianExpensesConfig />
+        </details>
+      )}
+    </Workspace>
+  );
+}

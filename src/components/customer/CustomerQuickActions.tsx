@@ -27,7 +27,7 @@ const CustomerQuickActions: React.FC = () => {
     {
       label: 'Solicitar Atendimento',
       icon: Wrench,
-      href: '/store',
+      href: '/cliente/solicitar-servico',
       color: 'bg-blue-600 hover:bg-blue-700',
       description: 'Novo chamado técnico'
     },
@@ -79,7 +79,7 @@ const CustomerQuickActions: React.FC = () => {
     {
       label: 'Manutenção Preventiva',
       icon: Clock,
-      href: '/cliente/preventiva',
+      href: '/cliente/manutencao-preventiva',
       color: 'bg-yellow-600 hover:bg-yellow-700',
       description: 'Agendar revisões'
     }
@@ -89,14 +89,14 @@ const CustomerQuickActions: React.FC = () => {
     {
       label: 'WhatsApp Direto',
       icon: MessageCircle,
-      action: () => window.open('https://wa.me/5511999999999?text=Olá, preciso de suporte técnico', '_blank'),
+      action: () => window.open('https://wa.me/5547992307367?text=Olá, preciso de suporte técnico', '_blank'),
       color: 'bg-green-500 hover:bg-green-600',
       description: 'Chat com técnico'
     },
     {
       label: 'Suporte 24h',
       icon: Phone,
-      action: () => window.open('tel:+5511999999999'),
+      action: () => window.open('tel:+5547992307367'),
       color: 'bg-blue-500 hover:bg-blue-600',
       description: 'Emergência'
     },
@@ -108,17 +108,11 @@ const CustomerQuickActions: React.FC = () => {
       description: 'Localizar técnico'
     },
     {
-      label: 'Relatórios Excel',
+      label: 'Relatórios de atendimento',
       icon: Download,
-      action: () => {
-        // Simular download de relatório
-        const link = document.createElement('a');
-        link.href = '#';
-        link.download = 'relatorio-custos-dezembro-2024.xlsx';
-        link.click();
-      },
+      href: '/cliente/relatorios',
       color: 'bg-green-600 hover:bg-green-700',
-      description: 'Exportar dados'
+      description: 'Consultar histórico e valores'
     },
     {
       label: 'Configurações',
@@ -130,7 +124,7 @@ const CustomerQuickActions: React.FC = () => {
     {
       label: 'Tutorial',
       icon: HelpCircle,
-      action: () => window.open('/ajuda', '_blank'),
+      action: () => window.location.assign('/support'),
       color: 'bg-teal-600 hover:bg-teal-700',
       description: 'Como usar'
     }

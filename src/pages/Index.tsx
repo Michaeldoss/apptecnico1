@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, ClipboardList, CalendarDays, ShoppingBag } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import HomeExplorer from "@/components/home/HomeExplorer";
 import { equipmentCategories, equipmentTypeLabels } from "@/types/equipment";
 
 const paths = [
-  { title: "Para clientes", text: "Cadastre suas máquinas, peça orçamentos e acompanhe cada visita.", link: "Acessar portal do cliente", to: "/cliente/register", photo: "grafica" },
-  { title: "Para técnicos", text: "Apresente suas especialidades e organize chamados, agenda e ordens de serviço.", link: "Acessar portal do técnico", to: "/tecnico/register", photo: "tecnico" },
-  { title: "Para lojas", text: "Apresente seus equipamentos e gerencie seu catálogo na plataforma.", link: "Acessar portal da loja", to: "/loja/register", photo: "oficina" },
+  { title: "Para clientes", text: "Cadastre suas máquinas, peça orçamentos e acompanhe cada visita.", link: "Acessar portal do cliente", to: "/cliente/painel", photo: "grafica" },
+  { title: "Para técnicos", text: "Apresente suas especialidades e organize chamados, agenda e ordens de serviço.", link: "Acessar portal do técnico", to: "/tecnico/painel", photo: "tecnico" },
+  { title: "Para lojas", text: "Apresente seus equipamentos e gerencie seu catálogo na plataforma.", link: "Acessar portal da loja", to: "/loja/dashboard", photo: "oficina" },
 ];
 
 const categoryPhotos: Record<string, string> = { printers: "impressora", finishing: "prensa", cnc: "laser", others: "costura" };
@@ -21,6 +21,11 @@ export default function Index() {
     <Navbar />
     <main>
       <HomeExplorer/>
+      <nav className="ux-fast in-frame" aria-label="Ações rápidas">
+        <Link to="/cliente/solicitar-servico"><ClipboardList/>Solicitar atendimento<ArrowUpRight size={16}/></Link>
+        <Link to="/cliente/servicos"><CalendarDays/>Acompanhar meu serviço<ArrowUpRight size={16}/></Link>
+        <Link to="/store"><ShoppingBag/>Consultar peças<ArrowUpRight size={16}/></Link>
+      </nav>
       <section className="in-directories in-frame" aria-labelledby="in-catalog-title">
         <div className="in-section-title"><h2 id="in-catalog-title">Qual é o seu equipamento?</h2><Link className="in-all" to="/encontrar-tecnico">Ver todos <ArrowRight size={17}/></Link></div>
         <div className="in-categories">
