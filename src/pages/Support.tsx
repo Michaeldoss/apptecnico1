@@ -10,7 +10,7 @@ const Support = () => {
       <Navbar />
       
       {/* Hero Section */}
-      <section className="section-padding bg-gradient-to-br from-blue-600 via-blue-700 to-blue-800 text-white">
+      <section className="in-banner section-padding bg-gradient-to-br from-blue-600 via-blue-700 to-blue-800 text-white">
         <div className="container-standard text-center">
           <div className="max-w-4xl mx-auto">
             <MessageCircle className="h-16 w-16 mx-auto mb-6 text-yellow-400" />

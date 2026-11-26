@@ -189,22 +189,22 @@ const TechnicianRegister = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="in-portal min-h-screen flex flex-col">
       <Navbar />
       
       <main className="flex-grow container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto">
-          <div className="mb-8 text-center">
+          <div className="in-portal-header">
             <Wrench className="h-12 w-12 mx-auto text-primary mb-2" />
             <h1 className="text-3xl font-bold">Portal do Técnico</h1>
             <p className="text-muted-foreground mt-2">
-              Cadastre-se ou acesse sua conta para gerenciar seus serviços na plataforma
+              Gerencie seus chamados, sua agenda e suas ordens de serviço.
             </p>
           </div>
           
-          <div className="bg-card rounded-lg border shadow-sm p-6">
+          <div className="in-form-card">
             <Tabs defaultValue="register" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-8">
+              <TabsList className="in-form-tabs grid w-full grid-cols-2 mb-8">
                 <TabsTrigger value="register">Novo Cadastro</TabsTrigger>
                 <TabsTrigger value="login">Já tem conta</TabsTrigger>
               </TabsList>

@@ -72,13 +72,13 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children, title, subtitle }) 
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-primary">
+    <div className="in-workspace min-h-screen flex flex-col bg-background">
       <Navbar />
       
       <div className="flex-1 flex container mx-auto px-4 py-6 gap-6 max-w-7xl">
         {/* Sidebar */}
         {!isMobile && (
-          <aside className="w-64 bg-white/10 backdrop-blur-xl rounded-lg border border-white/20 p-4 h-fit sticky top-6">
+          <aside className="in-admin-nav w-64 bg-primary backdrop-blur-xl rounded-lg border border-white/20 p-4 h-fit sticky top-24">
             <nav className="space-y-2">
               {sidebarItems.map((item) => (
                 <Link

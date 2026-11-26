@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { 
   Card, 
@@ -47,7 +47,14 @@ const FindTechnician = () => {
     setSelectedEquipmentType,
     updateFilters
   } = useTechnicianSearch();
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const selectedCategory = equipmentCategories.find(category => category.id === params.get('categoria'))?.id ?? null;
+  const setSelectedCategory = (category: string | null) => {
+    const next = new URLSearchParams(params);
+    if (category) next.set('categoria', category);
+    else next.delete('categoria');
+    setParams(next, { replace: true, preventScrollReset: true });
+  };
   const [quoteDialogOpen, setQuoteDialogOpen] = useState(false);
   const [visitDialogOpen, setVisitDialogOpen] = useState(false);
 
@@ -119,10 +126,10 @@ const FindTechnician = () => {
       <Navbar />
 
       {/* Header */}
-      <header className="bg-white text-[#1f2937] section-padding pt-24 border-b border-gray-200">
+      <header className="in-search-head section-padding">
         <div className="container-instalei">
-          <h1 className="text-4xl md:text-5xl font-bold mb-instalei-sm text-[#13294b]">Encontre Técnicos Especializados na Instalei</h1>
-          <p className="text-xl mb-instalei-lg text-[#1f2937]">Localize profissionais qualificados para seus equipamentos</p>
+          <h1 className="text-4xl md:text-5xl font-bold mb-instalei-sm text-primary">Encontrar técnico</h1>
+          <p className="text-xl mb-instalei-lg text-[#1f2937]">Filtre por região, equipamento e especialidade.</p>
           
           {/* Search Filters */}
           <TechnicianFilters 
@@ -201,7 +208,7 @@ const FindTechnician = () => {
                       <CardHeader>
                         <div className="flex justify-between items-start">
                           <div>
-                            <CardTitle className="text-[#13294b]">{selectedTechnician.name}</CardTitle>
+                            <CardTitle className="text-primary">{selectedTechnician.name}</CardTitle>
                             <CardDescription className="flex items-center mt-1">
                               <MapPin className="h-4 w-4 mr-1" />
                               {selectedTechnician.location}
@@ -227,7 +234,7 @@ const FindTechnician = () => {
                       </CardContent>
                       <CardFooter className="flex flex-col gap-2">
                         <Button 
-                          className="w-full bg-[#ff6b2c] hover:bg-[#f2551a]"
+                          className="w-full bg-accent hover:bg-primary"
                           onClick={() => handleContactRequest(selectedTechnician.id)}
                         >
                           Solicitar Serviço
@@ -301,7 +308,7 @@ const FindTechnician = () => {
                       <CardHeader>
                         <div className="flex justify-between items-start">
                           <div>
-                            <CardTitle className="text-[#13294b]">{selectedTechnician.name}</CardTitle>
+                            <CardTitle className="text-primary">{selectedTechnician.name}</CardTitle>
                             <CardDescription className="flex items-center mt-1">
                               <MapPin className="h-4 w-4 mr-1" />
                               {selectedTechnician.location}
@@ -332,7 +339,7 @@ const FindTechnician = () => {
                       </CardContent>
                       <CardFooter className="flex flex-col gap-2">
                         <Button 
-                          className="w-full bg-[#ff6b2c] hover:bg-[#f2551a]"
+                          className="w-full bg-accent hover:bg-primary"
                           onClick={() => handleContactRequest(selectedTechnician.id)}
                         >
                           Solicitar Serviço
@@ -416,33 +423,33 @@ const FindTechnician = () => {
                 <Card className="mt-4">
                   <CardHeader className="pb-2">
                     <div className="flex items-center">
-                      <AlertCircle className="h-5 w-5 mr-2 text-[#ff6b2c]" />
-                      <CardTitle className="text-lg text-[#13294b]">Como funciona</CardTitle>
+                      <AlertCircle className="h-5 w-5 mr-2 text-accent" />
+                      <CardTitle className="text-lg text-primary">Como funciona</CardTitle>
                     </div>
                   </CardHeader>
                   <CardContent>
                     <ul className="text-sm space-y-2">
                       <li className="flex gap-2">
-                        <span className="text-[#ff6b2c] font-bold">1.</span>
+                        <span className="text-accent font-bold">1.</span>
                         <span className="text-gray-700">Encontre um técnico especializado em seu tipo de equipamento</span>
                       </li>
                       <li className="flex gap-2">
-                        <span className="text-[#ff6b2c] font-bold">2.</span>
+                        <span className="text-accent font-bold">2.</span>
                         <span className="text-gray-700">Verifique suas especialidades e disponibilidade</span>
                       </li>
                       <li className="flex gap-2">
-                        <span className="text-[#ff6b2c] font-bold">3.</span>
+                        <span className="text-accent font-bold">3.</span>
                         <span className="text-gray-700">Solicite um serviço diretamente pela plataforma</span>
                       </li>
                       <li className="flex gap-2">
-                        <span className="text-[#ff6b2c] font-bold">4.</span>
+                        <span className="text-accent font-bold">4.</span>
                         <span className="text-gray-700">Toda comunicação acontece dentro do aplicativo</span>
                       </li>
                     </ul>
                   </CardContent>
                   <CardFooter>
                     <Link to="/register" className="w-full">
-                      <Button variant="outline" className="w-full border-[#13294b] text-[#13294b] hover:bg-[#13294b] hover:text-white">
+                      <Button variant="outline" className="w-full border-primary text-primary hover:bg-primary hover:text-white">
                         Cadastre-se para solicitar serviços
                         <ArrowRight className="ml-2 h-4 w-4" />
                       </Button>
@@ -463,7 +470,7 @@ const FindTechnician = () => {
                 >
                   <CardHeader className="pb-2">
                     <div className="flex justify-between">
-                      <CardTitle className="text-[#13294b]">{technician.name}</CardTitle>
+                      <CardTitle className="text-primary">{technician.name}</CardTitle>
                       <div className="flex items-center">
                         <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
                         <span className="ml-1 font-medium">{technician.rating}</span>
@@ -487,7 +494,7 @@ const FindTechnician = () => {
                   </CardContent>
                   <CardFooter className="flex flex-col gap-2">
                     <Button 
-                      className="w-full bg-[#ff6b2c] hover:bg-[#f2551a]"
+                      className="w-full bg-accent hover:bg-primary"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleContactRequest(technician.id);

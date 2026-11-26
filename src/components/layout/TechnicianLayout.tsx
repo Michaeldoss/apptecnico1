@@ -1,3 +1,4 @@
+import { Brand } from './Brand';
 import React, { ReactNode, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
@@ -127,8 +128,8 @@ const TechnicianLayout: React.FC<TechnicianLayoutProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F6FB] text-slate-950">
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-[#152B4D] text-white shadow-sm">
+    <div className="in-workspace min-h-screen bg-background text-slate-950">
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-[#30283e] text-white shadow-sm">
         <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-4">
           <button
             onClick={() => setIsMenuOpen(!isMenuOpen)}
@@ -137,16 +138,7 @@ const TechnicianLayout: React.FC<TechnicianLayoutProps> = ({
             {isMenuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
 
-          <Link to="/tecnico/dashboard" className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/10 text-white">
-              <Wrench className="h-5 w-5" />
-            </div>
-
-            <div className="hidden sm:block">
-              <p className="text-base font-black leading-none text-white">Instalei</p>
-              <p className="mt-1 text-xs font-bold text-blue-100">Central Técnica</p>
-            </div>
-          </Link>
+          <Brand to="/tecnico/dashboard" />
 
           <div className="hidden max-w-xl flex-1 md:block">
             <div className="relative">
@@ -154,7 +146,7 @@ const TechnicianLayout: React.FC<TechnicianLayoutProps> = ({
               <input
                 type="text"
                 placeholder="Buscar chamado, cliente, cidade ou peça..."
-                className="h-10 w-full rounded-2xl border border-white/10 bg-white/10 pl-10 pr-4 text-sm font-medium text-white placeholder:text-blue-100/70 outline-none transition focus:border-white/30 focus:bg-white/15"
+                className="h-10 w-full rounded-2xl border border-white/10 bg-white/10 pl-10 pr-4 text-sm font-medium text-white placeholder:text-violet-100/70 outline-none transition focus:border-white/30 focus:bg-white/15"
               />
             </div>
           </div>
@@ -162,7 +154,7 @@ const TechnicianLayout: React.FC<TechnicianLayoutProps> = ({
           <div className="ml-auto flex items-center gap-2">
             <Link
               to="/tecnico/servicos"
-              className="hidden rounded-2xl bg-white px-4 py-2 text-sm font-black text-[#152B4D] transition hover:bg-blue-50 md:inline-flex"
+              className="hidden rounded-2xl bg-white px-4 py-2 text-sm font-black text-[#4d3476] transition hover:bg-violet-50 md:inline-flex"
             >
               Pegar chamado
             </Link>
@@ -183,7 +175,7 @@ const TechnicianLayout: React.FC<TechnicianLayoutProps> = ({
               </div>
 
               <span className="hidden sm:inline">Minha Conta</span>
-              <ChevronDown className="h-4 w-4 text-blue-100" />
+              <ChevronDown className="h-4 w-4 text-violet-100" />
             </button>
           </div>
         </div>
@@ -211,7 +203,7 @@ const TechnicianLayout: React.FC<TechnicianLayoutProps> = ({
             </div>
 
             <p className="text-sm font-black">Central Técnica</p>
-            <p className="mt-1 text-xs text-blue-100">Chamados, agenda e ganhos</p>
+            <p className="mt-1 text-xs text-violet-100">Chamados, agenda e ganhos</p>
           </div>
 
           <nav className="space-y-1.5">
@@ -227,8 +219,8 @@ const TechnicianLayout: React.FC<TechnicianLayoutProps> = ({
                   className={cn(
                     'group flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-all',
                     active
-                      ? 'bg-[#152B4D] text-white shadow-md shadow-slate-900/10'
-                      : 'text-slate-700 hover:bg-blue-50 hover:text-[#152B4D]'
+                      ? 'bg-[#30283e] text-white shadow-md shadow-slate-900/10'
+                      : 'text-slate-700 hover:bg-violet-50 hover:text-[#4d3476]'
                   )}
                 >
                   <div
@@ -236,7 +228,7 @@ const TechnicianLayout: React.FC<TechnicianLayoutProps> = ({
                       'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition',
                       active
                         ? 'bg-white/15 text-white'
-                        : 'bg-slate-100 text-slate-600 group-hover:bg-blue-100 group-hover:text-[#152B4D]'
+                        : 'bg-slate-100 text-slate-600 group-hover:bg-blue-100 group-hover:text-[#4d3476]'
                     )}
                   >
                     <Icon className="h-5 w-5" />
@@ -255,7 +247,7 @@ const TechnicianLayout: React.FC<TechnicianLayoutProps> = ({
                     <p
                       className={cn(
                         'truncate text-xs font-medium',
-                        active ? 'text-blue-100' : 'text-slate-400'
+                        active ? 'text-violet-100' : 'text-slate-400'
                       )}
                     >
                       {item.description}
@@ -289,10 +281,10 @@ const TechnicianLayout: React.FC<TechnicianLayoutProps> = ({
         </aside>
 
         <main className="min-w-0 flex-1">
-          <div className="mb-5 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
+          <div className="in-work-head mb-5 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div>
-                <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-xs font-black text-[#152B4D]">
+                <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-violet-50 px-3 py-1 text-xs font-black text-[#4d3476]">
                   Área do Técnico
                 </div>
 

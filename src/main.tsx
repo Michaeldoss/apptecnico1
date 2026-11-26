@@ -5,6 +5,7 @@ import App from './App.tsx';
 import GoogleAuthProvider from '@/components/auth/GoogleAuthProvider';
 import { AuthProvider } from '@/context/AuthContext';
 import './index.css';
+import './identity.css';
 
 const root = createRoot(document.getElementById("root")!);
 root.render(

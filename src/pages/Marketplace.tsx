@@ -183,7 +183,7 @@ const Marketplace = () => {
       
       <main className="flex-grow">
         {/* Header */}
-        <div className="bg-gradient-to-br from-blue-600 via-blue-700 to-blue-800 text-white py-16 relative overflow-hidden">
+        <div className="in-banner bg-gradient-to-br from-blue-600 via-blue-700 to-blue-800 text-white py-16 relative overflow-hidden">
           {/* Elementos decorativos de fundo */}
           <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 via-transparent to-purple-600/20"></div>
           <div className="absolute top-10 left-10 w-32 h-32 bg-white/5 rounded-full blur-2xl"></div>

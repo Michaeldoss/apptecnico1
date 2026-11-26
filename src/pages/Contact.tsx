@@ -151,7 +151,7 @@ const Contact = () => {
       <Navbar />
       
       {/* Header */}
-      <div className="bg-primary text-white py-20">
+      <div className="in-banner bg-primary text-white py-20">
         <div className="container-instalei">
           <motion.div 
             className="text-center"

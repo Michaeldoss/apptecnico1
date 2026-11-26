@@ -120,11 +120,11 @@ const UnifiedLogin = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+    <div className="in-portal in-login min-h-screen">
       <Navbar />
       
       {/* Hero Section */}
-      <section className="text-white py-16 px-4 relative overflow-hidden">
+      <section className="in-banner text-white py-16 px-4 relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 via-transparent to-purple-600/20"></div>
         <div className="absolute top-10 left-10 w-32 h-32 bg-white/5 rounded-full blur-3xl"></div>
         <div className="absolute bottom-10 right-10 w-40 h-40 bg-yellow-300/10 rounded-full blur-3xl"></div>
@@ -143,7 +143,7 @@ const UnifiedLogin = () => {
         <div className="w-full max-w-md mx-auto">
           <Card className="border-0 shadow-2xl bg-white/95 backdrop-blur-xl">
             <CardHeader className="text-center pb-4">
-              <div className="w-12 h-12 mx-auto mb-3 bg-gradient-to-br from-blue-600 to-blue-700 rounded-full flex items-center justify-center">
+              <div className="w-12 h-12 mx-auto mb-3 bg-gradient-to-br from-violet-700 to-violet-800 rounded-full flex items-center justify-center">
                 <LogIn className="h-6 w-6 text-white" />
               </div>
               
@@ -245,7 +245,7 @@ const UnifiedLogin = () => {
                   {/* Botão de login */}
                   <Button
                     type="submit"
-                    className="w-full h-12 bg-gradient-to-r from-blue-600 to-blue-700 hover:opacity-90 text-white font-semibold text-lg"
+                    className="w-full h-12 bg-gradient-to-r from-violet-700 to-violet-800 hover:opacity-90 text-white font-semibold text-lg"
                     disabled={isLoading}
                   >
                     {isLoading ? (

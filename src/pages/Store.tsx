@@ -13,7 +13,7 @@ const Store = () => {
       <Navbar />
       <main className="flex-grow">
         {/* Hero section */}
-        <section className="bg-primary text-white py-20">
+        <section className="in-banner bg-primary text-white py-20">
           <div className="container mx-auto px-4">
             <motion.div 
               className="max-w-3xl mx-auto text-center"

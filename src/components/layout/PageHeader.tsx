@@ -18,7 +18,7 @@ const PageHeader: React.FC<PageHeaderProps> = ({
   const isMobile = useIsMobile();
 
   return (
-    <div className={cn("mb-8", isMobile ? "mx-2 mt-4" : "")}>
+    <div className={cn("in-work-head mb-8", isMobile ? "mx-2 mt-4" : "")}>
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div className="flex-1">
           <h1 className={cn(

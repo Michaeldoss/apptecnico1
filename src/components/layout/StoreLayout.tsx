@@ -95,10 +95,10 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children, title, subtitle, ac
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F7FB] text-slate-950">
+    <div className="in-workspace min-h-screen bg-background text-slate-950">
       <Navbar />
 
-      <section className="relative overflow-hidden bg-[#170B3B]">
+      <section className="in-banner relative overflow-hidden bg-[#170B3B]">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(168,85,247,0.42),transparent_34%),radial-gradient(circle_at_bottom_right,rgba(99,102,241,0.34),transparent_36%)]" />
 
         <div className="relative mx-auto max-w-7xl px-4 py-10 md:py-12">

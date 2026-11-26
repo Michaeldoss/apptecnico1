@@ -175,12 +175,12 @@ const StoreRegister = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="in-portal min-h-screen flex flex-col">
       <Navbar />
       
       <main className="flex-grow container mx-auto px-4 py-8">
         <div className="max-w-2xl mx-auto">
-          <AnimatedContainer animation="scale" className="text-center mb-8">
+          <AnimatedContainer animation="scale" className="in-portal-header">
             <Store className="h-12 w-12 mx-auto text-primary mb-2" />
             <h1 className="text-3xl font-bold">Cadastro de Loja</h1>
             <p className="text-muted-foreground mt-2">
@@ -188,7 +188,7 @@ const StoreRegister = () => {
             </p>
           </AnimatedContainer>
 
-          <BlurContainer className="p-6">
+          <BlurContainer className="in-form-card">
             {/* Login com Google */}
             <div className="mb-6">
               <GoogleAuthProvider>

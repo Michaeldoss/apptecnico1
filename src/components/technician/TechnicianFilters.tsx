@@ -153,7 +153,7 @@ const TechnicianFilters: React.FC<TechnicianFiltersProps> = ({
       <div className="flex justify-center">
         <Button
           onClick={handleSearch}
-          className="bg-[#ff6b2c] text-white hover:bg-[#f2551a] font-semibold px-8 py-2"
+          className="bg-accent text-white hover:bg-primary font-semibold px-8 py-2"
         >
           <Search className="h-4 w-4 mr-2" />
           Pesquisar Técnicos

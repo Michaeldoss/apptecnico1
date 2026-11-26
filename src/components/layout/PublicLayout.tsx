@@ -26,7 +26,7 @@ const PublicLayout: React.FC<PublicLayoutProps> = ({
       <Navbar />
       
       {showHeader && title && (
-        <div className="bg-primary text-primary-foreground py-20 px-4">
+        <div className="in-banner bg-primary text-primary-foreground py-20 px-4">
           <div className="max-w-7xl mx-auto text-center">
             <h1 className={cn(
               "text-5xl md:text-6xl lg:text-7xl font-bold mb-8 font-inter text-primary-foreground animate-fade-in",

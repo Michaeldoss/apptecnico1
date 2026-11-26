@@ -19,7 +19,7 @@ const UnifiedRegister = () => {
       title: 'Cliente',
       description: 'Encontre técnicos especializados para manutenção e reparo dos seus equipamentos',
       icon: User,
-      color: 'bg-gradient-to-br from-instalei-navy-600 to-instalei-navy-700',
+      color: 'bg-gradient-to-br from-[#3a314f] to-[#26232f]',
       benefits: [
         'Encontre técnicos qualificados',
         'Agende serviços rapidamente',
@@ -32,7 +32,7 @@ const UnifiedRegister = () => {
       title: 'Técnico',
       description: 'Ofereça seus serviços técnicos especializados e encontre novos clientes',
       icon: Briefcase,
-      color: 'bg-gradient-to-br from-instalei-navy-600 to-instalei-navy-700',
+      color: 'bg-gradient-to-br from-[#3a314f] to-[#26232f]',
       benefits: [
         'Receba novos chamados',
         'Gerencie sua agenda',
@@ -45,7 +45,7 @@ const UnifiedRegister = () => {
       title: 'Lojista',
       description: 'Venda produtos e equipamentos na nossa plataforma digital',
       icon: Building,
-      color: 'bg-gradient-to-br from-instalei-navy-600 to-instalei-navy-700',
+      color: 'bg-gradient-to-br from-[#3a314f] to-[#26232f]',
       benefits: [
         'Venda online facilmente',
         'Gerencie seu estoque',
@@ -82,7 +82,7 @@ const UnifiedRegister = () => {
 
   if (selectedUserType) {
     return (
-    <div className="min-h-screen bg-white">
+    <div className="in-portal in-register min-h-screen">
         <Navbar />
         
         <main className="flex-grow flex items-center justify-center px-4 py-12">
@@ -99,11 +99,11 @@ const UnifiedRegister = () => {
   }
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="in-portal in-register min-h-screen">
       <Navbar />
       
       {/* Hero Section */}
-      <section className="text-[#1f2937] py-16 px-4 relative overflow-hidden bg-white border-b border-gray-200">
+      <section className="in-banner text-[#1f2937] py-16 px-4 relative overflow-hidden bg-white border-b border-gray-200">
         <div className="max-w-4xl mx-auto text-center relative z-10">
           <h1 className="text-4xl md:text-6xl font-black mb-4 leading-tight text-primary">
             Crie sua conta
