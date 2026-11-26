@@ -1,32 +1,42 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Technician } from '@/types/technician';
 import { supabase } from '@/integrations/supabase/client';
+import { matchesEquipment, searchText } from '@/lib/equipmentSearch';
+import { type EquipmentType } from '@/types/equipment';
 
-export const useTechnicianSearch = () => {
+export const useTechnicianSearch = (initialCity = '', initialEquipment: EquipmentType | '' = '') => {
   const [technicians, setTechnicians] = useState<Technician[]>([]);
-  const [filteredTechnicians, setFilteredTechnicians] = useState<Technician[]>([]);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTechnician, setSelectedTechnician] = useState<Technician | null>(null);
   const [searchLocation, setSearchLocation] = useState('');
   const [filterByService, setFilterByService] = useState('');
   const [selectedState, setSelectedState] = useState('');
-  const [selectedCity, setSelectedCity] = useState('');
-  const [selectedEquipmentType, setSelectedEquipmentType] = useState('');
+  const [selectedCity, setSelectedCity] = useState(initialCity);
+  const [selectedEquipmentType, setSelectedEquipmentType] = useState<string>(initialEquipment);
   const [filters, setFilters] = useState({
     query: '',
-    city: '',
+    city: initialCity,
     state: '',
-    equipmentType: '',
+    equipmentType: initialEquipment as string,
     specialty: '',
     availability: '',
     priceRange: [0, 200] as [number, number],
   });
 
   useEffect(() => {
+    setSelectedCity(initialCity);
+    setSelectedEquipmentType(initialEquipment);
+    setSelectedTechnician(null);
+    setFilters(previous => ({ ...previous, city: initialCity, equipmentType: initialEquipment }));
+  }, [initialCity, initialEquipment]);
+
+  useEffect(() => {
     const fetchTechnicians = async () => {
       try {
         setLoading(true);
+        setLoadFailed(false);
         
         // Fetch only public-safe technician data
         const { data, error } = await supabase
@@ -51,7 +61,7 @@ export const useTechnicianSearch = () => {
         if (error) {
           console.error('Error fetching technicians:', error);
           setTechnicians([]);
-          setFilteredTechnicians([]);
+          setLoadFailed(true);
           return;
         }
 
@@ -77,11 +87,10 @@ export const useTechnicianSearch = () => {
         }));
 
         setTechnicians(transformedTechnicians);
-        setFilteredTechnicians(transformedTechnicians);
       } catch (error) {
         console.error('Error in fetchTechnicians:', error);
         setTechnicians([]);
-        setFilteredTechnicians([]);
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
@@ -90,7 +99,7 @@ export const useTechnicianSearch = () => {
     fetchTechnicians();
   }, []);
 
-  const applyFilters = useCallback(() => {
+  const filteredTechnicians = useMemo(() => {
     let filtered = [...technicians];
 
     // Filtro por query (nome, especialidade, localização)
@@ -109,7 +118,7 @@ export const useTechnicianSearch = () => {
     // Filtro por cidade
     if (filters.city) {
       filtered = filtered.filter(tech => 
-        tech.city.toLowerCase().includes(filters.city.toLowerCase())
+        searchText(tech.city ?? '').includes(searchText(filters.city))
       );
     }
 
@@ -120,10 +129,8 @@ export const useTechnicianSearch = () => {
 
     // Filtro por tipo de equipamento
     if (filters.equipmentType) {
-      filtered = filtered.filter(tech => 
-        tech.equipmentTypes.some(type => 
-          type.toLowerCase().includes(filters.equipmentType.toLowerCase())
-        )
+      filtered = filtered.filter(tech =>
+        matchesEquipment(tech.equipmentTypes ?? [], filters.equipmentType as EquipmentType)
       );
     }
 
@@ -149,12 +156,8 @@ export const useTechnicianSearch = () => {
       return maxPrice >= filters.priceRange[0] && maxPrice <= filters.priceRange[1];
     });
 
-    setFilteredTechnicians(filtered);
+    return filtered;
   }, [technicians, filters]);
-
-  useEffect(() => {
-    applyFilters();
-  }, [applyFilters]);
 
   const updateFilters = (newFilters: Partial<typeof filters>) => {
     setFilters(prev => ({ ...prev, ...newFilters }));
@@ -189,6 +192,7 @@ export const useTechnicianSearch = () => {
   return {
     technicians: filteredTechnicians,
     loading,
+    loadFailed,
     filters,
     updateFilters,
     clearFilters,

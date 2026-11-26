@@ -21,7 +21,8 @@ import BlurContainer from '@/components/ui/BlurContainer';
 import TechnicianFilters from '@/components/technician/TechnicianFilters';
 import QuoteRequestForm from '@/components/services/QuoteRequestForm';
 import TechnicalVisitForm from '@/components/services/TechnicalVisitForm';
-import { equipmentCategories, EquipmentType } from '@/types/equipment';
+import { matchesEquipment } from '@/lib/equipmentSearch';
+import { equipmentCategories, equipmentTypeLabels, EquipmentType } from '@/types/equipment';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import TechnicianPricing from '@/components/technician/TechnicianPricing';
@@ -29,8 +30,14 @@ import TechnicianPricing from '@/components/technician/TechnicianPricing';
 const FindTechnician = () => {
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
+  const [params, setParams] = useSearchParams();
+  const equipmentParam = params.get('equipamento') ?? '';
+  const equipment = Object.prototype.hasOwnProperty.call(equipmentTypeLabels, equipmentParam) ? equipmentParam as EquipmentType : '';
+  const city = (params.get('cidade') ?? '').trim().slice(0, 100);
   const { 
-    technicians, 
+    technicians,
+    loading,
+    loadFailed,
     searchQuery, 
     setSearchQuery, 
     selectedTechnician, 
@@ -46,11 +53,11 @@ const FindTechnician = () => {
     selectedEquipmentType,
     setSelectedEquipmentType,
     updateFilters
-  } = useTechnicianSearch();
-  const [params, setParams] = useSearchParams();
+  } = useTechnicianSearch(city, equipment);
   const selectedCategory = equipmentCategories.find(category => category.id === params.get('categoria'))?.id ?? null;
   const setSelectedCategory = (category: string | null) => {
     const next = new URLSearchParams(params);
+    setSelectedTechnician(null);
     if (category) next.set('categoria', category);
     else next.delete('categoria');
     setParams(next, { replace: true, preventScrollReset: true });
@@ -66,12 +73,19 @@ const FindTechnician = () => {
   });
 
   const handleSearch = () => {
-    // Atualiza os filtros com os valores dos campos
+    const next = new URLSearchParams(params);
+    const chosenCity = selectedCity.trim();
+    const chosenEquipment = selectedEquipmentType === 'all' ? '' : selectedEquipmentType;
+    if (chosenCity) next.set('cidade', chosenCity);
+    else next.delete('cidade');
+    if (chosenEquipment) next.set('equipamento', chosenEquipment);
+    else next.delete('equipamento');
+    setParams(next, { replace: true, preventScrollReset: true });
     updateFilters({
       query: searchQuery,
-      city: selectedCity,
+      city: chosenCity,
       state: selectedState !== 'all' ? selectedState : '',
-      equipmentType: selectedEquipmentType !== 'all' ? selectedEquipmentType : '',
+      equipmentType: chosenEquipment,
       specialty: filterByService !== 'all' ? filterByService : ''
     });
     
@@ -117,7 +131,7 @@ const FindTechnician = () => {
         const category = equipmentCategories.find(cat => cat.id === selectedCategory);
         if (!category) return true;
         
-        return tech.equipmentTypes?.some(type => category.types.includes(type as EquipmentType));
+        return category.types.some(type => matchesEquipment(tech.equipmentTypes ?? [], type));
       })
     : technicians;
 
@@ -182,7 +196,7 @@ const FindTechnician = () => {
 
       {/* Main Content */}
       <main className="container-instalei section-padding">
-        <Tabs defaultValue="map" className="w-full">
+        <Tabs defaultValue={equipment || city || selectedCategory ? "list" : "map"} className="w-full">
           <TabsList className="grid w-full grid-cols-2 mb-instalei-md">
             <TabsTrigger value="map">Visualização em Mapa</TabsTrigger>
             <TabsTrigger value="list">Lista de Técnicos</TabsTrigger>
@@ -461,6 +475,12 @@ const FindTechnician = () => {
           </TabsContent>
           
           <TabsContent value="list">
+            <div role="status" className="in-search-status">
+              {loading ? 'Buscando técnicos…' : loadFailed ? 'Não foi possível carregar os técnicos.' :
+                filteredTechnicians.length === 0 ? 'Nenhum técnico encontrado com esses filtros.' :
+                filteredTechnicians.length === 1 ? '1 técnico encontrado' : filteredTechnicians.length + ' técnicos encontrados'}
+              {loadFailed && <button type="button" onClick={() => window.location.reload()}>Tentar novamente</button>}
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredTechnicians.map((technician) => (
                 <Card 
