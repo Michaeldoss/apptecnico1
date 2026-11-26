@@ -1,3 +1,4 @@
+import PhotoHeading from "@/components/layout/PhotoHeading";
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ const UnifiedRegister = () => {
   const [selectedUserType, setSelectedUserType] = useState<UserType>(null);
   const navigate = useNavigate();
 
+  const photos = { client: 'grafica', technician: 'tecnico', store: 'oficina' };
   const userTypes = [
     {
       type: 'client' as const,
@@ -85,7 +87,8 @@ const UnifiedRegister = () => {
     <div className="in-portal in-register min-h-screen">
         <Navbar />
         
-        <main className="flex-grow flex items-center justify-center px-4 py-12">
+        <main className="in-signup-form flex-grow">
+          <aside className="in-signup-aside" aria-hidden="true"><img src={'/fotografia/' + photos[selectedUserType] + '.webp'} alt=""/></aside>
           <UserRegistrationForm
             userType={selectedUserType}
             onSuccess={handleRegistrationSuccess}
@@ -103,16 +106,7 @@ const UnifiedRegister = () => {
       <Navbar />
       
       {/* Hero Section */}
-      <section className="in-banner text-[#1f2937] py-16 px-4 relative overflow-hidden bg-white border-b border-gray-200">
-        <div className="max-w-4xl mx-auto text-center relative z-10">
-          <h1 className="text-4xl md:text-6xl font-black mb-4 leading-tight text-primary">
-            Crie sua conta
-          </h1>
-          <p className="text-xl md:text-2xl mb-8 text-gray-600 max-w-3xl mx-auto font-medium">
-            Escolha o tipo de conta que melhor se adequa ao seu perfil
-          </p>
-        </div>
-      </section>
+      <PhotoHeading title="Crie sua conta" description="Escolha como você quer usar o Instalei." photo="impressao-textil"/>
       
       <main className="flex-grow px-4 py-12 relative z-10 bg-white">
         <div className="max-w-6xl mx-auto">
@@ -126,9 +120,10 @@ const UnifiedRegister = () => {
                   className={`group cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-2xl border-0 ${userType.color} text-white relative overflow-hidden`}
                   onClick={() => handleUserTypeSelect(userType.type)}
                 >
-                  <CardHeader className="text-center pb-4 relative z-10">
-                    <div className="w-20 h-20 mx-auto mb-4 bg-white/20 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                      <IconComponent className="h-10 w-10 text-white" />
+                  <img className="in-signup-photo" src={'/fotografia/' + photos[userType.type] + '.webp'} alt=""/>
+                  <CardHeader className="text-left pb-4 relative z-10">
+                    <div className="in-signup-icon">
+                      <IconComponent size={20} />
                     </div>
                     
                     <CardTitle className="text-2xl font-bold text-white mb-2">

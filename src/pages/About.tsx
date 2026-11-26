@@ -72,10 +72,10 @@ const About = () => {
       </div>
 
       {/* Story Section */}
-      <section className="py-20 bg-background relative overflow-hidden">
+      <section className="in-story py-20 bg-background relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent"></div>
         <div className="container mx-auto px-4 relative">
-          <div className="max-w-4xl mx-auto text-center">
+          <div className="in-story-grid"><img src="/fotografia/grafica.webp" alt="Conferência de uma prova em uma oficina de impressão" loading="lazy"/>
             <div className="animate-fade-in">
               <h2 className="text-4xl md:text-5xl font-bold mb-8 bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
                 Nossa História

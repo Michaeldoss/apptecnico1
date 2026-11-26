@@ -149,8 +149,8 @@ const Login = () => {
   return <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
       
-      <main className="flex-grow flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-md">
+      <main className="in-legacy-login flex-grow flex items-center justify-center px-6 py-12">
+        <div className="in-legacy-card w-full max-w-md">
           <div className="text-center mb-8">
             <h1 className="text-3xl font-bold text-foreground mb-2">Bem-vindo de Volta</h1>
             <p className="text-muted-foreground">Entre na sua conta para continuar</p>

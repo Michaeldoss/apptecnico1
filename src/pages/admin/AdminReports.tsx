@@ -102,7 +102,7 @@ const AdminReports = () => {
       <Navbar />
       
       {/* Header */}
-      <div className="bg-gradient-to-br from-purple-600 via-purple-700 to-purple-800 text-white py-16 px-4">
+      <div className="in-banner in-admin in-admin-report bg-gradient-to-br from-purple-600 via-purple-700 to-purple-800 text-white py-16 px-4">
         <div className="max-w-6xl mx-auto">
           <div className="flex items-center mb-6">
             <Link to="/admin/dashboard" className="mr-4 p-2 hover:bg-white/10 rounded-lg transition-colors">

@@ -1,3 +1,4 @@
+import PhotoHeading from "@/components/layout/PhotoHeading";
 
 import React from 'react';
 import { Link } from 'react-router-dom';
@@ -53,19 +54,8 @@ const FAQ = () => {
       <Navbar />
       
       {/* Hero Section */}
-      <section className="in-banner section-padding bg-gradient-to-br from-blue-600 via-blue-700 to-blue-800 text-white">
-        <div className="container-standard text-center">
-          <div className="max-w-4xl mx-auto">
-            <HelpCircle className="h-16 w-16 mx-auto mb-6 text-yellow-400" />
-            <h1 className="text-5xl font-bold mb-6 font-inter">
-              Perguntas Frequentes
-            </h1>
-            <p className="text-xl text-blue-100 font-inter max-w-2xl mx-auto">
-              Encontre respostas para as dúvidas mais comuns sobre nossos serviços e plataforma.
-            </p>
-          </div>
-        </div>
-      </section>
+      <PhotoHeading title="Perguntas Frequentes" description="Encontre orientações sobre cadastro, atendimento e uso da plataforma." photo="impressora"/>
+
 
       {/* FAQ Section */}
       <section className="section-padding">

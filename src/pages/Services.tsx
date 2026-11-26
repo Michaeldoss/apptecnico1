@@ -1,3 +1,4 @@
+import PhotoHeading from "@/components/layout/PhotoHeading";
 
 import React from "react";
 import Navbar from "@/components/layout/Navbar";
@@ -11,42 +12,42 @@ import { Link } from "react-router-dom";
 const Services = () => {
   const services = [
     {
-      title: "Manutenção Preventiva",
+      title: "Manutenção Preventiva", photo: "componentes",
       description: "Manutenção regular para evitar problemas futuros",
       price: "A partir de R$ 80",
       duration: "1-2 horas",
       features: ["Limpeza completa", "Verificação de componentes", "Relatório detalhado"]
     },
     {
-      title: "Reparo de Equipamentos",
+      title: "Reparo de Equipamentos", photo: "manutencao",
       description: "Conserto de equipamentos com defeito",
       price: "A partir de R$ 120",
       duration: "2-4 horas",
       features: ["Diagnóstico gratuito", "Peças originais", "Garantia de 90 dias"]
     },
     {
-      title: "Instalação e Configuração",
+      title: "Instalação e Configuração", photo: "tecnico",
       description: "Instalação e configuração de novos equipamentos",
       price: "A partir de R$ 100",
       duration: "1-3 horas",
       features: ["Instalação completa", "Configuração otimizada", "Treinamento básico"]
     },
     {
-      title: "Acesso Remoto",
+      title: "Acesso Remoto", photo: "impressora",
       description: "Suporte técnico à distância para resolver problemas rapidamente",
       price: "A partir de R$ 50",
       duration: "30min-1 hora",
       features: ["Diagnóstico remoto", "Configuração à distância", "Suporte imediato"]
     },
     {
-      title: "Suporte Virtual com IA",
+      title: "Suporte Virtual com IA", photo: "impressao-textil",
       description: "Assistente virtual inteligente 24/7 para dúvidas e orientações",
       price: "Gratuito",
       duration: "Disponível 24/7",
       features: ["Respostas instantâneas", "Guias passo a passo", "Disponível sempre"]
     },
     {
-      title: "Suporte Técnico",
+      title: "Suporte Técnico", photo: "bancada",
       description: "Suporte técnico especializado",
       price: "A partir de R$ 60",
       duration: "30min-1 hora",
@@ -78,21 +79,8 @@ const Services = () => {
       
       <main className="flex-grow">
         {/* Hero Section */}
-        <section className="in-banner bg-primary text-white py-20">
-          <div className="container mx-auto px-4 text-center">
-            <h1 className="text-4xl md:text-6xl font-bold mb-6 text-white">
-              Nossos Serviços
-            </h1>
-            <p className="text-xl mb-8 max-w-2xl mx-auto text-white">
-              Serviços técnicos especializados para todos os tipos de equipamentos
-            </p>
-            <Link to="/find-technician">
-              <Button size="lg" className="bg-white text-primary hover:bg-gray-100">
-                Solicitar Serviço
-              </Button>
-            </Link>
-          </div>
-        </section>
+        <PhotoHeading title="Nossos Serviços" description="Da instalação à manutenção, escolha o atendimento de que sua máquina precisa." photo="manutencao"><Link className="in-btn in-btn-light" to="/find-technician">Solicitar serviço <ArrowRight size={17}/></Link></PhotoHeading>
+
 
         {/* Services Grid */}
         <section className="py-16">
@@ -106,7 +94,7 @@ const Services = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8">
               {services.map((service, index) => (
-                <Card key={index} className="hover:shadow-lg transition-shadow">
+                <Card key={index} className="in-service-card"><img loading="lazy" src={'/fotografia/' + service.photo + '.webp'} alt=""/>
                   <CardHeader>
                     <div className="flex justify-between items-start mb-2">
                       <CardTitle className="text-xl">{service.title}</CardTitle>

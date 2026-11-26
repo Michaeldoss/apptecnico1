@@ -72,7 +72,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children, title, subtitle }) 
   ];
 
   return (
-    <div className="in-workspace min-h-screen flex flex-col bg-background">
+    <div className="in-workspace in-admin min-h-screen flex flex-col bg-background">
       <Navbar />
       
       <div className="flex-1 flex container mx-auto px-4 py-6 gap-6 max-w-7xl">

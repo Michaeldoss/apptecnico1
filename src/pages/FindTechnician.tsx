@@ -1,3 +1,4 @@
+import PhotoHeading from "@/components/layout/PhotoHeading";
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -140,10 +141,11 @@ const FindTechnician = () => {
       <Navbar />
 
       {/* Header */}
-      <header className="in-search-head section-padding">
+      <PhotoHeading title="Encontrar técnico" description="Filtre por região, equipamento e especialidade." photo="tecnico"/>
+      <section className="in-filter-deck">
         <div className="container-instalei">
-          <h1 className="text-4xl md:text-5xl font-bold mb-instalei-sm text-primary">Encontrar técnico</h1>
-          <p className="text-xl mb-instalei-lg text-[#1f2937]">Filtre por região, equipamento e especialidade.</p>
+
+
           
           {/* Search Filters */}
           <TechnicianFilters 
@@ -162,7 +164,7 @@ const FindTechnician = () => {
             onSearch={handleSearch}
           />
         </div>
-      </header>
+      </section>
 
       {/* Equipment Categories Filter */}
       <div className="bg-card border-b border-border">

@@ -1,3 +1,4 @@
+import PhotoHeading from "@/components/layout/PhotoHeading";
 import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -193,12 +194,7 @@ const NewRegister = () => {
       
       <main className="flex-grow container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto">
-          <AnimatedContainer animation="scale" className="text-center mb-8">
-            <h1 className="text-3xl font-bold">Criar Conta</h1>
-            <p className="text-muted-foreground mt-2">
-              Preencha seus dados para começar a usar nossa plataforma
-            </p>
-          </AnimatedContainer>
+          <PhotoHeading title="Criar conta" description="Preencha seus dados para começar a usar o Instalei." photo="grafica"/>
 
           <BlurContainer className="p-6">
             {/* Seletor de tipo de conta */}

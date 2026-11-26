@@ -95,7 +95,7 @@ const StoreLayout: React.FC<StoreLayoutProps> = ({ children, title, subtitle, ac
   };
 
   return (
-    <div className="in-workspace min-h-screen bg-background text-slate-950">
+    <div className="in-workspace in-loja min-h-screen bg-background text-slate-950">
       <Navbar />
 
       <section className="in-banner relative overflow-hidden bg-[#170B3B]">

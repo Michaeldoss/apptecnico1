@@ -33,7 +33,7 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, title }) => {
   };
 
   return (
-    <div className="in-workspace min-h-screen flex flex-col bg-background">
+    <div className="in-workspace in-cliente min-h-screen flex flex-col bg-background">
       <Navbar />
       
       {/* Adicionado pt-24 para compensar a navbar absoluta */}

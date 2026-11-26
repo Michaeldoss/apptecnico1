@@ -1,3 +1,4 @@
+import PhotoHeading from "@/components/layout/PhotoHeading";
 import React from 'react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -13,23 +14,8 @@ const Store = () => {
       <Navbar />
       <main className="flex-grow">
         {/* Hero section */}
-        <section className="in-banner bg-primary text-white py-20">
-          <div className="container mx-auto px-4">
-            <motion.div 
-              className="max-w-3xl mx-auto text-center"
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-            >
-              <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4 text-white">
-                Marketplace
-              </h1>
-              <p className="text-lg md:text-xl text-white/80 mb-8">
-                Em breve você encontrará aqui peças, componentes e equipamentos das melhores lojas parceiras.
-              </p>
-            </motion.div>
-          </div>
-        </section>
+        <PhotoHeading title="Marketplace" description="Peças, componentes e equipamentos para o setor gráfico. O catálogo das lojas parceiras estará disponível em breve." photo="componentes"/>
+
 
         {/* Coming Soon Section */}
         <section className="py-20 bg-background">

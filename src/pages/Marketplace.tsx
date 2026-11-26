@@ -1,3 +1,4 @@
+import PhotoHeading from "@/components/layout/PhotoHeading";
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
@@ -183,23 +184,7 @@ const Marketplace = () => {
       
       <main className="flex-grow">
         {/* Header */}
-        <div className="in-banner bg-gradient-to-br from-blue-600 via-blue-700 to-blue-800 text-white py-16 relative overflow-hidden">
-          {/* Elementos decorativos de fundo */}
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 via-transparent to-purple-600/20"></div>
-          <div className="absolute top-10 left-10 w-32 h-32 bg-white/5 rounded-full blur-2xl"></div>
-          <div className="absolute bottom-10 right-10 w-40 h-40 bg-yellow-300/10 rounded-full blur-2xl"></div>
-          
-          <div className="container mx-auto px-4 relative z-10">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center">
-                <Store className="h-8 w-8 text-white mr-3" />
-                <div>
-                  <h1 className="text-4xl md:text-5xl font-bold text-white drop-shadow-lg">Marketplace Técnico</h1>
-                  <p className="text-white/90 text-xl drop-shadow-md">Peças e componentes para equipamentos gráficos</p>
-                </div>
-              </div>
-              
-              <div className="flex items-center gap-4">
+        <PhotoHeading title="Marketplace técnico" description="Peças e componentes para equipamentos gráficos." photo="componentes"><div className="flex items-center gap-4">
                 <Link to="/carrinho">
                   <Button variant="outline" className="relative bg-white/10 border-white/30 text-white hover:bg-white hover:text-blue-600 backdrop-blur-sm">
                     <ShoppingCart className="h-4 w-4 mr-2" />
@@ -217,9 +202,8 @@ const Marketplace = () => {
                     Vender
                   </Button>
                 </Link>
-              </div>
-            </div>
-            
+              </div></PhotoHeading>
+        <div className="in-market-deck"><div className="in-frame">
             {/* Search and Filters */}
             <div className="flex flex-col lg:flex-row gap-4">
               <div className="flex-1 relative">
@@ -261,7 +245,7 @@ const Marketplace = () => {
                 
                 <Sheet>
                   <SheetTrigger asChild>
-                    <Button variant="outline" size="icon" className="bg-white/10 border-white/30 text-white hover:bg-white hover:text-blue-600 backdrop-blur-sm">
+                    <Button aria-label="Filtros avançados" variant="outline" size="icon" className="border-primary/30 bg-white text-primary">
                       <SlidersHorizontal className="h-4 w-4" />
                     </Button>
                   </SheetTrigger>
@@ -303,6 +287,7 @@ const Marketplace = () => {
             
             <div className="flex items-center gap-2">
               <Button
+                aria-label="Visualizar em grade"
                 variant={viewMode === 'grid' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => setViewMode('grid')}
@@ -310,6 +295,7 @@ const Marketplace = () => {
                 <Grid3X3 className="h-4 w-4" />
               </Button>
               <Button
+                aria-label="Visualizar em lista"
                 variant={viewMode === 'list' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => setViewMode('list')}
@@ -325,15 +311,11 @@ const Marketplace = () => {
             : "space-y-4"
           }>
             {filteredProducts.map((product) => (
-              <Card key={product.id} className={`hover:shadow-lg transition-shadow ${viewMode === 'list' ? 'flex' : ''}`}>
-                <div className={viewMode === 'list' ? 'w-48 flex-shrink-0' : ''}>
-                  <div className="aspect-square bg-gray-100 rounded-t-lg overflow-hidden">
-                    <img 
-                      src={product.imagemPrincipal} 
-                      alt={product.nome}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
+              <Card key={product.id} className={`hover:shadow-lg transition-shadow ${viewMode === 'list' ? 'sm:flex' : ''}`}>
+                <div className={viewMode === 'list' ? 'sm:w-48 sm:flex-shrink-0' : ''}>
+                  {product.imagemPrincipal && product.imagemPrincipal !== '/placeholder.svg'
+                    ? <img src={product.imagemPrincipal} alt={product.nome} loading="lazy" className="w-full aspect-square object-cover"/>
+                    : <div className="in-market-placeholder"><Package size={22}/><span>Foto indisponível</span></div>}
                 </div>
                 
                 <div className="flex-1">

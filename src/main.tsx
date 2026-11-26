@@ -6,6 +6,7 @@ import GoogleAuthProvider from '@/components/auth/GoogleAuthProvider';
 import { AuthProvider } from '@/context/AuthContext';
 import './index.css';
 import './identity.css';
+import './photography.css';
 
 const root = createRoot(document.getElementById("root")!);
 root.render(

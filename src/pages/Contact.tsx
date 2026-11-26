@@ -1,3 +1,4 @@
+import PhotoHeading from "@/components/layout/PhotoHeading";
 import React, { useState } from 'react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -151,25 +152,8 @@ const Contact = () => {
       <Navbar />
       
       {/* Header */}
-      <div className="in-banner bg-primary text-white py-20">
-        <div className="container-instalei">
-          <motion.div 
-            className="text-center"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-          >
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-6">
-              Entre em Contato
-            </h1>
-            <p className="text-lg md:text-xl text-white/80 max-w-2xl mx-auto leading-relaxed">
-              Estamos aqui para ajudar você. Entre em contato conosco através dos canais abaixo.
-            </p>
-          </motion.div>
-        </div>
-      </div>
-      
-      <div className="flex-1 bg-background section-padding">
+      <PhotoHeading title="Entre em contato" description="Fale com o Instalei pelos canais abaixo." photo="grafica"/>
+<div className="flex-1 bg-background section-padding">
         <div className="container-instalei">
           {/* Contact Cards */}
           <motion.div 

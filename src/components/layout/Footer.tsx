@@ -11,6 +11,6 @@ export default function Footer() {
     <div className="in-foot-top"><Brand/><nav aria-label="Rodapé">{sections.map(section => <div key={section.title}>
       <h3>{section.title}</h3>{section.links.map(([label,to]) => <Link key={to} to={to}>{label}</Link>)}
     </div>)}</nav></div>
-    <div className="in-foot-bottom"><span>© {new Date().getFullYear()} Instalei</span><Link to="/contact">Fale com o Instalei</Link></div>
+    <div className="in-foot-bottom"><span>© {new Date().getFullYear()} Instalei</span><a href="/fotografia/creditos.txt">Créditos das fotos</a><Link to="/contact">Fale com o Instalei</Link></div>
   </div></footer>;
 }

@@ -175,7 +175,7 @@ const StoreRegister = () => {
   };
 
   return (
-    <div className="in-portal min-h-screen flex flex-col">
+    <div className="in-portal in-role-form in-loja min-h-screen flex flex-col">
       <Navbar />
       
       <main className="flex-grow container mx-auto px-4 py-8">

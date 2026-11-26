@@ -1,3 +1,4 @@
+import PhotoHeading from "@/components/layout/PhotoHeading";
 
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
@@ -37,23 +38,10 @@ const CategoryPage = () => {
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
+      <PhotoHeading title={categoryName || 'Produtos'} description={products.length + ' produtos encontrados nesta categoria.'} photo="componentes">
+        <Link to="/store" className="in-text-link"><ChevronLeft size={16}/> Voltar para a loja</Link>
+      </PhotoHeading>
       <main className="flex-grow container mx-auto px-4 py-8">
-        <AnimatedContainer animation="fade" className="mb-8">
-          <div className="flex items-center gap-3 mb-6">
-            <Link to="/store">
-              <Button variant="ghost" size="icon" className="rounded-full">
-                <ChevronLeft className="h-5 w-5" />
-              </Button>
-            </Link>
-            <h1 className="text-3xl font-bold">{categoryName}</h1>
-          </div>
-
-          <div className="mb-6">
-            <p className="text-muted-foreground">
-              {products.length} produtos encontrados nesta categoria.
-            </p>
-          </div>
-        </AnimatedContainer>
 
         <AnimatedContainer animation="fade">
           <ProductList 

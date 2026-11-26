@@ -128,7 +128,7 @@ const TechnicianLayout: React.FC<TechnicianLayoutProps> = ({
   };
 
   return (
-    <div className="in-workspace min-h-screen bg-background text-slate-950">
+    <div className="in-workspace in-tecnico min-h-screen bg-background text-slate-950">
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-[#30283e] text-white shadow-sm">
         <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-4">
           <button

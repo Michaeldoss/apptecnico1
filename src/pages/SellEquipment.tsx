@@ -1,3 +1,4 @@
+import PhotoHeading from "@/components/layout/PhotoHeading";
 
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -82,16 +83,7 @@ const SellEquipment = () => {
       
       <main className="flex-grow">
         {/* Hero Section */}
-        <section className="in-banner bg-primary text-white py-16">
-          <div className="container mx-auto px-4">
-            <div className="max-w-4xl mx-auto text-center">
-              <h1 className="text-4xl md:text-5xl font-bold mb-6 text-white drop-shadow-lg">
-                Vender Equipamento
-              </h1>
-              <p className="text-xl mb-8 text-white/90 drop-shadow-md">
-                Anuncie seu equipamento gráfico com segurança e alcance milhares de compradores interessados.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+        <PhotoHeading title="Vender equipamento" description="Anuncie sua máquina gráfica e apresente os detalhes a quem procura um equipamento." photo="impressora"><div className="flex flex-col sm:flex-row gap-4 in-sell-actions">
                 <Link to="/sell-equipment/create">
                   <Button size="lg" className="bg-accent hover:bg-accent-dark text-instalei-text-dark font-semibold shadow-lg">
                     <Plus className="h-5 w-5 mr-2" />
@@ -103,9 +95,7 @@ const SellEquipment = () => {
                   Ver no Mapa
                 </Button>
               </div>
-            </div>
-          </div>
-        </section>
+        </PhotoHeading>
 
         {/* Featured Equipment Carousel */}
         <section className="py-8 bg-gray-50">

@@ -124,19 +124,9 @@ const UnifiedLogin = () => {
       <Navbar />
       
       {/* Hero Section */}
-      <section className="in-banner text-white py-16 px-4 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 via-transparent to-purple-600/20"></div>
-        <div className="absolute top-10 left-10 w-32 h-32 bg-white/5 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-10 right-10 w-40 h-40 bg-yellow-300/10 rounded-full blur-3xl"></div>
-        
-        <div className="max-w-4xl mx-auto text-center relative z-10">
-          <h1 className="text-4xl md:text-6xl font-black mb-4 leading-tight">
-            Faça seu login
-          </h1>
-          <p className="text-xl md:text-2xl mb-8 text-gray-300 max-w-3xl mx-auto font-medium">
-            Acesse sua conta e continue de onde parou
-          </p>
-        </div>
+      <section className="in-login-cover">
+        <img src="/fotografia/recorte.webp" alt=""/>
+        <div><h1>Faça seu login</h1><p>Acesse sua conta e continue de onde parou.</p></div>
       </section>
       
       <main className="flex-grow flex items-center justify-center px-4 py-12 -mt-8 relative z-10">

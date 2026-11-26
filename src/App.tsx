@@ -20,6 +20,7 @@ import GoogleAuthCallback from '@/components/auth/GoogleAuthCallback';
 import ProductDetails from '@/pages/ProductDetails';
 
 import CustomerAffiliates from '@/pages/customer/Affiliates';
+import TechnicianLayout from '@/components/layout/TechnicianLayout';
 import TechnicianAffiliates from '@/pages/technician/Affiliates';
 import CompanyAffiliates from '@/pages/store/CompanyAffiliates';
 import FindTechnician from '@/pages/FindTechnician';
@@ -453,7 +454,7 @@ function App() {
                } />
                <Route path="/tecnico/afiliados" element={
                  <ProtectedRoute userType="technician">
-                   <TechnicianAffiliates />
+                   <TechnicianLayout title="Programa de afiliados"><TechnicianAffiliates /></TechnicianLayout>
                  </ProtectedRoute>
                } />
 

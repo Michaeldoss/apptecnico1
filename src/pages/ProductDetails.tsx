@@ -1,3 +1,4 @@
+import PhotoHeading from "@/components/layout/PhotoHeading";
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
@@ -22,8 +23,8 @@ const ProductDetails = () => {
     return (
       <div className="min-h-screen flex flex-col bg-white">
         <Navbar />
-        <main className="flex-grow flex items-center justify-center">
-          <div className="text-center">
+        <main className="in-photo-backdrop flex-grow flex items-center justify-center">
+          <div className="in-empty-product text-center">
             <Package className="h-16 w-16 text-gray-400 mx-auto mb-4" />
             <h1 className="text-2xl font-bold text-gray-900 mb-2">Produto não encontrado</h1>
             <p className="text-gray-600 mb-4">O produto que você está procurando não existe ou foi removido.</p>
@@ -54,15 +55,11 @@ const ProductDetails = () => {
     <div className="min-h-screen flex flex-col bg-white">
       <Navbar />
       
+      <PhotoHeading title={product.categoria} photo="componentes">
+        <Link to="/store" className="in-text-link"><ArrowLeft size={16}/> Voltar para a loja</Link>
+      </PhotoHeading>
       <main className="flex-grow py-8 md:py-12">
         <div className="container mx-auto px-4">
-          {/* Breadcrumb */}
-          <div className="mb-6">
-            <Link to="/store" className="text-primary hover:underline font-inter">
-              <ArrowLeft className="inline h-4 w-4 mr-2" />
-              Voltar para a loja
-            </Link>
-          </div>
 
           <div className={cn(
             "grid gap-8",
@@ -70,11 +67,9 @@ const ProductDetails = () => {
           )}>
             {/* Product Image */}
             <div className="bg-gray-50 rounded-xl p-8 flex items-center justify-center">
-              <img 
-                src="/placeholder.svg" 
-                alt={product.nome}
-                className="max-w-full h-auto max-h-96 object-contain"
-              />
+              {product.imagem && product.imagem !== '/placeholder.svg'
+                ? <img src={product.imagem} alt={product.nome} className="max-w-full h-auto max-h-96 object-contain"/>
+                : <div className="in-product-placeholder"><Package size={40}/><span>Foto do produto indisponível</span></div>}
             </div>
 
             {/* Product Info */}

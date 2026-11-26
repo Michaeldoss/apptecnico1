@@ -1,3 +1,4 @@
+import PhotoHeading from "@/components/layout/PhotoHeading";
 import React from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
@@ -10,19 +11,8 @@ const Support = () => {
       <Navbar />
       
       {/* Hero Section */}
-      <section className="in-banner section-padding bg-gradient-to-br from-blue-600 via-blue-700 to-blue-800 text-white">
-        <div className="container-standard text-center">
-          <div className="max-w-4xl mx-auto">
-            <MessageCircle className="h-16 w-16 mx-auto mb-6 text-yellow-400" />
-            <h1 className="text-5xl font-bold mb-6 font-inter">
-              Central de Suporte
-            </h1>
-            <p className="text-xl text-blue-100 font-inter max-w-2xl mx-auto">
-              Estamos aqui para ajudar você. Entre em contato conosco ou encontre respostas para suas dúvidas.
-            </p>
-          </div>
-        </div>
-      </section>
+      <PhotoHeading title="Central de Suporte" description="Escolha um canal de atendimento ou consulte as dúvidas mais frequentes." photo="bancada"/>
+
 
       {/* Contact Options Section */}
       <section className="section-padding">

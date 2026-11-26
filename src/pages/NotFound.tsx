@@ -38,7 +38,7 @@ const NotFound = () => {
     <div className="min-h-screen flex flex-col bg-gray-50 font-inter">
       <Navbar />
       
-      <main className="flex-grow flex items-center justify-center px-6 py-20">
+      <main className="in-photo-backdrop flex-grow flex items-center justify-center px-6 py-20">
         <div className="w-full max-w-2xl text-center">
           <AnimatedContainer animation="scale" className="mb-8">
             <BlurContainer className="p-12 md:p-16 bg-white border-2 border-gray-200 shadow-lg">
