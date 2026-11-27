@@ -122,22 +122,19 @@ const UserRegistrationForm: React.FC<UserRegistrationFormProps> = ({
         return {
           title: 'Cadastro de Cliente',
           description: 'Encontre técnicos especializados para seus equipamentos',
-          icon: User,
-          color: 'from-blue-600 to-blue-700'
+          icon: User
         };
       case 'technician':
         return {
           title: 'Cadastro de Técnico',
           description: 'Ofereça seus serviços técnicos especializados',
-          icon: Briefcase,
-          color: 'from-yellow-500 to-yellow-600'
+          icon: Briefcase
         };
       case 'store':
         return {
           title: 'Cadastro de Lojista',
           description: 'Venda produtos e equipamentos na plataforma',
-          icon: Building,
-          color: 'from-purple-600 to-purple-700'
+          icon: Building
         };
     }
   };
@@ -158,7 +155,7 @@ const UserRegistrationForm: React.FC<UserRegistrationFormProps> = ({
             Voltar
           </Button>
           
-          <div className={`w-12 h-12 mx-auto mb-3 bg-gradient-to-br ${typeInfo.color} rounded-full flex items-center justify-center`}>
+          <div className={`w-12 h-12 mx-auto mb-3 bg-primary rounded-full flex items-center justify-center`}>
             <IconComponent className="h-6 w-6 text-white" />
           </div>
           
@@ -292,7 +289,7 @@ const UserRegistrationForm: React.FC<UserRegistrationFormProps> = ({
               <Button 
                 type="submit" 
                 disabled={isLoading}
-                className={`w-full bg-gradient-to-r ${typeInfo.color} text-white font-semibold py-3 hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed`}
+                className={`w-full bg-primary text-white font-semibold py-3 hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed`}
               >
                 {isLoading ? (
                   <>

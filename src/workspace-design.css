@@ -1,10 +1,10 @@
 :root {
-  --ux-ink: #0a2732;
-  --ux-deep: #09252f;
-  --ux-green: #075d50;
-  --ux-mint: #8af2cf;
-  --ux-line: #cdded7;
-  --ux-paper: #f3f7f4;
+  --ux-ink: var(--brand-ink);
+  --ux-deep: var(--brand-blue-dark);
+  --ux-action: var(--brand-blue);
+  --ux-highlight: var(--brand-yellow);
+  --ux-line: var(--brand-line);
+  --ux-paper: var(--brand-paper);
 }
 .ux-nav {
   color: white;
@@ -44,7 +44,7 @@
 .ux-search-trigger,
 .ux-menu-mobile {
   border-radius: 8px;
-  color: #e4eee9;
+  color: #f2f3ff;
   padding: 10px;
   font-size: 14px;
   font-weight: 600;
@@ -57,19 +57,19 @@
   color: white;
 }
 .ux-menu-trigger[data-active='true'] {
-  color: var(--ux-mint);
+  color: var(--ux-highlight);
 }
 .ux-account {
   border-radius: 8px;
   padding: 10px 14px;
-  background: var(--ux-mint);
+  background: var(--ux-highlight);
   color: var(--ux-ink);
   white-space: nowrap;
   font-weight: 700;
   font-size: 14px;
 }
 .ux-account:hover {
-  background: #b4ffe4;
+  background: var(--brand-yellow);
 }
 .ux-menu-mobile {
   display: none;
@@ -93,7 +93,7 @@
 }
 .ux-dropdown [role='menuitem']:focus,
 .ux-drawer nav a:hover {
-  background: #e4f3ec;
+  background: var(--brand-wash);
 }
 .ux-skip {
   position: fixed;
@@ -102,7 +102,7 @@
   z-index: 100;
   padding: 12px;
   background: white;
-  color: #064c43;
+  color: var(--brand-blue-dark);
   border-radius: 7px;
 }
 .ux-skip:focus {
@@ -111,7 +111,7 @@
 .ux-drawer {
   overflow: auto;
   width: min(91vw, 360px);
-  background: #f6faf7;
+  background: var(--brand-paper);
 }
 .ux-drawer section,
 .ux-rail nav section,
@@ -130,13 +130,13 @@
 .ux-drawer h3,
 .ux-mobile-rail h3 {
   margin-bottom: 6px;
-  color: #51706b;
+  color: var(--brand-muted);
 }
 .ux-crumbs {
   grid-column: 1/-1;
-  background: #eef4f0;
+  background: var(--brand-paper);
   border-bottom: 1px solid var(--ux-line);
-  color: #42615c;
+  color: var(--brand-muted);
   font-size: 12px;
   font-weight: 550;
 }
@@ -161,17 +161,17 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  border: 1px solid #9fbfb3;
+  border: 1px solid var(--brand-line);
   border-radius: 9px;
   padding: 0 12px;
   background: white;
-  color: var(--ux-green);
+  color: var(--ux-action);
 }
 .ux-find-box input {
   min-width: 0;
   width: 100%;
   background: transparent;
-  color: #17372f;
+  color: var(--brand-ink);
   padding: 12px 0;
   outline: none;
 }
@@ -193,14 +193,14 @@
 }
 .ux-results a:hover,
 .ux-results a:focus-visible {
-  background: #ecf5ef;
+  background: var(--brand-wash);
 }
 .ux-results a span {
   flex: 1;
 }
 .ux-results small {
   display: block;
-  color: #536e68;
+  color: var(--brand-muted);
 }
 .ux-foot .in-foot-top nav {
   display: grid;
@@ -212,7 +212,7 @@
   display: block;
 }
 .ux-foot nav h3 {
-  color: var(--ux-mint);
+  color: var(--ux-highlight);
   margin: 0 0 10px;
 }
 .ux-foot nav a {
@@ -241,13 +241,13 @@
   font-weight: 650;
   min-height: 35px;
   padding: 6px 11px;
-  border: 1px solid #54747a;
-  color: #e2f1ed;
+  border: 1px solid var(--brand-muted);
+  color: #f2f3ff;
   background: #183a43;
 }
 .ux-media-switch button[aria-pressed='true'] {
   color: var(--ux-ink);
-  background: var(--ux-mint);
+  background: var(--ux-highlight);
   border-color: transparent;
 }
 .ux-scene-load {
@@ -276,17 +276,17 @@
 }
 .ux-fast a svg,
 .ux-help-card > svg {
-  color: var(--ux-green);
+  color: var(--ux-action);
 }
 .ux-fast a:hover,
 .ux-help-card:hover {
-  background: #e6f7ef;
-  border-color: #71b79f;
+  background: var(--brand-wash);
+  border-color: #acbfff;
 }
 .ux-fast a::after {
   content: '↗';
   margin-left: auto;
-  color: var(--ux-green);
+  color: var(--ux-action);
 }
 .ux-section {
   padding-block: clamp(32px, 5vw, 72px);
@@ -323,20 +323,20 @@
   padding: 10px 17px;
 }
 .ux-primary {
-  background: var(--ux-green);
+  background: var(--ux-action);
   color: white;
 }
 .ux-primary:hover {
-  background: #084238;
+  background: var(--brand-blue-dark);
   color: white;
 }
 .ux-secondary {
-  border: 1px solid #9fb8ac;
-  color: var(--ux-green);
+  border: 1px solid var(--brand-line);
+  color: var(--ux-action);
   background: white;
 }
 .ux-link {
-  color: var(--ux-green);
+  color: var(--ux-action);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -366,7 +366,7 @@
 .ux-section article p,
 .ux-help-card p {
   margin: 8px 0;
-  color: #4b665f;
+  color: var(--brand-muted);
 }
 .ux-help-card h2,
 .ux-help-card h3 {
@@ -385,7 +385,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  color: var(--ux-green);
+  color: var(--ux-action);
   margin: 14px 0;
   overflow-wrap: anywhere;
 }
@@ -423,20 +423,20 @@
 .ux-list-filter {
   font-size: 14px;
   font-weight: 650;
-  color: #203f3b;
+  color: var(--brand-ink);
 }
 .ux-form label small {
   font-weight: 400;
-  color: #566e65;
+  color: var(--brand-muted);
 }
 .ux-form :is(input, textarea, select),
 .ux-filter-form :is(input, select),
 .ux-list-filter input,
 .ux-catalog input {
   background: white;
-  border: 1px solid #a9beb5;
+  border: 1px solid var(--brand-line);
   border-radius: 7px;
-  color: #12362d;
+  color: var(--brand-ink);
   padding: 10px 12px;
   min-height: 43px;
   width: 100%;
@@ -474,7 +474,7 @@
 .ux-faq summary {
   cursor: pointer;
   font-weight: 650;
-  color: var(--ux-green);
+  color: var(--ux-action);
 }
 .ux-chips,
 .ux-tags {
@@ -488,8 +488,8 @@
 .ux-status {
   border-radius: 20px;
   padding: 6px 12px;
-  background: #edf4ed;
-  color: #215648;
+  background: var(--brand-wash);
+  color: var(--brand-blue-dark);
   font-size: 13px;
 }
 .ux-chips button[aria-pressed='true'] {
@@ -518,7 +518,7 @@
   height: 48px;
   display: grid;
   place-items: center;
-  background: #def0e6;
+  background: var(--brand-wash);
   border-radius: 50%;
   object-fit: cover;
 }
@@ -542,7 +542,7 @@
   margin-bottom: 15px;
 }
 .ux-empty {
-  color: #4d665d;
+  color: var(--brand-muted);
 }
 .ux-workspace {
   background: var(--ux-paper);
@@ -572,25 +572,25 @@
   color: var(--ux-ink);
 }
 .ux-rail h3 {
-  color: #577368;
+  color: var(--brand-muted);
   padding: 0 10px;
   margin-bottom: 6px;
 }
 .ux-rail nav a,
 .ux-mobile-rail nav a {
-  color: #2a4d43;
+  color: var(--brand-ink);
   font-weight: 550;
   font-size: 13px;
 }
 .ux-rail nav a:hover,
 .ux-mobile-rail nav a:hover {
-  background: #e5efe9;
+  background: var(--brand-wash);
 }
 .ux-rail nav a[aria-current],
 .ux-mobile-rail nav a[aria-current] {
-  background: #d5ecdf;
-  color: #104f3e;
-  box-shadow: inset 3px 0 #157359;
+  background: var(--brand-wash);
+  color: var(--brand-blue-dark);
+  box-shadow: inset 3px 0 var(--brand-blue);
 }
 .ux-work-main,
 .ux-work-content,
@@ -601,7 +601,7 @@
 .ux-work-trail {
   min-height: 50px;
   font-size: 12px;
-  color: #4e6d61;
+  color: var(--brand-muted);
   flex-wrap: wrap;
 }
 .ux-work-heading {
@@ -639,12 +639,12 @@
 }
 .ux-work-heading p {
   margin: 8px 0 0;
-  color: #e5f4ed;
+  color: #f2f3ff;
   max-width: 52ch;
 }
 .ux-work-action .ux-primary {
   color: var(--ux-ink);
-  background: var(--ux-mint);
+  background: var(--ux-highlight);
 }
 .ux-work-menu,
 .ux-mobile-rail {
@@ -685,7 +685,7 @@
 }
 .ux-records p {
   font-size: 14px;
-  color: #546e63;
+  color: var(--brand-muted);
 }
 .ux-list-filter {
   max-width: 550px;
@@ -719,14 +719,14 @@
 }
 .ux-notice {
   padding: 12px 15px;
-  border-left: 3px solid #288065;
-  background: #e5f4ec;
+  border-left: 3px solid var(--brand-blue);
+  background: var(--brand-wash);
 }
 .ux-loading {
   display: grid;
   min-height: 70vh;
   place-items: center;
-  color: var(--ux-green);
+  color: var(--ux-action);
 }
 @media (max-width: 1000px) {
   .ux-search-trigger span {
@@ -763,7 +763,7 @@
     align-items: center;
     gap: 8px;
     margin-bottom: 10px;
-    border: 1px solid #a3b9ae;
+    border: 1px solid var(--brand-line);
     background: white;
     border-radius: 7px;
     padding: 8px 13px;
@@ -916,11 +916,11 @@
   font-weight: 650;
 }
 .ux-reference-list > a:hover {
-  background: #ebf5ef;
+  background: var(--brand-wash);
 }
 .ux-reference-list small {
   font-weight: 400;
-  color: #526960;
+  color: var(--brand-muted);
 }
 .ux-catalog .ux-records input {
   max-width: 75px;
@@ -954,15 +954,15 @@
   background: #fff;
 }
 .ux-operations > a > svg:first-child {
-  color: var(--ux-green);
+  color: var(--ux-action);
 }
 .ux-operations > a > svg:last-child {
   margin-left: auto;
 }
 .ux-operations > a:hover,
 .ux-counts > a:hover {
-  background: #e6f5ed;
-  border-color: #69a58d;
+  background: var(--brand-wash);
+  border-color: #acbfff;
 }
 .ux-counts > a {
   display: grid;
@@ -997,10 +997,10 @@
 .ux-table-scroll :is(th, td) {
   text-align: left;
   padding: 13px;
-  border-bottom: 1px solid #e4eee7;
+  border-bottom: 1px solid #e5e7ef;
 }
 .ux-table-scroll th {
-  background: #dfede5;
+  background: #e5e7ef;
 }
 .ux-record-tools {
   display: flex;
@@ -1011,26 +1011,26 @@
 }
 .ux-work-content details summary {
   cursor: pointer;
-  color: var(--ux-green);
+  color: var(--ux-action);
   font-weight: 650;
 }
 .ux-work-content .text-violet-700,
 .ux-work-content .text-purple-700 {
-  color: #075d50;
+  color: var(--brand-blue);
 }
 .ux-work-content .bg-violet-700,
 .ux-work-content .bg-purple-700 {
-  background: #075d50;
+  background: var(--brand-blue);
 }
 .ux-work-content .bg-violet-50,
 .ux-work-content .bg-purple-50 {
-  background: #e8f3ed;
+  background: var(--brand-wash);
 }
 .ux-work-content .bg-violet-100 {
-  background: #d7ece0;
+  background: var(--brand-wash);
 }
 .ux-work-content .text-violet-950 {
-  color: #143c30;
+  color: var(--brand-ink);
 }
 .ux-work-content .border-violet-200 {
   border-color: var(--ux-line);
@@ -1071,21 +1071,21 @@
 }
 .ux-work-content .bg-tech-primary,
 .bg-tech-primary {
-  background: #0c5549;
+  background: var(--brand-blue);
   color: white;
 }
 .ux-work-content .text-tech-primary {
-  color: #17463a;
+  color: var(--brand-blue-dark);
 }
 .ux-work-content [role='tablist'] {
-  background: #e6f1eb;
+  background: var(--brand-wash);
 }
 .ux-work-content [role='tab'] {
-  color: #2f544c;
+  color: var(--brand-ink);
 }
 .ux-work-content [role='tab'][data-state='active'] {
   color: white;
-  background: #165b4d;
+  background: var(--brand-blue);
 }
 .ux-recovery {
   max-width: 620px;
@@ -1095,7 +1095,7 @@
 }
 .ux-order-sheet details > summary {
   margin: 8px 0;
-  color: var(--ux-green);
+  color: var(--ux-action);
 }
 html[data-density='compact'] .ux-rail nav a {
   min-height: 32px;

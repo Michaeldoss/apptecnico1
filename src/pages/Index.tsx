@@ -1,55 +1,290 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, ChevronDown, ClipboardList, CalendarDays, ShoppingBag } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CalendarDays,
+  Printer,
+  Search,
+  Wrench,
+} from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import HomeExplorer from "@/components/home/HomeExplorer";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { equipmentCategories, equipmentTypeLabels } from "@/types/equipment";
+import "@/components/home/campaign.css";
 
-const paths = [
-  { title: "Para clientes", text: "Cadastre suas máquinas, peça orçamentos e acompanhe cada visita.", link: "Acessar portal do cliente", to: "/cliente/painel", photo: "grafica" },
-  { title: "Para técnicos", text: "Apresente suas especialidades e organize chamados, agenda e ordens de serviço.", link: "Acessar portal do técnico", to: "/tecnico/painel", photo: "tecnico" },
-  { title: "Para lojas", text: "Apresente seus equipamentos e gerencie seu catálogo na plataforma.", link: "Acessar portal da loja", to: "/loja/dashboard", photo: "oficina" },
+const families = [
+  {
+    id: "printers",
+    title: "Impressão",
+    description: "DTF, sublimação, eco-solvente, UV e offset.",
+    photo: "grafica",
+    alt: "Conferência de uma impressão de grande formato",
+  },
+  {
+    id: "finishing",
+    title: "Recorte e acabamento",
+    description: "Plotters de recorte, prensas, calandras e carrosséis.",
+    photo: "recorte",
+    alt: "Plotter trabalhando sobre material de recorte",
+  },
+  {
+    id: "cnc",
+    title: "CNC e laser",
+    description: "Routers CNC, máquinas de laser CO₂ e gravadoras fiber.",
+    photo: "laser",
+    alt: "Cabeçote de corte a laser sobre uma chapa",
+  },
+  {
+    id: "others",
+    title: "Costura",
+    description: "Máquinas de costura para produção têxtil.",
+    photo: "costura",
+    alt: "Detalhe de uma máquina de costura industrial",
+  },
+];
+const shortcuts = [
+  { label: "Abrir chamado", path: "/cliente/solicitar-servico", icon: Wrench },
+  {
+    label: "Acompanhar serviço",
+    path: "/cliente/servicos",
+    icon: CalendarDays,
+  },
+  { label: "Cadastrar máquina", path: "/cliente/equipamentos", icon: Printer },
 ];
 
-const categoryPhotos: Record<string, string> = { printers: "impressora", finishing: "prensa", cnc: "laser", others: "costura" };
-
 export default function Index() {
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const expanded = equipmentCategories.find(category => category.id === expandedId);
-  return <div className="in-home">
-    <Navbar />
-    <main>
-      <HomeExplorer/>
-      <nav className="ux-fast in-frame" aria-label="Ações rápidas">
-        <Link to="/cliente/solicitar-servico"><ClipboardList/>Solicitar atendimento<ArrowUpRight size={16}/></Link>
-        <Link to="/cliente/servicos"><CalendarDays/>Acompanhar meu serviço<ArrowUpRight size={16}/></Link>
-        <Link to="/store"><ShoppingBag/>Consultar peças<ArrowUpRight size={16}/></Link>
-      </nav>
-      <section className="in-directories in-frame" aria-labelledby="in-catalog-title">
-        <div className="in-section-title"><h2 id="in-catalog-title">Qual é o seu equipamento?</h2><Link className="in-all" to="/encontrar-tecnico">Ver todos <ArrowRight size={17}/></Link></div>
-        <div className="in-categories">
-          {equipmentCategories.map(category => {
-            const title = category.id === "others" ? "Costura" : category.label;
-            return <div className="in-category" key={category.id} data-open={expandedId === category.id}>
-              <Link aria-label={title} to={'/encontrar-tecnico?categoria=' + category.id}><img loading="lazy" src={'/fotografia/' + categoryPhotos[category.id] + '.webp'} alt=""/>
-                <span><small>{category.types.length} {category.types.length === 1 ? "tipo de máquina" : "tipos de máquina"}</small>{title}</span></Link>
-              <button type="button" aria-label={'Tipos de equipamento em ' + title} aria-expanded={expandedId === category.id}
-                aria-controls="in-equipment-types" onClick={() => setExpandedId(expandedId === category.id ? null : category.id)}><ChevronDown size={17}/></button>
-            </div>;
-          })}
+  const [selected, setSelected] = useState(families[0]);
+  const navigate = useNavigate();
+  function find(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const query = new URLSearchParams();
+    for (const [name, value] of new FormData(event.currentTarget)) {
+      if (typeof value === "string" && value.trim())
+        query.set(name, value.trim());
+    }
+    navigate({ pathname: "/encontrar-tecnico", search: query.toString() });
+  }
+  return (
+    <>
+      <Navbar />
+      <main id="conteudo" className="press-home">
+        <section className="hero" aria-labelledby="home-heading">
+          <div className="visual-stage">
+            <div
+              className="hero-art"
+              role="img"
+              aria-label="Plotter imprimindo uma flor em vermelho, magenta e amarelo"
+            />
+          </div>
+          <div className="wrap hero-inner">
+            <h1 id="home-heading">
+              Quem cuida
+              <br /> da sua
+              <br /> máquina?
+            </h1>
+            <p>
+              Encontre assistência para equipamentos de impressão, corte e
+              acabamento.
+            </p>
+            <Dialog>
+              <DialogTrigger className="btn light">
+                Encontrar técnico <ArrowRight />
+              </DialogTrigger>
+              <DialogContent className="brand-find">
+                <DialogTitle>Encontrar técnico</DialogTitle>
+                <DialogDescription>
+                  Busque por equipamento, cidade ou pelos dois.
+                </DialogDescription>
+                <form className="ux-form-fields" onSubmit={find}>
+                  <label htmlFor="home-equipment">Equipamento</label>
+                  <select
+                    id="home-equipment"
+                    name="equipamento"
+                    defaultValue=""
+                  >
+                    <option value="">Todos os equipamentos</option>
+                    {equipmentCategories.map((group) => (
+                      <optgroup key={group.id} label={group.label}>
+                        {group.types.map((type) => (
+                          <option key={type} value={type}>
+                            {equipmentTypeLabels[type]}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  <label htmlFor="home-city">Cidade</label>
+                  <input
+                    id="home-city"
+                    name="cidade"
+                    autoComplete="address-level2"
+                    maxLength={100}
+                    placeholder="Digite sua cidade"
+                  />
+                  <button className="ux-primary" type="submit">
+                    <Search size={18} /> Buscar técnicos
+                  </button>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </section>
+        <section className="quick">
+          <div className="wrap">
+            <h2>O que você precisa fazer?</h2>
+            <nav aria-label="Ações do cliente">
+              {shortcuts.map(({ label, path, icon: Icon }) => (
+                <Link to={path} key={path}>
+                  <Icon className="icon" />
+                  {label}
+                  <ArrowRight className="icon end" />
+                </Link>
+              ))}
+            </nav>
+          </div>
+        </section>
+        <section className="directory wrap" aria-labelledby="family-title">
+          <div className="directory-copy">
+            <h2 id="family-title">
+              Qual é o seu
+              <br /> equipamento?
+            </h2>
+            <p>
+              Escolha a família da sua máquina para buscar quem atende esse
+              equipamento.
+            </p>
+            <div
+              className="family-buttons"
+              role="group"
+              aria-label="Famílias de equipamentos"
+            >
+              {families.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={selected.id === f.id}
+                  onClick={() => setSelected(f)}
+                >
+                  {f.title}
+                  <ArrowRight className="icon" />
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="family-feature">
+            <img
+              src={"/fotografia/" + selected.photo + ".webp"}
+              alt={selected.alt}
+              loading="lazy"
+              width="900"
+              height="620"
+            />
+            <div className="family-caption" aria-live="polite">
+              <div>
+                <h3>{selected.title}</h3>
+                <p>{selected.description}</p>
+              </div>
+              <Link
+                className="btn ink-button"
+                to={"/encontrar-tecnico?categoria=" + selected.id}
+                aria-label={"Ver técnicos de " + selected.title.toLowerCase()}
+              >
+                Ver técnicos <ArrowRight />
+              </Link>
+            </div>
+          </div>
+        </section>
+        <div className="features wrap">
+          <section className="feature parts">
+            <div className="feature-media">
+              <img
+                src="/marca/pecas.webp"
+                alt="Ilustração de uma cabeça de impressão, um damper e um cabo flat"
+                loading="lazy"
+              />
+            </div>
+            <div className="feature-copy">
+              <h2>
+                Precisa de
+                <br /> uma peça?
+              </h2>
+              <p>
+                Consulte o catálogo e confira as peças para o seu equipamento.
+              </p>
+              <Link to="/store" className="btn ink-button">
+                Ver catálogo de peças <ArrowRight />
+              </Link>
+            </div>
+          </section>
+          <section className="feature technician" id="tecnicos">
+            <div className="feature-media">
+              <img
+                src="/fotografia/tecnico.webp"
+                alt="Técnico operando um painel industrial"
+                loading="lazy"
+              />
+            </div>
+            <div className="feature-copy">
+              <h2>
+                Você é<br /> técnico?
+              </h2>
+              <p>
+                Cadastre suas especialidades e sua região de atendimento para
+                que clientes encontrem você.
+              </p>
+              <Link to="/tecnico/register" className="btn light">
+                Cadastrar meu perfil <ArrowRight />
+              </Link>
+            </div>
+          </section>
         </div>
-        <div id="in-equipment-types" hidden={!expanded} className="in-equipment-types">
-          {expanded && <><h3>{expanded.id === "others" ? "Costura" : expanded.label}</h3><div>{expanded.types.map(type => <Link key={type} to={'/encontrar-tecnico?equipamento=' + type}>
-            {equipmentTypeLabels[type]} <ArrowUpRight size={14}/></Link>)}</div></>}
-        </div>
-      </section>
-      <section className="in-portals"><div className="in-frame">
-        <div className="in-section-title"><h2>Seu espaço no Instalei</h2></div>
-        <div className="in-paths">{paths.map(({title,text,link,to,photo}) => <article key={to}>
-          <img loading="lazy" src={'/fotografia/' + photo + '.webp'} alt=""/><div className="in-path-content"><h3>{title}</h3><p>{text}</p><Link to={to}>{link}<ArrowRight size={16}/></Link></div>
-        </article>)}</div>
-      </div></section>
-    </main><Footer/>
-  </div>;
+        <section className="faq wrap">
+          <div>
+            <h2>
+              Dúvidas
+              <br /> frequentes.
+            </h2>
+            <Link className="text-link" to="/support">
+              Central de ajuda <ArrowUpRight size={18} />
+            </Link>
+          </div>
+          <div className="questions">
+            <details open>
+              <summary>Como encontro um técnico na minha cidade?</summary>
+              <div>
+                Em <Link to="/encontrar-tecnico">Encontrar técnico</Link>,
+                escolha o equipamento e informe sua cidade. Consulte os perfis
+                na lista de resultados.
+              </div>
+            </details>
+            <details>
+              <summary>Onde acompanho um chamado que já abri?</summary>
+              <div>
+                Entre na sua conta de cliente e abra{" "}
+                <Link to="/cliente/servicos">Meus serviços</Link> para consultar
+                o andamento dos seus atendimentos.
+              </div>
+            </details>
+            <details>
+              <summary>Como cadastro minhas máquinas?</summary>
+              <div>
+                Acesse <Link to="/cliente/equipamentos">Meus equipamentos</Link>{" "}
+                na área do cliente para adicionar a máquina e registrar os dados
+                do modelo.
+              </div>
+            </details>
+          </div>
+        </section>
+      </main>
+      <Footer />
+    </>
+  );
 }

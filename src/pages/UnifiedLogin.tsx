@@ -86,7 +86,7 @@ const UnifiedLogin = () => {
         <div className="w-full max-w-md mx-auto">
           <Card className="border-0 shadow-2xl bg-white/95 backdrop-blur-xl">
             <CardHeader className="text-center pb-4">
-              <div className="w-12 h-12 mx-auto mb-3 bg-gradient-to-br from-violet-700 to-violet-800 rounded-full flex items-center justify-center">
+              <div className="w-12 h-12 mx-auto mb-3 bg-primary rounded-full flex items-center justify-center">
                 <LogIn className="h-6 w-6 text-white" />
               </div>
               
@@ -189,7 +189,7 @@ const UnifiedLogin = () => {
                   {/* Botão de login */}
                   <Button
                     type="submit"
-                    className="w-full h-12 bg-gradient-to-r from-violet-700 to-violet-800 hover:opacity-90 text-white font-semibold text-lg"
+                    className="w-full h-12 bg-primary hover:opacity-90 text-white font-semibold text-lg"
                     disabled={isLoading}
                   >
                     {isLoading ? (

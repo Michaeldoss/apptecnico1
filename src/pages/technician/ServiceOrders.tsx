@@ -151,7 +151,7 @@ const TechnicianServiceOrders = () => {
             Gerencie todas as suas ordens de serviço com controle completo. Cada OS é gerada 
             automaticamente e pode ser exportada em PDF, impressa ou compartilhada digitalmente.
           </p>
-          <div className="flex gap-4 text-xs text-blue-600">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-primary">
             <span>✓ Geração automática de código</span>
             <span>✓ Exportação em PDF</span>
             <span>✓ Assinatura digital</span>

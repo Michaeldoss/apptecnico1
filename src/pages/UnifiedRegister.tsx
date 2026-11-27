@@ -21,7 +21,6 @@ const UnifiedRegister = () => {
       title: 'Cliente',
       description: 'Encontre técnicos especializados para manutenção e reparo dos seus equipamentos',
       icon: User,
-      color: 'bg-gradient-to-br from-[#3a314f] to-[#26232f]',
       benefits: [
         'Encontre técnicos qualificados',
         'Agende serviços rapidamente',
@@ -34,7 +33,6 @@ const UnifiedRegister = () => {
       title: 'Técnico',
       description: 'Ofereça seus serviços técnicos especializados e encontre novos clientes',
       icon: Briefcase,
-      color: 'bg-gradient-to-br from-[#3a314f] to-[#26232f]',
       benefits: [
         'Receba novos chamados',
         'Gerencie sua agenda',
@@ -47,7 +45,6 @@ const UnifiedRegister = () => {
       title: 'Lojista',
       description: 'Venda produtos e equipamentos na nossa plataforma digital',
       icon: Building,
-      color: 'bg-gradient-to-br from-[#3a314f] to-[#26232f]',
       benefits: [
         'Venda online facilmente',
         'Gerencie seu estoque',
@@ -117,7 +114,7 @@ const UnifiedRegister = () => {
               return (
                 <Card 
                   key={userType.type}
-                  className={`group cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-2xl border-0 ${userType.color} text-white relative overflow-hidden`}
+                  className={`group cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-2xl border-0 brand-role-${userType.type} text-white relative overflow-hidden`}
                   onClick={() => handleUserTypeSelect(userType.type)}
                 >
                   <img className="in-signup-photo" src={'/fotografia/' + photos[userType.type] + '.webp'} alt=""/>

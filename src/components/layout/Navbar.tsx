@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ChevronDown, ChevronRight, LogOut, Menu, Search } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, ChevronRight, LogOut, Menu, Search } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Brand } from './Brand';
 import {
@@ -154,6 +154,7 @@ export default function Navbar({ area }: { area?: Area }) {
               </DropdownMenu>
             ) : (
               <>
+                <Link className="brand-tech-link" to="/tecnico/register">Sou técnico <ArrowUpRight size={15} /></Link>
                 <Link className="ux-login-link" to="/login">
                   Entrar
                 </Link>

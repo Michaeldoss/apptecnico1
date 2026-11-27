@@ -1,5 +1,4 @@
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -158,7 +157,7 @@
 
   html, body {
     @apply antialiased;
-    font-family: 'Inter', sans-serif;
+    font-family: var(--brand-body);
     font-weight: 400;
     background: hsl(var(--background));
     color: hsl(var(--foreground));
@@ -170,7 +169,7 @@
   }
 
   .font-inter {
-    font-family: 'Inter', sans-serif;
+    font-family: var(--brand-body);
   }
 
   /* Tipografia Workana - Clean e Bold */
@@ -181,7 +180,7 @@
     color: inherit;
     margin-bottom: 24px;
     line-height: 1.1;
-    font-family: 'Inter', sans-serif;
+    font-family: var(--brand-body);
   }
 
   h2, h3, .text-2xl, .text-3xl {
@@ -191,7 +190,7 @@
     color: inherit;
     margin-bottom: 20px;
     line-height: 1.2;
-    font-family: 'Inter', sans-serif;
+    font-family: var(--brand-body);
   }
 
   h4, h5, h6, .text-lg, .text-xl {
@@ -201,7 +200,7 @@
     color: inherit;
     margin-bottom: 16px;
     line-height: 1.3;
-    font-family: 'Inter', sans-serif;
+    font-family: var(--brand-body);
   }
 
   p {
@@ -209,7 +208,7 @@
     color: inherit;
     line-height: 1.6;
     margin-bottom: 16px;
-    font-family: 'Inter', sans-serif;
+    font-family: var(--brand-body);
   }
 
   /* Classes de texto semânticas Workana */
@@ -235,7 +234,7 @@
     border-radius: var(--radius);
     border: none;
     cursor: pointer;
-    font-family: 'Inter', sans-serif;
+    font-family: var(--brand-body);
     font-size: 16px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   }
@@ -255,7 +254,7 @@
     border-radius: var(--radius);
     border: none;
     cursor: pointer;
-    font-family: 'Inter', sans-serif;
+    font-family: var(--brand-body);
     font-size: 16px;
   }
 
@@ -272,7 +271,7 @@
     padding: 12px 30px;
     border-radius: var(--radius);
     cursor: pointer;
-    font-family: 'Inter', sans-serif;
+    font-family: var(--brand-body);
     font-size: 16px;
   }
 
@@ -316,7 +315,7 @@
     line-height: 1.5;
     transition: all 0.2s ease;
     width: 100%;
-    font-family: 'Inter', sans-serif;
+    font-family: var(--brand-body);
     pointer-events: auto;
     user-select: text;
   }
@@ -644,7 +643,7 @@
 
   /* Font display futurista */
   .font-display {
-    font-family: 'Space Grotesk', 'Inter', sans-serif;
+    font-family: var(--brand-display);
     letter-spacing: -0.04em;
   }
 }

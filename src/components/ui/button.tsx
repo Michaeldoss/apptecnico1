@@ -7,26 +7,26 @@ import { Lock } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-2xl text-sm font-semibold font-inter ring-offset-background transition-all duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:flex-shrink-0 relative overflow-hidden",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold font-inter ring-offset-background transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:flex-shrink-0 relative overflow-hidden",
   {
     variants: {
       variant: {
-        default: "bg-accent text-white shadow-sm hover:bg-primary active:translate-y-px",
+        default: "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 active:translate-y-px",
         destructive:
-          "bg-gradient-to-r from-red-500 to-red-600 text-white hover:from-red-600 hover:to-red-700 hover:shadow-xl hover:shadow-red-500/25 hover:-translate-y-1 active:translate-y-0 active:scale-95",
+          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline:
           "border border-input bg-card text-primary hover:border-primary hover:bg-secondary",
         secondary:
           "bg-secondary text-primary hover:bg-muted",
         ghost: "bg-transparent text-instalei-gray-600 hover:bg-instalei-gray-100 hover:text-instalei-gray-800 hover:-translate-y-0.5",
         link: "text-primary underline-offset-4 hover:underline hover:text-[#1f3d66] transition-colors",
-        secure: "bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700 hover:shadow-xl hover:shadow-green-500/25 hover:-translate-y-1 active:translate-y-0 active:scale-95",
+        secure: "bg-primary text-primary-foreground hover:bg-primary/90",
       },
       size: {
         default: "h-11 px-5 py-2.5 text-sm [&_svg]:size-4",
-        sm: "h-9 px-3 py-2 text-xs rounded-xl [&_svg]:size-3.5",
-        lg: "h-12 px-6 py-3 text-base rounded-2xl [&_svg]:size-5",
-        icon: "h-11 w-11 rounded-2xl [&_svg]:size-4",
+        sm: "h-9 px-3 py-2 text-xs rounded-md [&_svg]:size-3.5",
+        lg: "h-12 px-6 py-3 text-base rounded-md [&_svg]:size-5",
+        icon: "h-11 w-11 rounded-md [&_svg]:size-4",
       },
     },
     defaultVariants: {

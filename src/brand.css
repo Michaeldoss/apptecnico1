@@ -1,0 +1,463 @@
+@font-face {
+  font-family: "DM Sans";
+  src: url("/marca/dm-sans-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM Sans";
+  src: url("/marca/dm-sans-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Archivo Black";
+  src: url("/marca/archivo-black-400.woff2") format("woff2");
+  font-weight: 900;
+  font-display: swap;
+}
+:root {
+  --brand-body: "DM Sans", Arial, sans-serif;
+  --brand-display: "Archivo Black", "Arial Black", sans-serif;
+  --brand-paper: #fffaf0;
+  --brand-ink: #171622;
+  --brand-blue: #0734d7;
+  --brand-blue-dark: #082ead;
+  --brand-orange: #ff5b23;
+  --brand-yellow: #ffb52f;
+  --brand-wash: #edf1ff;
+  --brand-muted: #555463;
+  --brand-line: #d4d0c7;
+  --in-night: var(--brand-ink);
+  --in-deep: var(--brand-blue-dark);
+  --in-mint: var(--brand-yellow);
+  --in-violet: var(--brand-blue);
+  --in-paper: var(--brand-paper);
+  --in-ink: var(--brand-ink);
+  --in-rule: var(--brand-line);
+}
+:root:not(.dark) {
+  --background: 40 100% 97%;
+  --foreground: 245 21% 11%;
+  --card-foreground: 245 21% 11%;
+  --primary: 227 94% 44%;
+  --primary-dark: 226 91% 35%;
+  --primary-glow: 226 84% 65%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 40 27% 94%;
+  --secondary-foreground: 245 21% 11%;
+  --accent: 227 94% 44%;
+  --accent-glow: 225 88% 68%;
+  --accent-foreground: 0 0% 100%;
+  --muted: 42 24% 94%;
+  --muted-foreground: 245 8% 36%;
+  --input: 45 9% 72%;
+  --border: 42 14% 81%;
+  --ring: 227 94% 44%;
+  --radius: 0.5rem;
+  --sidebar-primary: var(--primary);
+  --sidebar-accent: 226 100% 95%;
+  --sidebar-accent-foreground: var(--primary-dark);
+  --gradient-primary: linear-gradient(110deg, #0734d7, #082ead);
+  --gradient-hero: linear-gradient(110deg, #082ead, #0734d7);
+  --gradient-accent: linear-gradient(110deg, #0734d7, #133cbc);
+  --gradient-card: linear-gradient(white, white);
+}
+html,
+body,
+.in-nav,
+.in-foot,
+.in-portal,
+.ux-workspace,
+[role="dialog"] {
+  font-family: var(--brand-body);
+}
+h1,
+h2,
+.in-editorial h1,
+.in-login-cover h1,
+.in-legacy-login h1,
+.ux-work-heading h1,
+.in-work-head h1,
+.in-portal-header h1,
+.ux-section > h2,
+.ux-order-sheet h2,
+.ux-card h3,
+.brand-find h2 {
+  font-family: var(--brand-display);
+  font-weight: 900;
+  letter-spacing: -0.055em;
+}
+:is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
+}
+:where(a, button, [role="tab"], summary):focus-visible {
+  outline-color: var(--brand-blue);
+}
+.in-nav.ux-nav {
+  background: var(--brand-paper);
+  color: var(--brand-ink);
+  border: 0;
+  border-bottom: 1px solid var(--brand-line);
+}
+.in-brand {
+  gap: 0.24em;
+}
+.in-brand > .in-word {
+  font: 900 clamp(1.9rem, 3vw, 3rem) / 0.95 var(--brand-display);
+  letter-spacing: -0.085em;
+  padding: 0;
+}
+.in-brand .in-symbol {
+  width: auto;
+  height: 1.6rem;
+  padding: 0;
+  gap: 3px;
+  transform: skew(-23deg);
+}
+.in-brand .in-symbol i:nth-child(n) {
+  height: 100%;
+  width: 5px;
+  border-radius: 0;
+  background: var(--brand-blue);
+}
+.ux-nav .in-brand,
+.in-workspace .ux-nav .in-brand {
+  color: var(--brand-ink);
+}
+.ux-nav
+  :is(
+    .ux-menu-trigger,
+    .ux-search-trigger,
+    .ux-menu-mobile,
+    .ux-login-link,
+    .brand-tech-link
+  ) {
+  color: var(--brand-ink);
+  font-weight: 700;
+}
+.ux-nav
+  :is(.ux-menu-trigger, .ux-search-trigger, .ux-menu-mobile):is(
+    :hover,
+    [data-state="open"]
+  ),
+.ux-nav .ux-menu-trigger[data-active="true"] {
+  background: var(--brand-wash);
+  color: var(--brand-blue-dark);
+}
+.brand-tech-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+.ux-nav .ux-login-link {
+  border: 1px solid var(--brand-ink);
+  border-radius: 0.4rem;
+  padding: 0.5rem 0.95rem;
+}
+.ux-account,
+.ux-account:hover {
+  background: var(--brand-blue);
+  color: white;
+  border-radius: 0.4rem;
+}
+.ux-account:hover {
+  background: var(--brand-blue-dark);
+}
+.ux-dropdown,
+.ux-drawer,
+.ux-search-dialog {
+  border-color: var(--brand-line);
+}
+.ux-dropdown [role="menuitem"]:focus,
+.ux-drawer nav a:hover {
+  color: var(--brand-blue-dark);
+}
+.ux-foot {
+  background: var(--brand-blue-dark);
+  color: var(--brand-paper);
+}
+.ux-foot .in-brand {
+  color: var(--brand-paper);
+}
+.ux-foot .in-symbol i:nth-child(n) {
+  background: var(--brand-yellow);
+}
+.in-foot .in-foot-top nav h3 {
+  color: white;
+  font: 700 1rem/1.25 var(--brand-body);
+  letter-spacing: normal;
+}
+.in-foot :is(.in-foot-top, .in-foot-bottom) a:not(.in-brand),
+.in-foot .in-foot-bottom {
+  color: #f6f5ff;
+}
+.in-foot .in-foot-top nav a:hover,
+.in-foot .in-foot-bottom a:hover {
+  color: var(--brand-yellow);
+}
+.ux-crumbs {
+  background: var(--brand-paper);
+}
+.in-editorial {
+  background: var(--brand-blue);
+}
+.in-editorial-image {
+  width: 49%;
+  background: var(--brand-yellow);
+}
+.in-editorial-inner > div {
+  width: 49%;
+}
+.in-editorial h1 {
+  font-size: clamp(2.25rem, 4.2vw, 4.1rem);
+  line-height: 1.01;
+}
+.in-editorial p,
+.in-login-cover p,
+.in-role-form .in-portal-header p {
+  color: #fffaf0;
+}
+.in-editorial .in-text-link {
+  color: white;
+  text-decoration: underline;
+}
+.in-story-grid > img,
+.in-service-card,
+.in-signup-aside,
+.ux-services article,
+.ux-person,
+.ux-help-card,
+.ux-form,
+.ux-order-sheet,
+.ux-empty,
+.ux-overview-card,
+.ux-records article,
+.ux-catalog-card {
+  border-radius: 0.5rem;
+}
+.ux-services article,
+.ux-person,
+.ux-help-card,
+.ux-overview-card,
+.ux-catalog-card,
+.ux-card {
+  border-color: var(--brand-line);
+}
+.ux-primary,
+.ux-secondary {
+  border-radius: 0.4rem;
+}
+.ux-primary:hover {
+  background: var(--brand-blue-dark);
+}
+.ux-secondary:hover {
+  background: var(--brand-wash);
+}
+.ux-chips button[aria-pressed="true"] {
+  background: var(--brand-blue);
+}
+.ux-form-fields :is(input, select, textarea),
+.brand-find select {
+  border: 1px solid #b4b1a8;
+  border-radius: 0.4rem;
+}
+.brand-find {
+  background: var(--brand-paper);
+  max-width: min(29rem, calc(100vw - 2rem));
+  padding: 2rem;
+  border-radius: 0.7rem;
+}
+.brand-find h2 {
+  color: var(--brand-blue);
+  font-size: 2rem;
+  line-height: 1.05;
+  margin: 0;
+}
+.brand-find .ux-form-fields {
+  gap: 0.4rem;
+}
+.brand-find form label {
+  margin: 0.5rem 0 0;
+}
+.brand-find .ux-primary {
+  margin-top: 1rem;
+}
+.in-portal,
+.in-login > main,
+.in-register main,
+.in-filter-deck,
+.in-market-deck {
+  background: var(--brand-paper);
+}
+.in-login-cover::after {
+  background: linear-gradient(0deg, #071d75 3%, #092ead9c 39%, transparent 82%);
+}
+.in-role-form .in-portal-header {
+  border-radius: 0.5rem;
+  background-image:
+    linear-gradient(0deg, #101c59 0%, #0a2488bd 34%, transparent 78%),
+    var(--in-area-photo);
+}
+.in-login > main > div > div,
+.in-signup-form > div > div,
+.in-form-card {
+  border: 1px solid var(--brand-line);
+  border-radius: 0.6rem;
+  box-shadow: 0 4px 14px #1716220b;
+}
+.in-portal-header > svg,
+.in-signup-icon {
+  background: var(--brand-blue);
+  color: white !important;
+  border-color: transparent;
+}
+.in-register .group:has(.in-signup-photo) {
+  background: var(--brand-blue-dark);
+  border-radius: 0.5rem;
+}
+.in-register .brand-role-technician:has(.in-signup-photo) {
+  background: #191b30;
+}
+.in-register .brand-role-store:has(.in-signup-photo) {
+  background: #7e301e;
+}
+.in-form-tabs {
+  background: var(--brand-wash);
+}
+.in-form-tabs button[data-state="active"] {
+  color: white;
+  background: var(--brand-blue);
+}
+.ux-workspace {
+  --portal-accent: var(--brand-yellow);
+}
+.in-tecnico.ux-workspace {
+  --portal-accent: var(--brand-orange);
+}
+.in-loja.ux-workspace {
+  --portal-accent: #ff8cbe;
+}
+.in-admin.ux-workspace {
+  --portal-accent: #b4cbff;
+}
+.ux-rail-heading {
+  font: 900 1.2rem/1.15 var(--brand-display);
+  letter-spacing: -0.055em;
+}
+.ux-rail nav a[aria-current],
+.ux-mobile-rail nav a[aria-current] {
+  background: var(--brand-blue);
+  color: white;
+  font-weight: 700;
+}
+.ux-work-heading {
+  background: var(--brand-blue);
+  border-radius: 0.45rem;
+  border-left: 5px solid var(--portal-accent);
+}
+.ux-work-heading::before {
+  left: 30%;
+  background:
+    linear-gradient(90deg, var(--brand-blue) 0%, #082aab75 65%, #0b194a66),
+    var(--in-area-photo) var(--in-area-focus, center) / cover;
+}
+.ux-work-heading h1 {
+  text-shadow: none;
+  line-height: 1.06;
+  overflow-wrap: anywhere;
+}
+.ux-work-heading p {
+  color: var(--brand-paper);
+}
+.ux-work-action .ux-primary {
+  background: var(--brand-paper);
+  color: var(--brand-ink);
+}
+.ux-work-content .ux-card,
+.ux-work-content .ux-table-scroll {
+  border-radius: 0.5rem;
+  border-color: var(--brand-line);
+  box-shadow: 0 2px 8px #17162208;
+}
+.ux-work-content .ux-table-scroll th {
+  background: #f2efe6;
+  color: var(--brand-ink);
+}
+.ux-work-content [role="tab"][data-state="active"] {
+  background: var(--brand-blue);
+  color: white;
+}
+.ux-work-content h2.font-inter,
+.ux-work-content h1.font-inter {
+  font-family: var(--brand-display);
+}
+.ux-work-content :is(p, li, label, th, td),
+.in-editorial p {
+  font-family: var(--brand-body);
+}
+.in-work-head,
+.in-workspace .in-banner,
+.in-admin-report {
+  background: var(--brand-blue-dark);
+  border-left-color: var(--brand-yellow);
+}
+.in-work-head::before,
+.in-workspace .in-banner::before,
+.in-admin-report::before {
+  background-image:
+    linear-gradient(90deg, var(--brand-blue-dark), #082ead60),
+    var(--in-area-photo);
+}
+@media (max-width: 1120px) {
+  .brand-tech-link {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .in-editorial-image {
+    width: 75%;
+  }
+  .in-editorial-image::after {
+    background:
+      linear-gradient(90deg, var(--brand-blue), #102ca7a6 55%, #102ca750),
+      linear-gradient(0deg, #0b2168e6, transparent);
+  }
+  .in-editorial-inner > div {
+    width: min(94%, 30rem);
+  }
+  .in-editorial h1 {
+    font-size: clamp(2.05rem, 8vw, 3rem);
+  }
+  .ux-nav .in-brand {
+    gap: 0.16em;
+  }
+  .ux-nav .in-brand .in-symbol {
+    height: 1.2rem;
+    gap: 2px;
+  }
+  .ux-nav .in-brand .in-symbol i {
+    width: 4px;
+  }
+  .ux-work-heading::before {
+    left: 0;
+    background-image:
+      linear-gradient(90deg, #082eadf5, #082ead9c), var(--in-area-photo);
+  }
+}
+@media (max-width: 500px) {
+  .ux-nav .ux-account[href="/register"] {
+    display: none;
+  }
+  .ux-nav .ux-login-link {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 370px) {
+  .ux-nav .in-nav-row { width:calc(100% - 24px); }
+  .ux-nav .ux-account { padding:8px; gap:4px; }
+}

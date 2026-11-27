@@ -127,6 +127,7 @@ export default function Catalog({
               : undefined
         }
         photo={machines || mode === 'publish' ? 'oficina' : 'componentes'}
+        photoSrc={machines || mode === 'publish' ? undefined : '/marca/pecas.webp'}
       >
         <Link
           className="in-text-link"

@@ -31,7 +31,7 @@ const TechnicianServices = () => {
             ou recolhida para melhor visualização. Clique em "Ver Detalhes" para acessar informações 
             completas do cliente e histórico de atendimentos.
           </p>
-          <div className="flex gap-4 text-xs text-blue-600">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-primary">
             <span>✓ Acesso rápido aos contatos</span>
             <span>✓ Navegação GPS integrada</span>
             <span>✓ Timeline completa do atendimento</span>

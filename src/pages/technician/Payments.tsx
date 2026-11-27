@@ -54,7 +54,7 @@ const TechnicianPayments = () => {
             Todos os pagamentos ficam retidos em conta segura até a confirmação do serviço pelo cliente. 
             Isso garante proteção tanto para você quanto para o cliente.
           </p>
-          <div className="flex gap-4 text-xs text-blue-600">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-primary">
             <span>✓ Pagamento antecipado garantido</span>
             <span>✓ Liberação automática em 24h</span>
             <span>✓ Sistema de contestação</span>
