@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowUpRight, ChevronDown, ChevronRight, LogOut, Menu, Search } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, ChevronRight, LayoutGrid, LogOut, Menu, Search, Settings } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Brand } from './Brand';
 import {
@@ -17,7 +17,8 @@ import {
   areaForRole,
   areas,
   extraPages,
-  publicMenu,
+  homeShortcuts,
+  publicMenuFor,
   type Area,
   type MenuGroup,
 } from './navigation';
@@ -36,20 +37,22 @@ export default function Navbar({ area }: { area?: Area }) {
   const [search, setSearch] = useState(false);
   const [query, setQuery] = useState('');
   const returnFocus = useRef<HTMLButtonElement>(null);
+  const publicMenu = publicMenuFor(account);
   const groups = area ? [...areas[area].groups, ...publicMenu] : publicMenu;
   const searchGroups: MenuGroup[] = [
+    ...(account ? [{ label: 'Minha conta', items: [{ label: 'Meu painel', to: areas[account].home, icon: LayoutGrid }] }] : []),
+    { label: 'Atalhos', items: homeShortcuts[account ?? 'cliente'] },
     ...(account ? areas[account].groups : []),
     ...publicMenu,
     ...(account ? [] : [accessMenu]),
     { label: 'Outras páginas', items: extraPages },
   ];
-  const entries = searchGroups
-    .flatMap((g) => g.items.map((entry) => ({ ...entry, group: g.label })))
-    .filter((entry, i, all) => all.findIndex((e) => e.to === entry.to) === i);
+  const entries = searchGroups.flatMap((g) => g.items.map((entry) => ({ ...entry, group: g.label })));
   const words = fold(query).split(/\s+/).filter(Boolean);
-  const found = entries.filter((e) =>
+  const matches = entries.filter((e) =>
     words.every((word) => fold(e.label + ' ' + e.group + ' ' + e.to).includes(word)),
   );
+  const found = matches.filter((entry, i) => matches.findIndex((e) => e.to === entry.to) === i);
   const close = () => {
     setMenu(false);
     setSearch(false);
@@ -108,7 +111,7 @@ export default function Navbar({ area }: { area?: Area }) {
                 <DropdownMenuContent align="start" className="ux-dropdown">
                   {group.items.map(({ to, label, icon: Icon }) => (
                     <DropdownMenuItem asChild key={to}>
-                      <Link to={to}>
+                      <Link to={to} aria-current={current?.to === to ? 'page' : undefined}>
                         <Icon size={17} />
                         {label}
                       </Link>
@@ -134,31 +137,33 @@ export default function Navbar({ area }: { area?: Area }) {
               <span>Buscar página</span>
             </button>
             {isAuthenticated && account ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger className="ux-account">
-                  Minha conta <ChevronDown size={14} />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="ux-dropdown" align="end">
-                  <DropdownMenuItem asChild>
-                    <Link to={areas[account].home}>Meu painel</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to={areas[account].profile}>
-                      {account === 'admin' ? 'Configurações' : 'Meu perfil'}
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void logout()}>
-                    <LogOut size={16} /> Sair
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <div className="ux-account-controls">
+                <Link className="ux-account ux-panel-link" to={areas[account].home}>
+                  Meu painel
+                </Link>
+                <DropdownMenu>
+                  <DropdownMenuTrigger className="ux-account-options" aria-label="Opções da conta">
+                    <ChevronDown size={16} aria-hidden="true" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="ux-dropdown" align="end">
+                    <DropdownMenuItem asChild>
+                      <Link to={areas[account].profile}>
+                        {account === 'admin' ? 'Configurações' : 'Meu perfil'}
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => void logout()}>
+                      <LogOut size={16} /> Sair
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             ) : (
               <>
                 <Link className="brand-tech-link" to="/tecnico/register">Sou técnico <ArrowUpRight size={15} /></Link>
                 <Link className="ux-login-link" to="/login">
                   Entrar
                 </Link>
-                <Link className="ux-account" to="/register">
+                <Link className="ux-account ux-register-link" to="/register">
                   Criar conta
                 </Link>
               </>
@@ -173,13 +178,25 @@ export default function Navbar({ area }: { area?: Area }) {
                 <SheetTitle>{area ? areas[area].label : 'Menu do Instalei'}</SheetTitle>
                 <SheetDescription className="sr-only">Escolha uma página</SheetDescription>
                 <nav aria-label="Navegação móvel">
+                  {account && (
+                    <section>
+                      <h3>Conta conectada</h3>
+                      <Link to={areas[account].home} onClick={close}><LayoutGrid size={17} /> Meu painel</Link>
+                      <Link to={areas[account].profile} onClick={close}>
+                        <Settings size={17} /> {account === 'admin' ? 'Configurações' : 'Meu perfil'}
+                      </Link>
+                      <button className="ux-drawer-signout" type="button" onClick={() => { close(); void logout(); }}>
+                        <LogOut size={17} /> Sair da conta
+                      </button>
+                    </section>
+                  )}
                   {[...groups, ...(!account ? [accessMenu] : [])].map((group, i) => (
                     <section key={group.label + i}>
                       <h3>{group.label}</h3>
                       {group.items.map(({ to, label, icon: Icon }) => (
                         <Link
                           key={to}
-                          aria-current={to === pathname ? 'page' : undefined}
+                          aria-current={activePage([group], pathname)?.to === to ? 'page' : undefined}
                           to={to}
                           onClick={close}
                         >
@@ -213,7 +230,7 @@ export default function Navbar({ area }: { area?: Area }) {
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Ex.: agenda, equipamentos, suporte"
+              placeholder="Ex.: chamado, agenda ou peças"
               aria-label="Nome da página"
             />
           </div>

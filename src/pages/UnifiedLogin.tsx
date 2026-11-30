@@ -1,4 +1,4 @@
-import {destinationAfterLogin} from '@/components/layout/navigation';
+import { activePage, areas, destinationAfterLogin, homeShortcuts } from '@/components/layout/navigation';
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -41,6 +41,10 @@ const UnifiedLogin = () => {
   const {state}=useLocation();
   const from=state?.from;
   const requested=typeof from?.pathname==='string' ? from.pathname+(from.search||'')+(from.hash||'') : undefined;
+  const requestedLabel = typeof from?.pathname === 'string'
+    ? activePage([{ label: 'Atalhos', items: Object.values(homeShortcuts).flat() }], from.pathname)?.label
+      ?? activePage(Object.values(areas).flatMap((area) => area.groups), from.pathname)?.label
+    : undefined;
   useEffect(()=>{
     if(isAuthenticated&&userType) navigate(destinationAfterLogin(userType,requested),{replace:true});
   },[isAuthenticated,userType,navigate,requested]);
@@ -94,7 +98,9 @@ const UnifiedLogin = () => {
                 Entrar na sua conta
               </CardTitle>
               <CardDescription className="text-gray-600">
-                Digite suas credenciais para acessar
+                {requestedLabel
+                  ? <>Entre para continuar em <strong>{requestedLabel}</strong>.</>
+                  : 'Use o e-mail e a senha da sua conta.'}
               </CardDescription>
             </CardHeader>
 
@@ -130,7 +136,8 @@ const UnifiedLogin = () => {
                         </FormLabel>
                         <FormControl>
                           <Input 
-                            type="email" 
+                            type="email"
+                            autoComplete="username"
                             placeholder="seu@email.com" 
                             className="h-12"
                             {...field} 
@@ -155,6 +162,7 @@ const UnifiedLogin = () => {
                           <FormControl>
                             <Input
                               type={showPassword ? "text" : "password"}
+                              autoComplete="current-password"
                               placeholder="Sua senha"
                               className="h-12 pr-12"
                               {...field}

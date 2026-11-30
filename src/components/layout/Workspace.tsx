@@ -71,7 +71,9 @@ export default function Workspace({
             aria-controls="portal-submenu"
             onClick={() => setMobile((v) => !v)}
           >
-            <LayoutGrid size={17} /> Menu do portal <ChevronDown size={15} />
+            <LayoutGrid size={17} aria-hidden="true" />
+            {mobile ? 'Fechar menu do portal' : 'Abrir menu do portal'}
+            <ChevronDown size={15} aria-hidden="true" />
           </button>
           {mobile && (
             <div id="portal-submenu" className="ux-mobile-rail">

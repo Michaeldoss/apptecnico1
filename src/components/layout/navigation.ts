@@ -48,7 +48,8 @@ export const publicMenu: MenuGroup[] = [
     items: [
       item('Encontrar técnico', '/encontrar-tecnico', Search, '/find-technician'),
       item('Tipos de serviço', '/servicos', Wrench, '/services'),
-      item('Solicitar atendimento', '/cliente/solicitar-servico', ClipboardList),
+      item('Abrir chamado', '/cliente/solicitar-servico', ClipboardList),
+      item('Acompanhar chamado', '/cliente/servicos', CalendarDays),
     ],
   },
   {
@@ -74,9 +75,9 @@ export const accessMenu: MenuGroup = {
   items: [
     item('Entrar na conta', '/login', UserRound),
     item('Criar conta', '/register', Plus),
-    item('Portal do cliente', '/cliente/register', Layers),
-    item('Portal do técnico', '/tecnico/register', Wrench, '/technician'),
-    item('Portal da loja', '/loja/register', Store),
+    item('Cadastro de cliente', '/cliente/register', Layers),
+    item('Cadastro de técnico', '/tecnico/register', Wrench, '/technician'),
+    item('Cadastro de loja', '/loja/register', Store),
   ],
 };
 export const areas: Record<Area, { label: string; home: string; profile: string; groups: MenuGroup[] }> = {
@@ -200,6 +201,37 @@ export const areas: Record<Area, { label: string; home: string; profile: string;
     ],
   },
 };
+export const homeShortcuts: Record<Area, Destination[]> = {
+  cliente: [
+    item('Abrir chamado', '/cliente/solicitar-servico', Plus),
+    item('Acompanhar chamado', '/cliente/servicos', ClipboardList),
+    item('Minhas máquinas', '/cliente/equipamentos', Boxes),
+  ],
+  tecnico: [
+    item('Ver chamados', '/tecnico/servicos', Wrench),
+    item('Abrir agenda', '/tecnico/agenda', CalendarDays),
+    item('Ler mensagens', '/tecnico/mensagens', MessageSquare),
+  ],
+  loja: [
+    item('Cadastrar produto', '/loja/products/create', Plus),
+    item('Ver produtos', '/loja/products', Package),
+    item('Consultar estoque', '/loja/estoque', Boxes),
+  ],
+  admin: [
+    item('Gerenciar usuários', '/admin/usuarios', UsersRound),
+    item('Consultar serviços', '/admin/services', ClipboardList),
+    item('Ver relatórios', '/admin/reports', ChartColumn),
+  ],
+};
+
+export function publicMenuFor(area?: Area): MenuGroup[] {
+  if (!area || area === 'cliente') return publicMenu;
+  return publicMenu.map((group) => ({
+    ...group,
+    items: group.items.filter(({ to }) => !to.startsWith('/cliente/')),
+  }));
+}
+
 export function areaForRole(role?: string | null): Area | undefined {
   return (
     { customer: 'cliente', technician: 'tecnico', company: 'loja', admin: 'admin' } as Record<string, Area>

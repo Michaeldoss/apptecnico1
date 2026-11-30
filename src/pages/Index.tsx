@@ -3,11 +3,11 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   ArrowUpRight,
-  CalendarDays,
-  Printer,
+  ClipboardList,
   Search,
-  Wrench,
 } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { areaForRole, homeShortcuts } from "@/components/layout/navigation";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import {
@@ -50,19 +50,12 @@ const families = [
     alt: "Detalhe de uma máquina de costura industrial",
   },
 ];
-const shortcuts = [
-  { label: "Abrir chamado", path: "/cliente/solicitar-servico", icon: Wrench },
-  {
-    label: "Acompanhar serviço",
-    path: "/cliente/servicos",
-    icon: CalendarDays,
-  },
-  { label: "Cadastrar máquina", path: "/cliente/equipamentos", icon: Printer },
-];
-
 export default function Index() {
   const [selected, setSelected] = useState(families[0]);
   const navigate = useNavigate();
+  const { userType } = useAuth();
+  const area = areaForRole(userType) ?? "cliente";
+  const shortcuts = homeShortcuts[area];
   function find(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const query = new URLSearchParams();
@@ -94,58 +87,64 @@ export default function Index() {
               Encontre assistência para equipamentos de impressão, corte e
               acabamento.
             </p>
-            <Dialog>
-              <DialogTrigger className="btn light">
-                Encontrar técnico <ArrowRight />
-              </DialogTrigger>
-              <DialogContent className="brand-find">
-                <DialogTitle>Encontrar técnico</DialogTitle>
-                <DialogDescription>
-                  Busque por equipamento, cidade ou pelos dois.
-                </DialogDescription>
-                <form className="ux-form-fields" onSubmit={find}>
-                  <label htmlFor="home-equipment">Equipamento</label>
-                  <select
-                    id="home-equipment"
-                    name="equipamento"
-                    defaultValue=""
-                  >
-                    <option value="">Todos os equipamentos</option>
-                    {equipmentCategories.map((group) => (
-                      <optgroup key={group.id} label={group.label}>
-                        {group.types.map((type) => (
-                          <option key={type} value={type}>
-                            {equipmentTypeLabels[type]}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                  <label htmlFor="home-city">Cidade</label>
-                  <input
-                    id="home-city"
-                    name="cidade"
-                    autoComplete="address-level2"
-                    maxLength={100}
-                    placeholder="Digite sua cidade"
-                  />
-                  <button className="ux-primary" type="submit">
-                    <Search size={18} /> Buscar técnicos
-                  </button>
-                </form>
-              </DialogContent>
-            </Dialog>
+            <div className="hero-actions">
+              <Dialog>
+                <DialogTrigger className="btn light">
+                  <Search aria-hidden="true" /> Encontrar técnico
+                </DialogTrigger>
+                <DialogContent className="brand-find">
+                  <DialogTitle>Encontrar técnico</DialogTitle>
+                  <DialogDescription>
+                    Busque por equipamento, cidade ou pelos dois.
+                  </DialogDescription>
+                  <form className="ux-form-fields" onSubmit={find}>
+                    <label htmlFor="home-equipment">Equipamento</label>
+                    <select
+                      id="home-equipment"
+                      name="equipamento"
+                      defaultValue=""
+                    >
+                      <option value="">Todos os equipamentos</option>
+                      {equipmentCategories.map((group) => (
+                        <optgroup key={group.id} label={group.label}>
+                          {group.types.map((type) => (
+                            <option key={type} value={type}>
+                              {equipmentTypeLabels[type]}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                    <label htmlFor="home-city">Cidade</label>
+                    <input
+                      id="home-city"
+                      name="cidade"
+                      autoComplete="address-level2"
+                      maxLength={100}
+                      placeholder="Digite sua cidade"
+                    />
+                    <button className="ux-primary" type="submit">
+                      <Search size={18} /> Buscar técnicos
+                    </button>
+                  </form>
+                </DialogContent>
+              </Dialog>
+              {area === "cliente" && (
+                <Link className="hero-track" to="/cliente/servicos">
+                  <ClipboardList size={18} aria-hidden="true" /> Acompanhar chamado
+                </Link>
+              )}
+            </div>
           </div>
         </section>
         <section className="quick">
           <div className="wrap">
             <h2>O que você precisa fazer?</h2>
-            <nav aria-label="Ações do cliente">
-              {shortcuts.map(({ label, path, icon: Icon }) => (
-                <Link to={path} key={path}>
-                  <Icon className="icon" />
+            <nav aria-label="Atalhos para tarefas">
+              {shortcuts.map(({ label, to, icon: Icon }) => (
+                <Link to={to} key={to}>
+                  <span className="shortcut-icon"><Icon size={20} aria-hidden="true" /></span>
                   {label}
-                  <ArrowRight className="icon end" />
                 </Link>
               ))}
             </nav>

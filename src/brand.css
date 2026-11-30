@@ -461,3 +461,103 @@ h2,
   .ux-nav .in-nav-row { width:calc(100% - 24px); }
   .ux-nav .ux-account { padding:8px; gap:4px; }
 }
+
+/* Ações de navegação compartilhadas pela home e pelos portais. */
+.ux-nav :is(.ux-login-link, .ux-register-link, .ux-account, .ux-menu-trigger, .ux-search-trigger, .ux-menu-mobile),
+.ux-dropdown [role="menuitem"],
+.ux-drawer nav a,
+.ux-primary,
+.ux-secondary,
+.ux-work-menu,
+.ux-mobile-rail nav a {
+  min-height: 2.75rem;
+}
+.ux-nav .ux-login-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-content: center;
+  background: var(--brand-blue);
+  border-color: var(--brand-blue);
+  color: white;
+}
+.ux-nav .ux-login-link:hover,
+.ux-nav .ux-panel-link:hover {
+  background: var(--brand-blue-dark);
+}
+.ux-nav .ux-register-link {
+  background: transparent;
+  color: var(--brand-blue-dark);
+  border: 1px solid currentColor;
+}
+.ux-nav .ux-register-link:hover {
+  background: var(--brand-wash);
+}
+.ux-account-controls {
+  display: flex;
+  align-items: stretch;
+}
+.ux-account-controls .ux-panel-link {
+  border-radius: 0.4rem 0 0 0.4rem;
+}
+.ux-account-options {
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  border-left: 1px solid #ffffff66;
+  border-radius: 0 0.4rem 0.4rem 0;
+  background: var(--brand-blue);
+  color: white;
+}
+.ux-account-options:is(:hover, [data-state="open"]) {
+  background: var(--brand-blue-dark);
+}
+.ux-search-trigger, .ux-menu-mobile {
+  min-width: 2.75rem;
+  justify-content: center;
+}
+.ux-drawer-signout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 2.75rem;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 6px;
+  text-align: left;
+}
+.ux-drawer-signout:hover,
+.ux-drawer nav a[aria-current],
+.ux-dropdown a[aria-current] {
+  background: var(--brand-wash);
+  color: var(--brand-blue-dark);
+}
+:is(.ux-nav, .ux-drawer, .ux-dropdown, .press-home, .ux-workspace, .ux-foot)
+  :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px white;
+}
+:is(.ux-foot, .press-home .hero, .ux-work-heading) :is(a, button):focus-visible {
+  outline-color: var(--brand-yellow);
+  box-shadow: 0 0 0 2px var(--brand-ink);
+}
+.ux-work-menu svg:last-child {
+  margin-left: auto;
+}
+.ux-work-menu[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+@media (max-width: 840px) {
+  .ux-account-options {
+    display: none;
+  }
+  .ux-account-controls .ux-panel-link {
+    border-radius: 0.4rem;
+  }
+  .ux-work-menu {
+    width: 100%;
+    color: var(--brand-blue-dark);
+    border-color: #aab9e8;
+  }
+}

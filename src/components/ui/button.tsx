@@ -18,13 +18,13 @@ const buttonVariants = cva(
           "border border-input bg-card text-primary hover:border-primary hover:bg-secondary",
         secondary:
           "bg-secondary text-primary hover:bg-muted",
-        ghost: "bg-transparent text-instalei-gray-600 hover:bg-instalei-gray-100 hover:text-instalei-gray-800 hover:-translate-y-0.5",
+        ghost: "bg-transparent text-foreground hover:bg-secondary hover:text-primary",
         link: "text-primary underline-offset-4 hover:underline hover:text-[#1f3d66] transition-colors",
         secure: "bg-primary text-primary-foreground hover:bg-primary/90",
       },
       size: {
         default: "h-11 px-5 py-2.5 text-sm [&_svg]:size-4",
-        sm: "h-9 px-3 py-2 text-xs rounded-md [&_svg]:size-3.5",
+        sm: "h-9 px-3 py-2 text-sm rounded-md [@media(pointer:coarse)]:min-h-11 [&_svg]:size-3.5",
         lg: "h-12 px-6 py-3 text-base rounded-md [&_svg]:size-5",
         icon: "h-11 w-11 rounded-md [&_svg]:size-4",
       },
