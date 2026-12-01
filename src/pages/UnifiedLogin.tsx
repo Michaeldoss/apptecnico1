@@ -42,6 +42,12 @@ const UnifiedLogin = () => {
   const navigate = useNavigate();
 
   const {state}=useLocation();
+  const googleMessages: Record<string, string> = {
+    cancelled: 'Você cancelou a entrada pelo Google. Para continuar, escolha uma conta ou entre por e-mail.',
+    expired: 'Sua tentativa de entrada pelo Google expirou. Toque em Continuar com Google para começar de novo.',
+    failed: 'O Instalei não conseguiu concluir a entrada pelo Google. Tente novamente ou entre com seu e-mail e senha.',
+  };
+  const googleMessage = googleMessages[state?.googleIssue];
   const from=state?.from;
   const requested=typeof from?.pathname==='string' ? from.pathname+(from.search||'')+(from.hash||'') : undefined;
   const requestedLabel = typeof from?.pathname === 'string'
@@ -126,6 +132,7 @@ const UnifiedLogin = () => {
             <CardContent className="space-y-6">
               {/* Google Login */}
               <div className="space-y-4">
+                {googleMessage && <p role="alert" className="ux-notice">{googleMessage}</p>}
                 <GoogleAuthProvider>
                   <GoogleLoginButton returnTo={requested}/>
                 </GoogleAuthProvider>

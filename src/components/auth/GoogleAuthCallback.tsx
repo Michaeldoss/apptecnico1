@@ -13,13 +13,26 @@ const GoogleAuthCallback: React.FC = () => {
 
 
   useEffect(() => {
+    let active = true;
+    const returnToLogin = (googleIssue: 'cancelled' | 'failed' | 'expired') => {
+      if (active) navigate('/login', { replace: true, state: { googleIssue } });
+    };
     const handleGoogleCallback = async () => {
       try {
+        const search = new URLSearchParams(window.location.search);
+        const fragment = new URLSearchParams(window.location.hash.slice(1));
+        const errorKeys = ['error', 'error_code', 'error_description'];
+        if (errorKeys.some(key => search.has(key) || fragment.has(key))) {
+          const denied = [search, fragment].some(params => params.get('error') === 'access_denied');
+          returnToLogin(denied ? 'cancelled' : 'failed');
+          return;
+        }
         const { data: { session }, error } = await supabase.auth.getSession();
+        if (!active) return;
         
         if (error) throw error;
         if (!session) {
-          navigate('/login');
+          returnToLogin('expired');
           return;
         }
 
@@ -29,6 +42,7 @@ const GoogleAuthCallback: React.FC = () => {
 
         // Verificar se usuário já tem tipo definido
         const { role } = await buscarTipoUsuario(user.id);
+        if (!active) return;
 
         if (role === 'desconhecido') {
           // Check if there's a pending user type from registration flow
@@ -47,18 +61,13 @@ const GoogleAuthCallback: React.FC = () => {
           localStorage.removeItem('pendingGoogleUserType');
           redirectToDashboard(role);
         }
-      } catch (error) {
-        console.error('Error in Google callback:', error);
-        toast({
-          variant: "destructive",
-          title: "Erro",
-          description: "Erro ao processar login com Google.",
-        });
-        navigate('/login');
+      } catch {
+        returnToLogin('failed');
       }
     };
 
-    handleGoogleCallback();
+    void handleGoogleCallback();
+    return () => { active = false; };
   }, [navigate]);
 
   const redirectToDashboard = (role: string, reload = false) => {
