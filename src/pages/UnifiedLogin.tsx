@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/form';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import GoogleLoginButton from '@/components/auth/GoogleLoginButton';
 import GoogleAuthProvider from '@/components/auth/GoogleAuthProvider';
@@ -33,6 +34,8 @@ type LoginFormData = z.infer<typeof loginSchema>;
 const UnifiedLogin = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [problem,setProblem]=useState('');
+  const [pendingEmail, setPendingEmail] = useState('');
+  const [resent, setResent] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   
   const { login, userType, isAuthenticated } = useAuth();
@@ -62,7 +65,10 @@ const UnifiedLogin = () => {
     
     try {
       setProblem('');
+      setPendingEmail('');
+      setResent(false);
       const result=await login(data.email, data.password);
+      if (result?.requiresConfirmation) setPendingEmail(data.email.trim());
       if(result && !result.success)setProblem(result.error || 'Não foi possível entrar. Confira o e-mail e a senha.');
     } catch (error) {
       console.error('❌ Erro no login:', error);
@@ -76,6 +82,19 @@ const UnifiedLogin = () => {
     }
   };
 
+  async function resendConfirmation() {
+    setIsLoading(true);
+    try {
+      const { error } = await supabase.auth.resend({ type: 'signup', email: pendingEmail, options: { emailRedirectTo: window.location.origin + '/login?confirmed=true' } });
+      if (error) throw error;
+      setResent(true);
+      setProblem('Reenvio solicitado. Confira a caixa de entrada e o spam.');
+    } catch {
+      setProblem('Não foi possível reenviar agora. Aguarde alguns minutos e tente novamente.');
+    } finally {
+      setIsLoading(false);
+    }
+  }
   return (
     <div className="in-portal in-login min-h-screen">
       <Navbar />
@@ -123,6 +142,7 @@ const UnifiedLogin = () => {
 
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">{problem&&<p role="alert" className="ux-notice">{problem}</p>}
+                  {pendingEmail && <Button type="button" variant="outline" disabled={isLoading || resent} onClick={resendConfirmation}>{resent ? 'Reenvio solicitado' : 'Reenviar confirmação'}</Button>}
                   
                   {/* Email */}
                   <FormField

@@ -25,7 +25,7 @@ export default function FindTechnician() {
     queryKey: ['directory', 'public'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('tecnicos')
+        .from('tecnicos_public')
         .select('id,nome,cidade,estado,especialidades,foto_perfil_url,latitude,longitude,verificado')
         .eq('ativo', true)
         .order('nome');

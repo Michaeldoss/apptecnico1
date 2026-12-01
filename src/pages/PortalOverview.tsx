@@ -8,7 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 
 const priorities: Record<Area, string[]> = {
   cliente: ['/cliente/solicitar-servico', '/cliente/equipamentos', '/cliente/agenda'],
-  tecnico: ['/tecnico/ordens-servico', '/tecnico/agenda', '/tecnico/clientes'],
+  tecnico: ['/tecnico/perfil', '/tecnico/servicos', '/tecnico/agenda'],
   loja: ['/loja/products/create', '/loja/products', '/loja/estoque'],
   admin: ['/admin/usuarios', '/admin/services', '/admin/reports'],
 };

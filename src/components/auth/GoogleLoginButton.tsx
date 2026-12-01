@@ -16,6 +16,8 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, userTy
       if (userType) {
         const normalizedType = userType === 'client' ? 'customer' : userType === 'store' ? 'company' : userType;
         localStorage.setItem('pendingGoogleUserType', normalizedType);
+      } else {
+        localStorage.removeItem('pendingGoogleUserType');
       }
 
       if(returnTo) sessionStorage.setItem('instalei-after-google',returnTo);

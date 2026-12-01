@@ -59,7 +59,7 @@ export function OrderRequest() {
     enabled: uuid.test(tech),
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('tecnicos')
+        .from('tecnicos_public')
         .select('id,nome')
         .eq('ativo', true)
         .eq('id', tech)

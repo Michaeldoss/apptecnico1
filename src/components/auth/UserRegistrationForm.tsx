@@ -1,311 +1,128 @@
-import React, { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Building, Eye, EyeOff, Mail, UserRound, Wrench } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { 
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage 
-} from '@/components/ui/form';
-import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/AuthContext';
-import GoogleLoginButton from '@/components/auth/GoogleLoginButton';
-import { Eye, EyeOff, User, Mail, Lock, Building, Briefcase, Loader2, X } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { supabase } from '@/integrations/supabase/client';
+import { equipmentTypeLabels } from '@/types/equipment';
+import { brazilianStates } from '@/types/technician';
+import GoogleLoginButton from './GoogleLoginButton';
 
-// Schema simplificado para o primeiro passo do cadastro
-const registrationSchema = z.object({
-  nome: z.string().min(2, "Nome deve ter pelo menos 2 caracteres").max(100, "Nome muito longo"),
-  email: z.string().email("Email inválido"),
-  password: z.string()
-    .min(8, "Senha deve ter pelo menos 8 caracteres")
-    .regex(/[A-Z]/, "Deve conter pelo menos uma letra maiúscula")
-    .regex(/[a-z]/, "Deve conter pelo menos uma letra minúscula")
-    .regex(/[0-9]/, "Deve conter pelo menos um número")
-    .regex(/[!@#$%^&*(),.?":{}|<>]/, "Deve conter pelo menos um caractere especial"),
-  confirmPassword: z.string(),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Senhas não coincidem",
-  path: ["confirmPassword"],
-});
+const profiles = {
+  client: { type: 'customer', title: 'Cliente', icon: UserRound, next: 'Cadastre suas máquinas e abra um chamado.' },
+  technician: { type: 'technician', title: 'Técnico', icon: Wrench, next: 'Informe sua região e o equipamento que você atende para aparecer na busca.' },
+  store: { type: 'company', title: 'Lojista', icon: Building, next: 'Cadastre sua loja para publicar produtos e gerenciar o estoque.' },
+} as const;
+type Kind = keyof typeof profiles;
 
-type UserType = 'client' | 'technician' | 'store';
-
-interface UserRegistrationFormProps {
-  userType: UserType;
-  onSuccess: () => void;
-  onBack: () => void;
-}
-
-const UserRegistrationForm: React.FC<UserRegistrationFormProps> = ({ 
-  userType, 
-  onSuccess, 
-  onBack 
-}) => {
-  const [isLoading, setIsLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
+export default function UserRegistrationForm({ userType, onBack }: { userType: Kind; onBack: () => void }) {
+  const profile = profiles[userType];
+  const Icon = profile.icon;
   const { signup } = useAuth();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [problem, setProblem] = useState('');
+  const [waitingEmail, setWaitingEmail] = useState('');
+  const [resent, setResent] = useState(false);
 
-  const form = useForm({
-    resolver: zodResolver(registrationSchema),
-    defaultValues: {
-      nome: '',
-      email: '',
-      password: '',
-      confirmPassword: '',
-    },
-  });
-
-
-  const onSubmit = async (data: any) => {
-    setIsLoading(true);
-
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const fields = new FormData(event.currentTarget);
+    const value = (key: string) => String(fields.get(key) ?? '').trim();
+    const password = String(fields.get('password') ?? '');
+    setProblem('');
+    if (password !== fields.get('confirm')) {
+      setProblem('As senhas não coincidem. Confira a confirmação da senha.');
+      return;
+    }
+    const email = value('email').toLowerCase();
+    const details = {
+      type: profile.type,
+      nome: value('nome'),
+      ...(userType === 'store' && { nome_contato: value('nome'), nome_empresa: value('loja') }),
+      ...(userType === 'technician' && { cidade: value('cidade'), estado: value('estado'), especialidades: [value('equipamento')] }),
+    };
+    setBusy(true);
     try {
-      const userData = {
-        nome: data.nome,
-        email: data.email,
-        type: userType === 'client' ? 'customer' : userType === 'store' ? 'company' : userType,
-      };
-
-      const result = await signup(data.email, data.password, userData);
-
-      if (result.success) {
-        toast({
-          title: "Conta criada com sucesso!",
-          description: result.requiresConfirmation
-            ? "Verifique seu email para confirmar a conta."
-            : "Redirecionando para seu dashboard...",
-        });
-
-        // O AuthContext irá redirecionar automaticamente após o signup
-        console.log('📝 Cadastro concluído, aguardando redirecionamento automático...');
-
-        if (onSuccess) {
-          onSuccess();
-        }
+      const result = await signup(email, password, details);
+      if (!result.success) {
+        setProblem(result.error || 'Não foi possível criar sua conta. Confira os dados.');
+      } else if (result.requiresConfirmation) {
+        setWaitingEmail(email);
+      } else {
+        navigate(result.redirectPath || '/login', { replace: true });
       }
-      
-    } catch (error: any) {
-      console.error('Erro no cadastro:', error);
-      
-      let errorMessage = "Ocorreu um erro inesperado. Tente novamente.";
-      
-      if (error?.message?.includes('already registered')) {
-        errorMessage = "Este email já está cadastrado. Tente fazer login.";
-      } else if (error?.message?.includes('invalid email')) {
-        errorMessage = "Email inválido. Verifique o endereço digitado.";
-      } else if (error?.message?.includes('weak password')) {
-        errorMessage = "Senha muito fraca. Use pelo menos 8 caracteres com letras e números.";
-      }
-      
-      toast({
-        variant: "destructive",
-        title: "Erro no cadastro",
-        description: errorMessage,
-      });
+    } catch {
+      setProblem('Não foi possível conectar ao Instalei. Tente novamente.');
     } finally {
-      setIsLoading(false);
+      setBusy(false);
     }
-  };
+  }
 
-  const getUserTypeInfo = () => {
-    switch (userType) {
-      case 'client':
-        return {
-          title: 'Cadastro de Cliente',
-          description: 'Encontre técnicos especializados para seus equipamentos',
-          icon: User
-        };
-      case 'technician':
-        return {
-          title: 'Cadastro de Técnico',
-          description: 'Ofereça seus serviços técnicos especializados',
-          icon: Briefcase
-        };
-      case 'store':
-        return {
-          title: 'Cadastro de Lojista',
-          description: 'Venda produtos e equipamentos na plataforma',
-          icon: Building
-        };
+  async function resend() {
+    setBusy(true);
+    setProblem('');
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup', email: waitingEmail,
+        options: { emailRedirectTo: window.location.origin + '/login?confirmed=true' },
+      });
+      if (error) throw error;
+      setResent(true);
+    } catch {
+      setProblem('Não foi possível reenviar agora. Aguarde alguns minutos e tente novamente.');
+    } finally {
+      setBusy(false);
     }
-  };
-
-  const typeInfo = getUserTypeInfo();
-  const IconComponent = typeInfo.icon;
+  }
 
   return (
-    <div className="w-full max-w-md mx-auto">
-      <Card className="border-0 shadow-2xl bg-card/95 backdrop-blur-xl">
-        <CardHeader className="text-center pb-4">
-          <Button
-            variant="ghost"
-            onClick={onBack}
-            className="self-start mb-2 text-muted-foreground hover:text-foreground"
-          >
-            <X className="h-4 w-4 mr-2" />
-            Voltar
+    <section className="w-full max-w-md mx-auto ux-form bg-white">
+      {waitingEmail ? (
+        <div className="space-y-4" role="status">
+          <Mail aria-hidden="true" className="text-primary" />
+          <h1 className="text-2xl">Confirme seu e-mail</h1>
+          <p>Procure a mensagem do Instalei em <strong className="break-all">{waitingEmail}</strong>. Abra o link para ativar sua conta de {profile.title.toLowerCase()}.</p>
+          <p>Se já tiver uma conta com esse e-mail, você pode entrar ou recuperar sua senha.</p>
+          <Button asChild><Link to="/login">Ir para o login</Link></Button>
+          <Button variant="outline" type="button" disabled={busy || resent} onClick={resend}>
+            {resent ? 'Reenvio solicitado' : 'Reenviar confirmação'}
           </Button>
-          
-          <div className={`w-12 h-12 mx-auto mb-3 bg-primary rounded-full flex items-center justify-center`}>
-            <IconComponent className="h-6 w-6 text-white" />
-          </div>
-          
-          <CardTitle className="text-2xl font-bold">{typeInfo.title}</CardTitle>
-          <CardDescription className="text-muted-foreground">
-            Preencha os dados básicos para criar sua conta
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent className="space-y-6">
-          {/* Google Login */}
-          <div className="space-y-4">
-            <GoogleLoginButton userType={userType} />
-            
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-border"></div>
-              </div>
-              <div className="relative flex justify-center text-sm">
-                <span className="bg-card px-4 text-muted-foreground">ou continue com email</span>
-              </div>
-            </div>
-          </div>
-
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              
-              {/* Nome Completo */}
-              <FormField
-                control={form.control}
-                name="nome"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <User className="h-4 w-4" />
-                      Nome Completo *
-                    </FormLabel>
-                    <FormControl>
-                      <Input placeholder="Seu nome completo" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Email */}
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <Mail className="h-4 w-4" />
-                      Email *
-                    </FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="email" 
-                        placeholder="seu@email.com" 
-                        {...field} 
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Senha */}
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <Lock className="h-4 w-4" />
-                      Senha *
-                    </FormLabel>
-                    <div className="relative">
-                      <FormControl>
-                        <Input
-                          type={showPassword ? "text" : "password"}
-                          placeholder="Sua senha segura"
-                          {...field}
-                        />
-                      </FormControl>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
-                        onClick={() => setShowPassword(!showPassword)}
-                      >
-                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </Button>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Confirmar Senha */}
-              <FormField
-                control={form.control}
-                name="confirmPassword"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Confirmar Senha *</FormLabel>
-                    <div className="relative">
-                      <FormControl>
-                        <Input
-                          type={showConfirmPassword ? "text" : "password"}
-                          placeholder="Confirme sua senha"
-                          {...field}
-                        />
-                      </FormControl>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
-                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      >
-                        {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </Button>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <Button 
-                type="submit" 
-                disabled={isLoading}
-                className={`w-full bg-primary text-white font-semibold py-3 hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed`}
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Criando conta...
-                  </>
-                ) : (
-                  'Criar Conta'
-                )}
-              </Button>
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
-    </div>
+          {problem && <p role="alert">{problem}</p>}
+          <Link className="ux-link" to="/forgot-password">Recuperar senha</Link>
+        </div>
+      ) : (
+        <>
+          <button className="ux-link" type="button" onClick={onBack}>Escolher outro perfil</button>
+          <Icon className="my-3 text-primary" aria-hidden="true" />
+          <h1 className="text-2xl">Cadastro de {profile.title.toLowerCase()}</h1>
+          <p className="my-3">{profile.next}</p>
+          <GoogleLoginButton userType={userType} />
+          <p className="my-3 text-center text-sm">ou cadastre-se com e-mail</p>
+          <form className="ux-form-fields" onSubmit={submit}>
+            {userType === 'store' && <label>Nome da loja<input name="loja" required autoComplete="organization" minLength={2} maxLength={120} /></label>}
+            <label>{userType === 'store' ? 'Nome do responsável' : 'Seu nome'}<input name="nome" required autoComplete="name" minLength={2} maxLength={100} /></label>
+            {userType === 'technician' && <>
+              <label>Cidade de atendimento<input name="cidade" required autoComplete="address-level2" minLength={2} maxLength={100} /></label>
+              <label>Estado<select name="estado" required defaultValue=""><option value="">Selecione o estado</option>{brazilianStates.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label>
+              <label>Equipamento principal<select name="equipamento" required defaultValue=""><option value="">Selecione o equipamento</option>{Object.entries(equipmentTypeLabels).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+              <p className="text-sm">Seu nome, sua região e suas especialidades aparecem na busca de técnicos. Você pode incluir outros equipamentos no painel.</p>
+            </>}
+            <label>E-mail<input name="email" type="email" autoComplete="email" required maxLength={255} /></label>
+            <label>Senha<input name="password" type={visible ? 'text' : 'password'} autoComplete="new-password" required minLength={8} maxLength={128} aria-describedby="password-rules" /></label>
+            <p id="password-rules" className="text-sm">Use pelo menos 8 caracteres, com maiúscula, minúscula, número e um símbolo como ! ou @.</p>
+            <label>Confirmar senha<input name="confirm" type={visible ? 'text' : 'password'} autoComplete="new-password" required /></label>
+            <button className="ux-link justify-self-start" type="button" aria-pressed={visible} onClick={() => setVisible(!visible)}>
+              {visible ? <EyeOff size={16} /> : <Eye size={16} />} {visible ? 'Ocultar senhas' : 'Mostrar senhas'}
+            </button>
+            {problem && <p role="alert" className="ux-notice">{problem}</p>}
+            <Button type="submit" disabled={busy}>{busy ? 'Criando conta…' : 'Criar minha conta'}</Button>
+          </form>
+          <p className="mt-4">Já tem conta? <Link className="ux-link" to="/login">Entrar</Link></p>
+        </>
+      )}
+    </section>
   );
-};
-
-export default UserRegistrationForm;
+}

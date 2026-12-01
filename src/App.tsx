@@ -15,7 +15,6 @@ const TestRunner = import.meta.env.DEV && React.lazy(() => import('@/pages/TestR
 import Index from '@/pages/Index';
 const NotFound = React.lazy(() => import('@/pages/NotFound'));
 const Login = React.lazy(() => import('@/pages/Login'));
-const NewRegister = React.lazy(() => import('@/pages/NewRegister'));
 const UnifiedLogin = React.lazy(() => import('@/pages/UnifiedLogin'));
 const UnifiedRegister = React.lazy(() => import('@/pages/UnifiedRegister'));
 const GoogleAuthCallback = React.lazy(() => import('@/components/auth/GoogleAuthCallback'));
@@ -53,9 +52,6 @@ const TechnicianServiceOrders = React.lazy(() => import('@/pages/technician/Serv
 const TechnicianParts = React.lazy(() => import('@/pages/technician/Parts'));
 const TechnicianPayments = React.lazy(() => import('@/pages/technician/Payments'));
 const TechnicianSubscription = React.lazy(() => import('@/pages/technician/Subscription'));
-const TechnicianRegister = React.lazy(() => import('@/pages/technician/Register'));
-const ClientRegister = React.lazy(() => import('@/pages/ClientRegister'));
-const StoreRegister = React.lazy(() => import('@/pages/StoreRegister'));
 const SimulationDemo = React.lazy(() => import('@/pages/technician/SimulationDemo'));
 
 // Store pages
@@ -93,11 +89,11 @@ function App() {
               <Route path="/register" element={<UnifiedRegister />} />
               {/* Legacy routes - redirecting to new unified system */}
               <Route path="/old-login" element={<Login />} />
-              <Route path="/old-register" element={<NewRegister />} />
-              <Route path="/cliente/register" element={<ClientRegister />} />
-              <Route path="/technician" element={<TechnicianRegister />} />
-              <Route path="/tecnico/register" element={<TechnicianRegister />} />
-              <Route path="/loja/register" element={<StoreRegister />} />
+              <Route path="/old-register" element={<Navigate to="/register" replace />} />
+              <Route path="/cliente/register" element={<UnifiedRegister role="client" />} />
+              <Route path="/technician" element={<UnifiedRegister role="technician" />} />
+              <Route path="/tecnico/register" element={<UnifiedRegister role="technician" />} />
+              <Route path="/loja/register" element={<UnifiedRegister role="store" />} />
               <Route path="/find-technician" element={<FindTechnician />} />
               <Route path="/encontrar-tecnico" element={<FindTechnician />} />
               <Route path="/store" element={<Catalog mode="parts"/>} />

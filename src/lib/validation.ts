@@ -17,9 +17,7 @@ export async function isPasswordCompromised(password: string): Promise<boolean> 
     const suffix = sha1.substring(5);
 
     const response = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`, {
-      headers: {
-        'User-Agent': 'TecnicoApp-PasswordChecker'
-      }
+      signal: AbortSignal.timeout(3500)
     });
     
     if (!response.ok) {

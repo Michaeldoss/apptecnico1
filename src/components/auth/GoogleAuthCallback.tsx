@@ -10,7 +10,7 @@ const GoogleAuthCallback: React.FC = () => {
   const navigate = useNavigate();
   const [showTypeSelector, setShowTypeSelector] = useState(false);
   const [userEmail, setUserEmail] = useState('');
-  const [userId, setUserId] = useState('');
+
 
   useEffect(() => {
     const handleGoogleCallback = async () => {
@@ -24,7 +24,7 @@ const GoogleAuthCallback: React.FC = () => {
         }
 
         const user = session.user;
-        setUserId(user.id);
+
         setUserEmail(user.email || '');
 
         // Verificar se usuário já tem tipo definido
@@ -84,64 +84,13 @@ const GoogleAuthCallback: React.FC = () => {
       if (!user) throw new Error('Usuário não encontrado');
 
       const nome = user.user_metadata.full_name || user.user_metadata.name || user.email?.split('@')[0] || 'Usuário';
-      const email = user.email || '';
 
-      // Criar registro na tabela usuarios
-      const { error: usuarioError } = await supabase
-        .from('usuarios')
-        .insert({
-          id: user.id,
-          nome,
-          email,
-          tipo_usuario: tipo,
-          ativo: true,
-        });
 
-      if (usuarioError && !usuarioError.message.includes('duplicate key')) {
-        throw usuarioError;
-      }
-
-      // Criar registro na tabela específica
-      if (tipo === 'cliente') {
-        const { error } = await supabase
-          .from('clientes')
-          .insert({
-            id: user.id,
-            nome,
-            email,
-            perfil_completo: false,
-            ativo: true,
-          });
-
-        if (error && !error.message.includes('duplicate key')) throw error;
-      } else if (tipo === 'tecnico') {
-        const { error } = await supabase
-          .from('tecnicos')
-          .insert({
-            id: user.id,
-            nome,
-            email,
-            perfil_completo: false,
-            verificado: false,
-            ativo: true,
-          });
-
-        if (error && !error.message.includes('duplicate key')) throw error;
-      } else if (tipo === 'loja') {
-        const { error } = await supabase
-          .from('lojas')
-          .insert({
-            id: user.id,
-            nome_empresa: nome,
-            nome_contato: nome,
-            email,
-            perfil_completo: false,
-            verificado: false,
-            ativo: true,
-          });
-
-        if (error && !error.message.includes('duplicate key')) throw error;
-      }
+      const { error } = await supabase.rpc('create_user_profile', {
+        p_user_type: userType,
+        p_user_data: { nome },
+      });
+      if (error) throw error;
 
       toast({
         title: "Cadastro concluído!",
@@ -151,6 +100,7 @@ const GoogleAuthCallback: React.FC = () => {
       await supabase.auth.refreshSession();
       redirectToDashboard(tipo,true);
     } catch (error) {
+      setShowTypeSelector(true);
       console.error('Error creating user profile:', error);
       toast({
         variant: "destructive",

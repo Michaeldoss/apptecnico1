@@ -40,7 +40,7 @@ export const useTechnicianSearch = (initialCity = '', initialEquipment: Equipmen
         
         // Fetch only public-safe technician data
         const { data, error } = await supabase
-          .from('tecnicos')
+          .from('tecnicos_public')
           .select(`
             id,
             nome,

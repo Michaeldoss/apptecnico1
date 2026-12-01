@@ -1433,6 +1433,10 @@ export type Database = {
       }
     }
     Views: {
+      tecnicos_public: {
+        Row: Pick<Database["public"]["Tables"]["tecnicos"]["Row"], "id" | "nome" | "cidade" | "estado" | "especialidades" | "foto_perfil_url" | "latitude" | "longitude" | "verificado" | "ativo" | "nota_perfil" | "experiencia_anos" | "created_at">
+        Relationships: []
+      }
       lojas_public: {
         Row: {
           ativo: boolean | null
@@ -1468,6 +1472,7 @@ export type Database = {
       }
     }
     Functions: {
+      instalei_account_role: { Args: Record<PropertyKey, never>; Returns: string | null }
       check_rate_limit: {
         Args: {
           p_action_type: string

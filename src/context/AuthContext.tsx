@@ -4,7 +4,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { loginSchema, signupSchema, createRateLimiter } from '@/lib/validation';
-import type { Session, User } from '@supabase/supabase-js';
+import type { Session } from '@supabase/supabase-js';
 
 export type UserType = 'technician' | 'customer' | 'admin' | 'company' | null;
 type ResolvedUserType = Exclude<UserType, null>;
@@ -37,110 +37,6 @@ const AUTH_REDIRECT_PATHS: Record<ResolvedUserType, string> = {
   admin: '/admin/dashboard',
 };
 
-const normalizeText = (value?: unknown): string => {
-  if (typeof value !== 'string') return '';
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-};
-
-const USER_TYPE_ALIASES: Record<ResolvedUserType, string[]> = {
-  technician: [
-    'tecnico',
-    'tecnica',
-    'tecnico parceiro',
-    'tecnico credenciado',
-    'tecnico instalador',
-    'tecnico assistencia',
-    'tecnico campo',
-    'tecnico externo',
-    'tecnico especialista',
-    'tecnic',
-    'instalador',
-    'especialista',
-    'profissional tecnico',
-    'suporte tecnico',
-  ],
-  customer: [
-    'cliente',
-    'client',
-    'customer',
-    'contratante',
-    'solicitante',
-    'demandante',
-    'usuario final',
-  ],
-  company: [
-    'loja',
-    'company',
-    'store',
-    'empresa',
-    'lojista',
-    'revenda',
-    'parceiro',
-    'fornecedor',
-    'seller',
-    'comercial',
-  ],
-  admin: ['admin', 'administrador', 'gestor', 'suporte'],
-};
-
-const resolveUserTypeAlias = (rawValue?: unknown): ResolvedUserType | null => {
-  const normalized = normalizeText(rawValue);
-  if (!normalized) return null;
-
-  const searchTargets = new Set(normalized.split(' '));
-  searchTargets.add(normalized);
-
-  for (const [userType, aliases] of Object.entries(USER_TYPE_ALIASES) as [
-    ResolvedUserType,
-    string[],
-  ][]) {
-    for (const alias of aliases) {
-      const a = normalizeText(alias);
-      if (!a) continue;
-      if (searchTargets.has(a) || normalized.includes(a)) return userType;
-    }
-  }
-
-  if (normalized.includes('tec')) return 'technician';
-  if (normalized.includes('client')) return 'customer';
-  if (normalized.includes('loj') || normalized.includes('empres') || normalized.includes('store')) {
-    return 'company';
-  }
-  if (normalized.includes('admin') || normalized.includes('gestor')) return 'admin';
-
-  return null;
-};
-
-const extractUserTypeFromMetadata = (user: User | null): ResolvedUserType | null => {
-  if (!user) return null;
-
-  const candidates: unknown[] = [
-    (user as any)?.user_metadata?.user_type,
-    (user as any)?.user_metadata?.tipo_usuario,
-    (user as any)?.user_metadata?.perfil,
-    (user as any)?.user_metadata?.role,
-    (user as any)?.user_metadata?.type,
-    (user as any)?.app_metadata?.user_type,
-    (user as any)?.app_metadata?.tipo_usuario,
-    (user as any)?.app_metadata?.perfil,
-    (user as any)?.app_metadata?.role,
-    (user as any)?.app_metadata?.type,
-  ];
-
-  for (const c of candidates) {
-    const r = resolveUserTypeAlias(c);
-    if (r) return r;
-  }
-
-  return null;
-};
-
 const loginLimiter = createRateLimiter(5, 15 * 60 * 1000);
 const signupLimiter = createRateLimiter(3, 60 * 60 * 1000);
 
@@ -159,10 +55,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  const checkUserTypeInTables = async (userId: string, metadataHint?: ResolvedUserType | null): Promise<UserType> => {
+  const checkUserTypeInTables = async (userId: string): Promise<UserType> => {
     const { role } = await buscarTipoUsuario(userId);
-    if (role !== 'desconhecido') return {cliente:'customer',tecnico:'technician',loja:'company',admin:'admin'}[role] as ResolvedUserType;
-    return metadataHint && metadataHint !== 'admin' ? metadataHint : null;
+    return role === 'desconhecido' ? null : ({cliente:'customer',tecnico:'technician',loja:'company',admin:'admin'} as const)[role];
   };
 
   const resetAuthState = () => {
@@ -245,10 +140,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setSession(data.session);
       setIsAuthenticated(true);
 
-      const metadataUserType =
-        extractUserTypeFromMetadata(data.user) || extractUserTypeFromMetadata(data.session.user);
-
-      const detectedUserType = await checkUserTypeInTables(data.user.id, metadataUserType);
+      const detectedUserType = await checkUserTypeInTables(data.user.id);
 
       setUserType(detectedUserType);
       console.log('👤 Tipo de usuário identificado no login:', detectedUserType);
@@ -342,94 +234,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       };
     }
 
-    try {
-      const { data: securityCheck, error: securityError } = await supabase.rpc(
-        'secure_user_registration',
-        {
-          p_email: normalizedEmail,
-          p_password: validationResult.data.password,
-          p_user_type: userData.type,
-          p_user_data: userData,
-        }
-      );
-
-      const securityResponse = securityCheck as { success?: boolean; message?: string } | null;
-
-      if (securityError) {
-        const msg = securityError.message?.toLowerCase?.() ?? '';
-        const isMissingRpc =
-          msg.includes('secure_user_registration') &&
-          (msg.includes('not found') || msg.includes('does not exist'));
-
-        if (!isMissingRpc) {
-          const message = securityError.message || 'Falha na validação de segurança';
-
-          toast({
-            variant: 'destructive',
-            title: 'Erro de Segurança',
-            description: message,
-          });
-
-          return {
-            success: false,
-            error: message,
-            errorCode: 'security',
-          };
-        }
-      } else if (securityResponse && securityResponse.success === false) {
-        const message = securityResponse.message || 'Falha na validação de segurança';
-
-        toast({
-          variant: 'destructive',
-          title: 'Erro de Segurança',
-          description: message,
-        });
-
-        return {
-          success: false,
-          error: message,
-          errorCode: 'security',
-        };
-      }
-    } catch (securityError: any) {
-      const msg = securityError?.message?.toLowerCase?.() ?? '';
-      const isMissingRpc =
-        msg.includes('secure_user_registration') &&
-        (msg.includes('not found') || msg.includes('does not exist'));
-
-      if (!isMissingRpc) {
-        console.error('Security validation failed:', securityError);
-
-        const message = securityError?.message || 'Falha na validação de segurança';
-
-        toast({
-          variant: 'destructive',
-          title: 'Erro de Segurança',
-          description: message,
-        });
-
-        return {
-          success: false,
-          error: message,
-          errorCode: 'security',
-        };
-      }
-    }
-
-    console.log('🔐 Iniciando signup...', {
-      email: normalizedEmail,
-      userType: userData.type,
-    });
-
     const { data, error } = await supabase.auth.signUp({
       email: normalizedEmail,
       password: validationResult.data.password,
       options: {
         emailRedirectTo: `${window.location.origin}/login?confirmed=true`,
         data: {
-          user_type: userData.type,
-          name: userData.nome,
           ...userData,
+          name: validationResult.data.nome,
+          user_type: validationResult.data.type,
         },
       },
     });
@@ -455,106 +268,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       };
     }
 
-    if (!data.session && data.user && !data.user.email_confirmed_at) {
-      toast({
-        title: 'Cadastro realizado com sucesso!',
-        description: 'Verifique seu email e confirme a conta antes de fazer login.',
-      });
-
-      signupLimiter.reset(normalizedEmail);
-
-      setTimeout(() => {
-        window.location.href = '/login?message=confirm_email';
-      }, 2000);
-
-      return {
-        success: true,
-        requiresConfirmation: true,
-        redirectPath: '/login',
-      };
-    }
-
-    const userId = data.user.id;
-
-    try {
-      const { data: profileResult, error: profileError } = await supabase.rpc(
-        'create_user_profile',
-        {
-          p_user_type: userData.type,
-          p_user_data: userData,
-        }
-      );
-
-      if (profileError || !(profileResult as any)?.success) {
-        console.warn('⚠️ Profile creation may have failed, but continuing...', profileError);
-      }
-    } catch (error) {
-      console.warn('⚠️ Profile creation error may be handled by trigger:', error);
-    }
-
     signupLimiter.reset(normalizedEmail);
-
-    if (data.session) {
-      setUser(data.user);
-      setSession(data.session);
-      setIsAuthenticated(true);
-
-      const metadataUserType =
-        extractUserTypeFromMetadata(data.user) ||
-        extractUserTypeFromMetadata(data.session.user) ||
-        resolveUserTypeAlias(userData?.type);
-
-      const detectedUserType = await checkUserTypeInTables(userId, metadataUserType);
-
-      setUserType(detectedUserType);
-
-      if (detectedUserType) {
-        const redirectPath = AUTH_REDIRECT_PATHS[detectedUserType];
-
-        toast({
-          title: 'Cadastro realizado',
-          description: 'Bem-vindo! Redirecionando para seu dashboard...',
-        });
-
-        setTimeout(() => {
-          window.location.href = redirectPath;
-        }, 1000);
-
-        return {
-          success: true,
-          userType: detectedUserType,
-          redirectPath,
-        };
-      }
-
-      toast({
-        variant: 'destructive',
-        title: 'Erro no redirecionamento',
-        description:
-          'Conta criada, mas não foi possível identificar o tipo de usuário. Tente fazer login.',
-      });
-
-      return {
-        success: false,
-        error: 'Tipo de usuário não identificado após cadastro',
-        errorCode: 'profile_missing',
-      };
+    if (!data.session) {
+      return { success: true, requiresConfirmation: true, redirectPath: '/login?message=confirm_email' };
     }
-
-    toast({
-      title: 'Cadastro realizado',
-      description: 'Verifique seu email para confirmar a conta e fazer login.',
-    });
-
-    setTimeout(() => {
-      window.location.href = '/login';
-    }, 2000);
-
-    return {
-      success: true,
-      requiresConfirmation: true,
-      redirectPath: '/login',
-    };
+    const role = await checkUserTypeInTables(data.user.id);
+    if (!role) {
+      return { success: false, error: 'Não foi possível abrir seu perfil. Entre novamente ou procure a central de ajuda.', errorCode: 'profile_missing' };
+    }
+    setUser(data.user);
+    setSession(data.session);
+    setUserType(role);
+    setIsAuthenticated(true);
+    return { success: true, userType: role, redirectPath: AUTH_REDIRECT_PATHS[role] };
   };
 
   const logout = async () => {
@@ -640,7 +366,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // Supabase releases the authentication lock after this callback returns.
       timer=setTimeout(async()=>{
         try {
-          const role=await checkUserTypeInTables(account.id,extractUserTypeFromMetadata(account));
+          const role=await checkUserTypeInTables(account.id);
           if(version!==revision)return;
           setUserType(role);
           if(!role && !['/auth/callback','/reset-password'].includes(window.location.pathname)){

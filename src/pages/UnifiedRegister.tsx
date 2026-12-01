@@ -1,17 +1,20 @@
 import PhotoHeading from "@/components/layout/PhotoHeading";
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import UserRegistrationForm from '@/components/auth/UserRegistrationForm';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
-import { User, Briefcase, Building, ArrowRight, CheckCircle } from 'lucide-react';
+import { User, Briefcase, Building, CheckCircle } from 'lucide-react';
 
-type UserType = 'client' | 'technician' | 'store' | null;
+import { useAuth } from '@/context/AuthContext';
+import { destinationAfterLogin } from '@/components/layout/navigation';
+type UserType = 'client' | 'technician' | 'store';
+const paths = { client: '/cliente/register', technician: '/tecnico/register', store: '/loja/register' };
 
-const UnifiedRegister = () => {
-  const [selectedUserType, setSelectedUserType] = useState<UserType>(null);
+const UnifiedRegister = ({ role: selectedUserType }: { role?: UserType }) => {
+  const { isAuthenticated, userType: currentRole } = useAuth();
   const navigate = useNavigate();
 
   const photos = { client: 'grafica', technician: 'tecnico', store: 'oficina' };
@@ -36,48 +39,25 @@ const UnifiedRegister = () => {
       benefits: [
         'Receba novos chamados',
         'Gerencie sua agenda',
-        'Aumente sua renda',
-        'Construa sua reputação'
+        'Informe sua região',
+        'Cadastre suas especialidades'
       ]
     },
     {
       type: 'store' as const,
       title: 'Lojista',
-      description: 'Venda produtos e equipamentos na nossa plataforma digital',
+      description: 'Anuncie peças e equipamentos para quem procura assistência',
       icon: Building,
       benefits: [
-        'Venda online facilmente',
+        'Publique seus produtos',
         'Gerencie seu estoque',
         'Alcance mais clientes',
-        'Acompanhe vendas'
+        'Atualize preços e fotos'
       ]
     }
   ];
 
-  const handleUserTypeSelect = (type: UserType) => {
-    setSelectedUserType(type);
-  };
-
-  const handleRegistrationSuccess = () => {
-    // Redireciona automaticamente para o dashboard correto
-    switch (selectedUserType) {
-      case 'client':
-        navigate('/cliente/dashboard');
-        break;
-      case 'technician':
-        navigate('/tecnico/dashboard');
-        break;
-      case 'store':
-        navigate('/loja/dashboard');
-        break;
-      default:
-        navigate('/login');
-    }
-  };
-
-  const handleBack = () => {
-    setSelectedUserType(null);
-  };
+  if (isAuthenticated && currentRole) return <Navigate to={destinationAfterLogin(currentRole)} replace />;
 
   if (selectedUserType) {
     return (
@@ -88,8 +68,8 @@ const UnifiedRegister = () => {
           <aside className="in-signup-aside" aria-hidden="true"><img src={'/fotografia/' + photos[selectedUserType] + '.webp'} alt=""/></aside>
           <UserRegistrationForm
             userType={selectedUserType}
-            onSuccess={handleRegistrationSuccess}
-            onBack={handleBack}
+            key={selectedUserType}
+            onBack={() => navigate('/register')}
           />
         </main>
         
@@ -114,8 +94,7 @@ const UnifiedRegister = () => {
               return (
                 <Card 
                   key={userType.type}
-                  className={`group cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-2xl border-0 brand-role-${userType.type} text-white relative overflow-hidden`}
-                  onClick={() => handleUserTypeSelect(userType.type)}
+                  className={`group transition-shadow duration-300 hover:shadow-xl border-0 brand-role-${userType.type} text-white relative overflow-hidden`}
                 >
                   <img className="in-signup-photo" src={'/fotografia/' + photos[userType.type] + '.webp'} alt=""/>
                   <CardHeader className="text-left pb-4 relative z-10">
@@ -143,15 +122,8 @@ const UnifiedRegister = () => {
                       ))}
                     </div>
                     
-                    <Button
-                      className="w-full mt-6 bg-white text-primary hover:bg-white/90 hover:text-instalei-orange-500 font-semibold py-3 group-hover:scale-105 transition-all duration-300"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleUserTypeSelect(userType.type);
-                      }}
-                    >
-                      Escolher {userType.title}
-                      <ArrowRight className="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform duration-300" />
+                    <Button asChild variant="outline" className="w-full text-slate-900">
+                      <Link to={paths[userType.type]}>Criar conta de {userType.title.toLowerCase()}</Link>
                     </Button>
                   </CardContent>
                 </Card>
