@@ -1,0 +1,125 @@
+.ux-workspace[data-page="/loja/frete"] .ux-work-heading {
+  align-items:flex-start; justify-content:center; flex-direction:column;
+  min-height:clamp(235px,18.5vw,285px); row-gap:1.15rem;
+  background:#101c3d; padding:clamp(26px,3.3vw,48px);
+}
+.ux-workspace[data-page="/loja/frete"] .ux-work-heading::before {
+  opacity:1; width:auto; height:100%; aspect-ratio:1.5; max-width:56%; inset:0 0 0 auto;
+  background:url('/marca/expedicao.webp') center / cover no-repeat;
+  mask-image:linear-gradient(90deg,transparent 0%,black 21%);
+}
+.ux-workspace[data-page="/loja/frete"] .ux-work-heading::after {
+  background:radial-gradient(ellipse at 0% 50%,#223e7180,transparent 53%),
+    linear-gradient(90deg,#101c3d 0%,#101c3dfa 38%,#101c3d55 56%,transparent 72%);
+}
+.ux-workspace[data-page="/loja/frete"] .ux-work-heading > div:first-child { max-width:53%; }
+.ux-workspace[data-page="/loja/frete"] .ux-work-heading p { margin-top:10px; max-width:39ch; }
+.ship-jumps { display:flex; flex-wrap:wrap; gap:8px; }
+.ship-jumps a {
+  display:inline-flex; align-items:center; min-height:38px; padding:8px 13px; gap:7px;
+  border:1px solid #aabbde77; border-radius:999px; background:#182d52; color:white;
+  font-size:.84rem; font-weight:700; text-decoration:none;
+}
+.ship-jumps a:hover { background:#304c7b; border-color:#c5d2f2; }
+.ship-layout { display:grid; grid-template-columns:minmax(0,1.8fr) minmax(250px,.85fr); gap:clamp(16px,1.7vw,26px); align-items:start; }
+.ship-main,.ship-side { display:grid; gap:clamp(16px,1.6vw,24px); min-width:0; }
+.ship-layout :is(#postagem,#embalagens) { scroll-margin-top:88px; }
+.ship-panel {
+  min-width:0; background:white; border:1px solid var(--surface-line); border-radius:var(--surface-radius);
+  box-shadow:var(--surface-shadow); padding:clamp(19px,2vw,30px); color:var(--surface-ink);
+}
+.ship-panel h2,.ship-panel h3,.ship-panel h4 { font-family:var(--brand-body); font-weight:700; margin:0; color:var(--surface-ink); }
+.ship-panel h2 { font-size:clamp(1.27rem,1.7vw,1.6rem); line-height:1.16; letter-spacing:-.047em; }
+.ship-panel h3 { font-size:1.13rem; line-height:1.25; letter-spacing:-.034em; }
+.ship-panel h4 { font-size:1rem; letter-spacing:-.02em; }
+.ship-panel p,.ship-panel .ship-hint { color:var(--surface-muted); line-height:1.55; margin:0; }
+.ship-title { display:flex; align-items:center; gap:13px; }
+.ship-title p { margin-top:4px; font-size:.94rem; }
+.ship-icon {
+  display:inline-grid; place-items:center; flex:none; width:43px; height:43px; border-radius:14px;
+  color:#2449bd; background:linear-gradient(145deg,#f2f5ff,#dce6ff); box-shadow:inset 0 1px 0 white;
+}
+.ship-icon svg { width:22px; height:22px; stroke-width:1.8; }
+.ship-icon-teal { background:linear-gradient(145deg,#e9faf3,#ccedde); color:#17614a; }
+.ship-icon-amber { background:linear-gradient(145deg,#fff3db,#ffdfad);color:#88500d; }
+.ship-origin { margin-top:20px; }
+.ship-origin label,.ship-model-form label { font-size:.87rem; font-weight:700; }
+.ship-origin-row { margin-top:6px; display:flex; align-items:stretch; flex-wrap:wrap; gap:8px; }
+.ship-origin-row input { width: min(100%,16rem); flex:1 1 130px; max-width:19rem; min-width:0; padding:10px 13px;
+  min-height:44px; border:1px solid #b9c5d7; border-radius:10px; background:#fbfcff; color:var(--surface-ink); font-size:1rem; }
+.ship-origin p { margin-top:9px; font-size:.875rem; }
+.ship-service-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+.ship-integration { background:linear-gradient(130deg,#fff 45%,#faf8ef); }
+.ship-integration h2 { margin:17px 0 8px; }
+.ship-integration p { font-size:.94rem; }
+.ship-status { display:inline-flex; align-items:center; gap:6px; padding:5px 9px; border-radius:999px;
+  background:#fff2d9; color:#855114; font-size:.75rem; font-weight:700; }
+.ship-status::before { content:""; width:7px; height:7px; border-radius:100%; background:#c98118; }
+.ship-status[data-connected="true"] { background:#dff4e9; color:#146448; }
+.ship-status[data-connected="true"]::before { background:#248b61; }
+.ship-integration .ux-secondary { margin-top:17px; max-width:100%; }
+.ship-integration .ux-link { display:flex; width:max-content; max-width:100%; margin-top:5px; }
+.ship-catalog-link { display:flex; align-items:center; gap:12px; min-width:0; padding:18px;
+  border:1px solid #d8e2f6; background:linear-gradient(135deg,#f7faff,#eaf0ff); color:var(--surface-ink);
+  text-decoration:none; border-radius:16px; box-shadow:var(--surface-shadow); }
+.ship-catalog-link .ship-icon { background:#fff; width:38px; height:38px; border:1px solid #dce5f6; }
+.ship-catalog-link strong,.ship-catalog-link small,.ship-model-list strong,.ship-model-list small,.ship-preset-models strong,.ship-preset-models small { display:block; }
+.ship-catalog-link small,.ship-model-list small,.ship-preset-models small { color:var(--surface-muted);font-size:.84rem;line-height:1.4;margin-top:3px; }
+.ship-catalog-link > svg { margin-left:auto; color:#3857a7; flex:none; }
+.ship-catalog-link:hover { border-color:#a4b5dd; box-shadow:var(--surface-elevated); }
+.ship-modes { border:0; padding:0; margin:20px 0 0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.ship-mode { position:relative; display:grid; align-content:start; gap:4px; padding:15px 13px; border:1px solid #d4dce8;
+  border-radius:13px; background:#fcfdff; color:var(--surface-ink); cursor:pointer; min-width:0; }
+.ship-mode>svg { margin-bottom:3px; color:#596c88; }
+.ship-mode input { position:absolute; right:12px; top:13px; width:16px; height:16px; accent-color:#274bcb; }
+.ship-mode:focus-within { outline:2px solid #3054cf; outline-offset:2px; }
+.ship-mode[data-checked="true"] { background:#f1f5ff; border-color:#6384e3; box-shadow:inset 0 0 0 1px #6384e338; }
+.ship-mode[data-checked="true"]>svg { color:#264bc3; }
+.ship-mode strong { font-size:.95rem; line-height:1.3; }
+.ship-mode>span { font-weight:400; font-size:.84rem; color:var(--surface-muted); line-height:1.45; }
+.ship-panel .ship-hint { margin:9px 0 0; font-size:.85rem; }
+.ship-model-heading { margin:21px 0 10px; padding-top:15px; border-top:1px solid #e6eaf1;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 10px; }
+.ship-text-button { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:38px; color:#2547a9; font-size:.85rem; font-weight:700; }
+.ship-text-button:hover { text-decoration:underline; }
+.ship-model-list { list-style:none; margin:0; padding:0; }
+.ship-model-list li { display:flex; align-items:center; gap:10px; padding:8px 0; }
+.ship-model-list .ship-text-button { margin-left:auto; }
+.ship-preset { background:#f9f7f2; border:1px solid #e9e3d9; border-radius:14px; padding:16px; margin-top:8px; }
+.ship-preset-models { display:flex; gap:12px 24px; flex-wrap:wrap; margin:12px 0; }
+.ship-preset-models>div { display:flex; gap:8px; align-items:center; }
+.ship-preset .ux-secondary { background:white; font-size:.85rem; }
+.ship-box-mini { display:inline-block; position:relative; width:34px; height:35px; flex:none; filter:drop-shadow(0 3px 2px #63421a26); }
+.ship-box-mini::before,.ship-box-mini::after,.ship-box-mini i { content:""; display:block; position:absolute; inset:0; }
+.ship-box-mini::before { background:linear-gradient(130deg,#edc68b,#dca969); clip-path:polygon(4% 31%,47% 8%,96% 29%,52% 54%); }
+.ship-box-mini::after { background:linear-gradient(115deg,#dfb278,#b8874f); clip-path:polygon(4% 31%,52% 54%,52% 96%,4% 71%); }
+.ship-box-mini i { background:linear-gradient(120deg,#b58b58,#946637); clip-path:polygon(52% 54%,96% 29%,96% 71%,52% 96%); }
+.ship-box-mini[data-small="true"] { transform:scale(.84); }
+.ship-model-form { margin-top:18px; padding:16px; border-radius:14px; box-shadow:none; background:#f7f9fc; }
+.ship-model-form fieldset { border:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(115px,100%),1fr)); gap:9px; }
+.ship-model-form legend { margin-bottom:8px; font-weight:700; }
+.ship-model-form p { font-size:.875rem; }
+.ship-panel [role="status"] { margin-top:12px; }
+@media(max-width:1100px) and (min-width:841px) {
+  .ship-layout { grid-template-columns:minmax(0,1.55fr) minmax(220px,.9fr); gap:14px; }
+}
+@media(max-width:920px) {
+  .ship-layout { grid-template-columns:minmax(0,1fr); }
+  .ship-side { grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); align-items:start; }
+}
+@media(max-width:620px) {
+  .ux-workspace[data-page="/loja/frete"] .ux-work-heading { min-height:216px; padding:23px 19px; }
+  .ux-workspace[data-page="/loja/frete"] .ux-work-heading::before { width:52%; max-width:none; background-size:auto 84%; background-position:45% 28%; }
+  .ux-workspace[data-page="/loja/frete"] .ux-work-heading::after { background:linear-gradient(90deg,#101c3d 16%,#101c3df5 42%,#101c3da6 62%,#101c3d20 90%); }
+  .ux-workspace[data-page="/loja/frete"] .ux-work-heading > div:first-child { max-width:82%; }
+  .ux-workspace[data-page="/loja/frete"] .ux-work-heading h1 { font-size:clamp(1.85rem,7.6vw,2.5rem); }
+  .ux-workspace[data-page="/loja/frete"] .ux-work-heading p { max-width:24ch; }
+  .ship-jumps a { min-height:40px; padding:8px 10px; font-size:.8rem; }
+  .ship-panel { padding:18px; }
+  .ship-icon { width:38px; height:38px; border-radius:12px; }
+}
+@media(max-width:390px) {
+  .ship-mode { padding:13px 10px; }
+  .ship-mode>span { font-size:.81rem; }
+  .ship-model-list li { flex-wrap:wrap; }
+}

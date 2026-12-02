@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Boxes, Package, Plus, Truck, Pencil } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 
@@ -90,34 +91,49 @@ export default function StoreCarton({ shop, initial, legacy, doss, useCartons, r
     }
     void persist(active ? models.map(m => m.id === active.id ? model : m) : [...models, model]);
   }
-  return <section className="ux-catalog-card">
-    <h2>Como sua loja calcula os volumes?</h2>
-    <label>Forma de cálculo
-      <select value={useCartons ? "store" : "carrier"} disabled={busy}
-        onChange={e => void changeMode(e.target.value === "store")}>
-        <option value="store">Usar as caixas da minha loja</option>
-        <option value="carrier">Estimar pelas peças no Melhor Envio</option>
-      </select>
-    </label>
-    <p>{useCartons
-      ? "O carrinho compara suas caixas. Enquanto não houver um modelo ou lote medido, os pedidos com várias peças usam a estimativa do Melhor Envio."
-      : "O Melhor Envio recebe as medidas, o peso e a quantidade das peças do pedido. O cadastro de caixas é opcional."}</p>
-    <h3>Caixas da loja</h3>
-    {(models.length > 0 || doss) && <p>Medidas em largura × altura × comprimento.</p>}
+  return <section className="ship-panel ship-models">
+    <header className="ship-title">
+      <span className="ship-icon ship-icon-teal"><Boxes aria-hidden="true"/></span>
+      <div><h2>Embalagens</h2><p>Escolha como calcular os volumes do carrinho.</p></div>
+    </header>
+    <fieldset className="ship-modes">
+      <legend className="sr-only">Forma de cálculo dos volumes</legend>
+      {([
+        [true, Package, "Caixas da loja", "Usa os modelos e lotes cadastrados."],
+        [false, Truck, "Pelas peças", "O Melhor Envio estima os volumes."],
+      ] as const).map(([value, Icon, label, description]) =>
+        <label key={label} className="ship-mode" data-checked={useCartons === value}>
+          <input type="radio" name="ship-packing-mode" checked={useCartons === value} disabled={busy}
+            onChange={() => void changeMode(value)}/>
+          <Icon size={20} aria-hidden="true"/><strong>{label}</strong><span>{description}</span>
+        </label>)}
+    </fieldset>
+    {useCartons && !models.some(hasCapacity) && <p className="ship-hint">Sem caixa ou lote medido, o Melhor Envio estima o frete dos pedidos com várias peças.</p>}
+    <div className="ship-model-heading"><h3>Modelos de caixa</h3>
+      {!editing && models.length < 12 && <button className="ship-text-button" type="button" disabled={busy}
+        onClick={() => { setEditing("new"); setNotice(""); }}><Plus size={16} aria-hidden="true"/>Adicionar modelo</button>}
+    </div>
+    {models.length > 0 && <ul className="ship-model-list">{models.map(m => <li key={m.id}>
+      <span className="ship-box-mini" aria-hidden="true"><i/></span>
+      <span><strong>{m.name}</strong><small>{m.width} × {m.height} × {m.length} cm · {hasCapacity(m)
+        ? (useCartons ? "Disponível" : "Modelo salvo") : "Capacidade pendente"}</small></span>
+      <button className="ship-text-button" type="button" aria-label={(hasCapacity(m) ? "Editar " : "Completar ") + m.name}
+        disabled={busy} onClick={() => { setEditing(m.id); setNotice(""); }}><Pencil size={15} aria-hidden="true"/>{hasCapacity(m) ? "Editar" : "Completar"}</button>
+    </li>)}</ul>}
     {doss && missingDoss.length > 0 && models.length + missingDoss.length <= 12 && !editing &&
-      <div><p>{missingDoss.map(m => m.name + " · " + m.width + " × " + m.height + " × " + m.length + " cm").join(" / ")}</p>
-      <button className="ux-link" type="button" disabled={busy}
-        onClick={() => void persist([...models, ...missingDoss])}>Usar modelos da Doss</button></div>}
-    {models.map(m => <div key={m.id}>
-      <strong>{m.name}</strong> · {m.width} × {m.height} × {m.length} cm
-      <p>{hasCapacity(m) ? (useCartons ? "Disponível para calcular volumes" : "Modelo salvo") : "Medidas externas registradas. Falta conferir a capacidade."}</p>
-      <button className="ux-link" type="button" disabled={busy} onClick={() => { setEditing(m.id); setNotice(""); }}>
-        {hasCapacity(m) ? "Editar " : "Completar "}{m.name}
-      </button>
-    </div>)}
-    {!editing && models.length < 12 && <button className="ux-link" type="button" disabled={busy}
-      onClick={() => { setEditing("new"); setNotice(""); }}>Adicionar modelo de caixa</button>}
-    {editing && <form className="ux-form" key={editing} onSubmit={submit}>
+      <div className="ship-preset">
+        <h4>Modelos da Doss</h4>
+        <div className="ship-preset-models">{missingDoss.map(m => <div key={m.id}>
+          <span className="ship-box-mini" data-small={m.id === "doss-2"} aria-hidden="true"><i/></span>
+          <span><strong>{m.name}</strong><small>{m.width} × {m.height} × {m.length} cm</small></span>
+        </div>)}</div>
+        <button className="ux-secondary" type="button" disabled={busy}
+          onClick={() => void persist([...models, ...missingDoss])}>Usar modelos da Doss</button>
+      </div>}
+    {!models.length && !doss && !editing && <p className="ship-hint">Você ainda não cadastrou caixas.</p>}
+    {(models.length > 0 || doss) && <p className="ship-hint">Medidas em largura × altura × comprimento.</p>}
+    {editing && <form className="ux-form ship-model-form" key={editing} onSubmit={submit}>
+      <h4>{active ? "Editar " + active.name : "Novo modelo"}</h4>
       <label>Nome da caixa<input name="name" required maxLength={60} defaultValue={active?.name ?? ""}/></label>
       <p>Você pode salvar as medidas externas agora. Para usar esta caixa no cálculo, complete as medidas internas e os dois pesos.</p>
       {fields.map((section, index) => <fieldset key={section.title}><legend>{section.title}</legend>

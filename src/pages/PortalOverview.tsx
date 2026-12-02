@@ -12,6 +12,10 @@ const priorities: Record<Area, string[]> = {
   loja: ['/loja/products/create', '/loja/products', '/loja/estoque'],
   admin: ['/admin/usuarios', '/admin/services', '/admin/reports'],
 };
+const actionPhoto: Record<Area, string> = {
+  loja: '/marca/pecas.webp', cliente: '/fotografia/manutencao.webp',
+  tecnico: '/fotografia/tecnico-720.webp', admin: '/fotografia/bancada.webp',
+};
 export default function PortalOverview({ area }: { area: Area }) {
   const { user } = useAuth();
   const config = areas[area];
@@ -99,11 +103,12 @@ export default function PortalOverview({ area }: { area: Area }) {
     >
       <section className="ux-overview">
         <h2>Ações principais</h2>
-        <div className="ux-operations">
-          {priorities[area].map((url) => {
+        <div className="ux-operations portal-actions">
+          {priorities[area].map((url, index) => {
             const page = all.find((i) => i.to === url)!;
             return (
-              <Link to={url} key={url}>
+              <Link to={url} key={url} className={index === 0 ? "portal-featured-action" : undefined}>
+                {index === 0 && <img src={actionPhoto[area]} alt="" loading="lazy" />}
                 <page.icon size={24} />
                 <strong>{page.label}</strong>
                 <ArrowUpRight size={17} />

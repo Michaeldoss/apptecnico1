@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import StoreCarton from "@/components/commerce/StoreCarton";
-import { Truck } from "lucide-react";
+import { ArrowUpRight, Boxes, ExternalLink, MapPin, Ruler, Truck } from "lucide-react";
 import StoreLayout from "@/components/layout/StoreLayout";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -136,105 +136,75 @@ export default function StoreShipping() {
       setSaving(false);
     }
   }
+  const integration = status.data;
+  const statusLabel = integration?.connected ? "Conectado" : integration?.reconnect
+    ? "Renovar conexão" : integration?.configured ? "Não conectado" : "Aguardando ativação";
   return (
-    <StoreLayout
-      title="Frete e entrega"
-      subtitle="Conecte sua conta e escolha de onde saem os pedidos."
-    >
-      <div className="ux-help-grid">
-        <section className="ux-catalog-card">
-          <Truck aria-hidden="true" />
-          <h2>Melhor Envio</h2>
-          {status.isPending ? (
-            <p>Consultando conexão…</p>
-          ) : status.isError ? (
-            <button className="ux-link" onClick={() => void status.refetch()}>
-              Tentar carregar conexão
-            </button>
-          ) : (
-            <>
-              <p>
-                {status.data.connected
-                  ? "Sua conta está conectada para cotar fretes."
-                  : status.data.reconnect
-                    ? "Sua autorização precisa ser renovada."
-                    : "Conecte a conta que sua loja usa para consultar preços e prazos."}
-              </p>
-              <button
-                className="ux-primary"
-                disabled={busy || !status.data.configured}
-                onClick={connect}
-              >
-                {busy
-                  ? "Aguarde…"
-                  : status.data.connected || status.data.reconnect
-                    ? "Reconectar Melhor Envio"
-                    : "Conectar Melhor Envio"}
-              </button>
-              {!status.data.configured && (
-                <p>
-                  O Instalei está aguardando a ativação do aplicativo no Melhor
-                  Envio.
-                </p>
-              )}
-              {(status.data.connected || status.data.reconnect) && (
-                <button
-                  className="ux-link"
-                  disabled={busy}
-                  onClick={disconnect}
-                >
-                  Desconectar conta
-                </button>
-              )}
-            </>
-          )}
-          {notice && <p role="status">{notice}</p>}
-        </section>
-        <section className="ux-catalog-card">
-          <h2>Origem da postagem</h2>
-          {profile.isPending ? (
-            <p>Carregando endereço…</p>
-          ) : profile.isError ? (
-            <button className="ux-link" onClick={() => void profile.refetch()}>
-              Tentar carregar endereço
-            </button>
-          ) : (
-            <form className="ux-form" onSubmit={save}>
-              <label>
-                CEP de onde os pedidos saem
-                <input
-                  name="origem"
-                  autoComplete="postal-code"
-                  placeholder={profile.data.cep ?? "00000-000"}
-                  maxLength={9}
-                  pattern="[0-9]{5}-?[0-9]{3}"
-                  inputMode="numeric"
-                  defaultValue={profile.data.cep_postagem ?? ""}
-                />
-              </label>
-              <p>
-                {profile.data.cep
-                  ? "Se deixar em branco, usaremos o CEP do cadastro da loja: " +
-                    profile.data.cep +
-                    "."
-                  : "Preencha o CEP do local onde os pedidos são despachados."}
-              </p>
-              <button className="ux-primary" disabled={saving}>
-                {saving ? "Salvando…" : "Salvar CEP"}
-              </button>
+    <StoreLayout title="Frete e entrega"
+      subtitle="Defina de onde saem os pedidos, como embalar as peças e quem calcula o frete."
+      action={<nav aria-label="Nesta página" className="ship-jumps">
+        <a href="#postagem"><MapPin size={16} aria-hidden="true" />Origem da postagem</a>
+        <a href="#embalagens"><Boxes size={16} aria-hidden="true" />Embalagens</a>
+      </nav>}>
+      <div className="ship-layout">
+        <div className="ship-main">
+          <section id="postagem" className="ship-panel">
+            <header className="ship-title">
+              <span className="ship-icon ship-icon-blue"><MapPin aria-hidden="true" /></span>
+              <div><h2>Origem da postagem</h2><p>Use o CEP de onde a transportadora retira seus pedidos.</p></div>
+            </header>
+            {profile.isPending ? <p role="status">Carregando endereço…</p> : profile.isError ? (
+              <button className="ux-secondary" onClick={() => void profile.refetch()}>Tentar carregar endereço</button>
+            ) : <form className="ship-origin" onSubmit={save}>
+              <label htmlFor="ship-postcode">CEP de postagem</label>
+              <div className="ship-origin-row">
+                <input id="ship-postcode" name="origem" autoComplete="postal-code"
+                  placeholder={profile.data.cep || "00000-000"} maxLength={9} pattern="[0-9]{5}-?[0-9]{3}"
+                  inputMode="numeric" defaultValue={profile.data.cep_postagem ?? ""}/>
+                <button className="ux-primary" disabled={saving}>{saving ? "Salvando…" : "Salvar CEP"}</button>
+              </div>
+              {profile.data.cep && <p>CEP do cadastro usado quando o campo fica em branco: {profile.data.cep}.</p>}
               {originNotice && <p role="status">{originNotice}</p>}
-            </form>
-          )}
-        </section>
-        {user && profile.data && <StoreCarton
-          key={user.id} shop={user.id} initial={profile.data.caixas_frete} legacy={profile.data.caixa_padrao_frete} useCartons={profile.data.usar_caixas_frete}
-          doss={user.email?.toLowerCase().endsWith("@dossgroup.com.br") ?? false} reload={profile.refetch}
-        />}
-        <section className="ux-catalog-card">
-          <h2>Medidas das peças</h2>
-          <p>A cotação reúne as peças do mesmo pedido e da mesma loja.</p>
-          <Link className="ux-link" to="/loja/products">Abrir meus produtos</Link>
-        </section>
+            </form>}
+          </section>
+          <div id="embalagens">
+            {user && profile.data ? <StoreCarton key={user.id} shop={user.id} initial={profile.data.caixas_frete}
+              legacy={profile.data.caixa_padrao_frete} useCartons={profile.data.usar_caixas_frete}
+              doss={user.email?.toLowerCase().endsWith("@dossgroup.com.br") ?? false} reload={profile.refetch}/>
+              : <section className="ship-panel"><h2>Embalagens</h2>{profile.isError
+                ? <button className="ux-secondary" onClick={() => void profile.refetch()}>Tentar carregar embalagens</button>
+                : <p role="status">Carregando embalagens…</p>}</section>}
+          </div>
+        </div>
+        <aside className="ship-side" aria-label="Serviços de frete">
+          <section className="ship-panel ship-integration">
+            <div className="ship-service-head">
+              <span className="ship-icon ship-icon-amber"><Truck aria-hidden="true" /></span>
+              {integration && <span className="ship-status" data-connected={integration.connected}>{statusLabel}</span>}
+            </div>
+            <h2>Melhor Envio</h2>
+            {status.isPending ? <p role="status">Consultando conexão…</p> : status.isError ? (
+              <button className="ux-secondary" onClick={() => void status.refetch()}>Tentar carregar conexão</button>
+            ) : integration && <>
+              <p>{integration.connected ? "Sua conta está conectada para consultar preços e prazos."
+                : !integration.configured ? "A conexão estará disponível quando o aplicativo do Instalei for ativado no Melhor Envio."
+                : integration.reconnect ? "Renove a autorização para voltar a consultar preços e prazos."
+                : "Conecte a conta que sua loja usa para consultar preços e prazos."}</p>
+              <button className="ux-secondary" disabled={busy || !integration.configured} onClick={connect}>
+                {busy ? "Aguarde…" : integration.connected || integration.reconnect ? "Reconectar Melhor Envio" : "Conectar Melhor Envio"}
+                <ExternalLink size={15} aria-hidden="true"/>
+              </button>
+              {(integration.connected || integration.reconnect) &&
+                <button className="ux-link" disabled={busy} onClick={disconnect}>Desconectar conta</button>}
+            </>}
+            {notice && <p role="status">{notice}</p>}
+          </section>
+          <Link className="ship-catalog-link" to="/loja/products">
+            <span className="ship-icon"><Ruler aria-hidden="true"/></span>
+            <span><strong>Medidas das peças</strong><small>Editar no catálogo de produtos</small></span>
+            <ArrowUpRight size={18} aria-hidden="true"/>
+          </Link>
+        </aside>
       </div>
     </StoreLayout>
   );

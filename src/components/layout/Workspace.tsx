@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ChevronDown, ChevronRight, House, LayoutGrid } from 'lucide-react';
+import { ChevronDown, ChevronRight, House, LayoutGrid, Store, Wrench, UserRound, ShieldCheck } from 'lucide-react';
 import { areas, activePage, type Area } from './navigation';
 import Navbar from './Navbar';
 import Footer from './Footer';
@@ -15,6 +15,7 @@ export default function Workspace({
 }: WorkspaceProps & { area: Area }) {
   const { pathname } = useLocation();
   const section = areas[area];
+  const PortalIcon = { loja: Store, tecnico: Wrench, cliente: UserRound, admin: ShieldCheck }[area];
   const selected = activePage(section.groups, pathname);
   const [mobile, setMobile] = useState(false);
   useEffect(() => {
@@ -44,12 +45,12 @@ export default function Workspace({
     </nav>
   );
   return (
-    <div className={'in-workspace ux-workspace in-' + area}>
+    <div className={'in-workspace ux-workspace in-' + area} data-page={pathname}>
       <Navbar area={area} />
       <div className="ux-work-frame">
         <aside className="ux-rail">
           <Link className="ux-rail-heading" to={section.home}>
-            <LayoutGrid size={20} />
+            <span className="portal-emblem"><PortalIcon size={20} aria-hidden="true" /></span>
             {section.label}
           </Link>
           {navigation}

@@ -21,7 +21,7 @@ const PublicLayout: React.FC<PublicLayoutProps> = ({
 }) => {
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="in-public min-h-screen flex flex-col">
       <Navbar />
       
       {showHeader && title && (
