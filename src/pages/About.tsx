@@ -6,7 +6,7 @@ export default function About() {
     <PublicLayout>
       <PhotoHeading
         title="Sobre o Instalei"
-        description="Uma plataforma da Doss Group para quem trabalha com impressão digital, corte e acabamento."
+        description="Assistência técnica e peças para quem trabalha com impressão digital, corte e acabamento."
         photo="oficina"
       />
       <section className="in-frame ux-section ux-about">
@@ -18,7 +18,7 @@ export default function About() {
         <div>
           <h2>Quem vive a produção sabe o que uma máquina parada significa.</h2>
           <p>
-            O Instalei nasceu da experiência da Doss Group com clientes, oficinas e revendas. Quando uma
+            Quando uma
             máquina para, a primeira dificuldade é encontrar alguém que conheça aquele equipamento e atenda
             naquela região.
           </p>

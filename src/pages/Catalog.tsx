@@ -8,14 +8,10 @@ import PhotoHeading from '@/components/layout/PhotoHeading';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/hooks/useCart';
+import { whatsappDraft } from '@/lib/supportContact';
 import { formatCurrency } from '@/lib/format';
 import { products } from '@/data/products';
 
-const inquiryLink = (subject: string, body: string) =>
-  'mailto:comercial@dossgroup.com.br?subject=' +
-  encodeURIComponent(subject) +
-  '&body=' +
-  encodeURIComponent(body);
 const fold = (s: string) =>
   s
     .normalize('NFD')
@@ -45,7 +41,7 @@ export default function Catalog({
   const referral = explicitReferral || savedReferral;
   const catalogUrl = (path: string) => referral ? path + '?ref=' + encodeURIComponent(referral) : path;
   const inquiry = (subject: string, body: string) =>
-    inquiryLink(subject, referral ? body + '\n\nIndicação Instalei: ' + referral : body);
+    whatsappDraft(subject, referral ? body + '\n\nIndicação Instalei: ' + referral : body);
   const [term, setTerm] = useState('');
   const { cart, addToCart, updateQuantity, removeFromCart } = useCart();
   const machines = mode === 'machines';
@@ -130,7 +126,7 @@ export default function Catalog({
                   'Olá, gostaria de consultar o anúncio ' + p.nome + ' (' + p.id + ').',
                 )}
               >
-                Consultar por e-mail
+                Consultar pelo WhatsApp
               </a>
             </div>
           </>
@@ -194,7 +190,7 @@ export default function Catalog({
               <Boxes />
               <h2>Vender como particular</h2>
               <p>
-                Envie os detalhes para a equipe avaliar. No seu aplicativo de e-mail, anexe fotos e informe
+                Envie os detalhes para a equipe avaliar. Na conversa pelo WhatsApp, anexe fotos e informe
                 cidade, modelo, preço e um contato.
               </p>
               <a
@@ -204,7 +200,7 @@ export default function Catalog({
                   'Modelo: \nCidade: \nPreço: \nCondição: \nContato: ',
                 )}
               >
-                Preparar e-mail
+                Preparar mensagem
               </a>
             </article>
           </div>
@@ -255,7 +251,7 @@ export default function Catalog({
                       .join('\n'),
                   )}
                 >
-                  Consultar por e-mail
+                  Consultar pelo WhatsApp
                 </a>
               </div>
             )}
@@ -275,7 +271,7 @@ export default function Catalog({
                   'Gostaria de consultar ' + ref.nome + ' (código ' + ref.codigo + ').',
                 )}
               >
-                Consultar peça por e-mail
+                Consultar peça pelo WhatsApp
               </a>
             </article>
           ) : (

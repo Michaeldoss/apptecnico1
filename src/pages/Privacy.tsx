@@ -1,6 +1,7 @@
 import PhotoHeading from '@/components/layout/PhotoHeading';
 
 import React from 'react';
+import { Link } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 
@@ -118,7 +119,7 @@ const Privacy = () => {
                 </p>
                 <div className="mt-4 p-4 bg-gray-light rounded-lg">
                   <p className="text-gray-primary font-inter">
-                    <strong>Email:</strong> comercial@dossgroup.com.br<br />
+                    <Link className="ux-link" to="/contact">Fale com o Instalei</Link><br />
                     <strong>Telefone:</strong> (47) 99230-7367<br />
                     <strong>Endereço:</strong> Joinville, SC - Brasil
                   </p>

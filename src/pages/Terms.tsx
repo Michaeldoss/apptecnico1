@@ -1,6 +1,7 @@
 import PhotoHeading from '@/components/layout/PhotoHeading';
 
 import React from 'react';
+import { Link } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -171,8 +172,8 @@ const Terms = () => {
 
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <h4 className="font-semibold text-tech-primary">Email:</h4>
-                  <p className="text-gray-secondary">comercial@dossgroup.com.br</p>
+                  <h4 className="font-semibold text-tech-primary">Atendimento</h4>
+                  <Link className="ux-link" to="/contact">Fale com o Instalei</Link>
                 </div>
 
                 <div className="space-y-2">

@@ -22,15 +22,6 @@ const companies = [
     location: "São Paulo, SP"
   },
   {
-    id: 2,
-    name: "Doss Group",
-    description: "Peças originais e componentes para impressoras industriais. Distribuidores autorizados das principais marcas.",
-    rating: 4.8,
-    image: "/placeholder.svg",
-    products: 87,
-    location: "Rio de Janeiro, RJ"
-  },
-  {
     id: 3,
     name: "PrintMax",
     description: "Soluções completas para o mercado gráfico, desde equipamentos até consumíveis e peças de reposição.",

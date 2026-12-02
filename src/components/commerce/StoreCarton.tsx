@@ -7,10 +7,6 @@ type Model = {
   id: string; name: string; width: number; height: number; length: number;
   innerWidth?: number; innerHeight?: number; innerLength?: number; tare?: number; maxWeight?: number;
 };
-const dossModels: Model[] = [
-  { id: "doss-1", name: "Caixa 1", width: 26, height: 19, length: 36 },
-  { id: "doss-2", name: "Caixa 2", width: 18, height: 18, length: 27 },
-];
 type Measure = Exclude<keyof Model, "name" | "id">;
 const fields: { title: string; fields: [Measure, string][] }[] = [
   { title: "Caixa fechada por fora (cm)", fields: [["width", "Largura"], ["height", "Altura"], ["length", "Comprimento"]] },
@@ -27,11 +23,10 @@ function initialModels(saved: Json | null, legacy: Json | null): Model[] {
   return rows;
 }
 
-export default function StoreCarton({ shop, initial, legacy, doss, useCartons, reload }: {
-  shop: string; initial: Json | null; legacy: Json | null; doss: boolean; useCartons: boolean; reload: () => Promise<unknown>;
+export default function StoreCarton({ shop, initial, legacy, useCartons, reload }: {
+  shop: string; initial: Json | null; legacy: Json | null; useCartons: boolean; reload: () => Promise<unknown>;
 }) {
   const models = initialModels(initial, legacy);
-  const missingDoss = dossModels.filter(preset => !models.some(m => m.id === preset.id));
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -120,18 +115,8 @@ export default function StoreCarton({ shop, initial, legacy, doss, useCartons, r
       <button className="ship-text-button" type="button" aria-label={(hasCapacity(m) ? "Editar " : "Completar ") + m.name}
         disabled={busy} onClick={() => { setEditing(m.id); setNotice(""); }}><Pencil size={15} aria-hidden="true"/>{hasCapacity(m) ? "Editar" : "Completar"}</button>
     </li>)}</ul>}
-    {doss && missingDoss.length > 0 && models.length + missingDoss.length <= 12 && !editing &&
-      <div className="ship-preset">
-        <h4>Modelos da Doss</h4>
-        <div className="ship-preset-models">{missingDoss.map(m => <div key={m.id}>
-          <span className="ship-box-mini" data-small={m.id === "doss-2"} aria-hidden="true"><i/></span>
-          <span><strong>{m.name}</strong><small>{m.width} × {m.height} × {m.length} cm</small></span>
-        </div>)}</div>
-        <button className="ux-secondary" type="button" disabled={busy}
-          onClick={() => void persist([...models, ...missingDoss])}>Usar modelos da Doss</button>
-      </div>}
-    {!models.length && !doss && !editing && <p className="ship-hint">Você ainda não cadastrou caixas.</p>}
-    {(models.length > 0 || doss) && <p className="ship-hint">Medidas em largura × altura × comprimento.</p>}
+    {!models.length && !editing && <p className="ship-hint">Cadastre a primeira caixa usada na sua loja.</p>}
+    {models.length > 0 && <p className="ship-hint">Medidas em largura × altura × comprimento.</p>}
     {editing && <form className="ux-form ship-model-form" key={editing} onSubmit={submit}>
       <h4>{active ? "Editar " + active.name : "Novo modelo"}</h4>
       <label>Nome da caixa<input name="name" required maxLength={60} defaultValue={active?.name ?? ""}/></label>

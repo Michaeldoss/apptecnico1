@@ -62,7 +62,7 @@ const CustomerTracking = () => {
               <div className="flex justify-center">
                 <Input
                   id="trackingCode"
-                  placeholder="Ex: DOSS123456"
+                  placeholder="Código do atendimento"
                   value={trackingCode}
                   onChange={(e) => setTrackingCode(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && handleSearch()}

@@ -170,7 +170,7 @@ export default function StoreShipping() {
           <div id="embalagens">
             {user && profile.data ? <StoreCarton key={user.id} shop={user.id} initial={profile.data.caixas_frete}
               legacy={profile.data.caixa_padrao_frete} useCartons={profile.data.usar_caixas_frete}
-              doss={user.email?.toLowerCase().endsWith("@dossgroup.com.br") ?? false} reload={profile.refetch}/>
+              reload={profile.refetch}/>
               : <section className="ship-panel"><h2>Embalagens</h2>{profile.isError
                 ? <button className="ux-secondary" onClick={() => void profile.refetch()}>Tentar carregar embalagens</button>
                 : <p role="status">Carregando embalagens…</p>}</section>}

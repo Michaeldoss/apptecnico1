@@ -1,6 +1,3 @@
-import { useState, useMemo, useEffect } from 'react';
-import { useAuth } from '@/context/AuthContext';
-
 interface CustomerStats {
   totalPaid: number;
   pendingPayments: number;
@@ -69,29 +66,9 @@ interface MostUsedPart {
   lastUsed: string;
 }
 
-const mockEquipment: Equipment[] = [];
-
-const mockFinancialBreakdown: FinancialBreakdown[] = [];
-
-const mockMostUsedParts: MostUsedPart[] = [];
-
 export const useCustomerDashboard = () => {
-  const { user } = useAuth();
-  const [isNewUser, setIsNewUser] = useState(false);
-
-  // Verificar se é um usuário novo (sem dados)
-  useEffect(() => {
-    // Para novos usuários, vamos mostrar dados vazios inicialmente
-    // TODO: Implementar verificação real do banco de dados
-    if (user) {
-      // Por enquanto, considerar usuários específicos como "novos"
-      const newUserEmails = ['comercial@dossgroup.com.br', 'dossgroupequipa@gmail.com'];
-      setIsNewUser(newUserEmails.includes(user.email || ''));
-    }
-  }, [user]);
-
-  // Dados vazios para usuários novos
-  const emptyStats: CustomerStats = {
+  const equipment: Equipment[] = [];
+  const stats: CustomerStats = {
     totalPaid: 0,
     pendingPayments: 0,
     weeklyGrowth: 0,
@@ -103,7 +80,7 @@ export const useCustomerDashboard = () => {
     averageCallCost: 0
   };
 
-  const emptyServiceMetrics: CustomerServiceMetrics = {
+  const serviceMetrics: CustomerServiceMetrics = {
     activeServices: 0,
     pendingQuotes: 0,
     completedThisMonth: 0,
@@ -114,60 +91,21 @@ export const useCustomerDashboard = () => {
     preventiveMaintenance: 0
   };
 
-  const emptyWeeklyPayments = [
+  const weeklyPayments = [
     { week: 'Sem 1', payments: 0 },
     { week: 'Sem 2', payments: 0 },
     { week: 'Sem 3', payments: 0 },
     { week: 'Sem 4', payments: 0 }
   ];
 
-  const emptyFinancialBreakdown: FinancialBreakdown[] = [
+  const financialBreakdown: FinancialBreakdown[] = [
     { category: 'Peças e Componentes', amount: 0, percentage: 0, trend: 'stable' },
     { category: 'Mão de Obra', amount: 0, percentage: 0, trend: 'stable' },
     { category: 'Deslocamento', amount: 0, percentage: 0, trend: 'stable' },
     { category: 'Manutenção Preventiva', amount: 0, percentage: 0, trend: 'stable' }
   ];
 
-  const emptyMostUsedParts: MostUsedPart[] = [];
-
-  // Dados com conteúdo para usuários existentes  
-  const populatedStats: CustomerStats = {
-    totalPaid: 10800.00,
-    pendingPayments: 1850.00,
-    weeklyGrowth: 8.5,
-    favoredTechnician: {
-      name: 'Carlos Silva',
-      amount: 4200.00
-    },
-    monthlyOperatingCosts: 3600.00,
-    averageCallCost: 275.00
-  };
-
-  const populatedServiceMetrics: CustomerServiceMetrics = {
-    activeServices: 3,
-    pendingQuotes: 2,
-    completedThisMonth: 12,
-    totalSpent: 28950,
-    averageResponseTime: '1h 45min',
-    equipmentCount: 4,
-    emergencyCalls: 5,
-    preventiveMaintenance: 7
-  };
-
-  const populatedWeeklyPayments = [
-    { week: 'Sem 1', payments: 2400 },
-    { week: 'Sem 2', payments: 3200 },
-    { week: 'Sem 3', payments: 2850 },
-    { week: 'Sem 4', payments: 3350 }
-  ];
-
-  // Escolher dados baseado se é usuário novo ou não
-  const stats = isNewUser ? emptyStats : populatedStats;
-  const serviceMetrics = isNewUser ? emptyServiceMetrics : populatedServiceMetrics;
-  const weeklyPayments = isNewUser ? emptyWeeklyPayments : populatedWeeklyPayments;
-  const equipment = isNewUser ? [] : mockEquipment;
-  const financialBreakdown = isNewUser ? emptyFinancialBreakdown : mockFinancialBreakdown;
-  const mostUsedParts = isNewUser ? emptyMostUsedParts : mockMostUsedParts;
+  const mostUsedParts: MostUsedPart[] = [];
 
   const equipmentCosts = equipment.map(eq => ({
     name: eq.type,
@@ -197,6 +135,6 @@ export const useCustomerDashboard = () => {
     equipmentCosts,
     getEquipmentById,
     getServiceOrdersByEquipment,
-    isNewUser  // Exposar se é usuário novo para componentes que precisem
+    isNewUser: equipment.length === 0
   };
 };

@@ -1,22 +1,16 @@
 import { useState, type FormEvent } from 'react';
-import { Mail, MapPin, Phone } from 'lucide-react';
+import { MessageCircle, MapPin, Phone } from 'lucide-react';
 import PublicLayout from '@/components/layout/PublicLayout';
 import PhotoHeading from '@/components/layout/PhotoHeading';
-const email = 'comercial@dossgroup.com.br';
+import { supportPhone, whatsappDraft } from '@/lib/supportContact';
 export default function Contact() {
   const [draft, setDraft] = useState('');
   function compose(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fields = new FormData(e.currentTarget);
-    const href =
-      'mailto:' +
-      email +
-      '?subject=' +
-      encodeURIComponent(String(fields.get('subject'))) +
-      '&body=' +
-      encodeURIComponent(
-        String(fields.get('message')) + '\n\n' + fields.get('name') + '\n' + fields.get('email'),
-      );
+    const replyEmail = String(fields.get('email') ?? '').trim();
+    const signature = [fields.get('name'), replyEmail].filter(Boolean).join('\n');
+    const href = whatsappDraft(String(fields.get('subject')), String(fields.get('message')) + '\n\n' + signature);
     setDraft(href);
     window.location.href = href;
   }
@@ -30,13 +24,13 @@ export default function Contact() {
       <section className="in-frame ux-section ux-contact">
         <div className="ux-contact-info">
           <h2>Canais de contato</h2>
-          <a href={'mailto:' + email}>
-            <Mail />
-            {email}
+          <a href={supportPhone.whatsapp}>
+            <MessageCircle />
+            Conversar pelo WhatsApp
           </a>
-          <a href="tel:+5547992307367">
+          <a href={supportPhone.tel}>
             <Phone />
-            (47) 99230-7367
+            {supportPhone.display}
           </a>
           <a
             href="https://maps.google.com/?q=Rua+Victor+Konder+208+Comasa+Joinville+SC"
@@ -48,14 +42,14 @@ export default function Contact() {
           </a>
         </div>
         <form className="ux-form" onSubmit={compose} onChange={() => setDraft('')}>
-          <h2>Escrever por e-mail</h2>
+          <h2>Preparar mensagem</h2>
           <label>
             Nome
             <input required name="name" autoComplete="name" />
           </label>
           <label>
-            Seu e-mail
-            <input required name="email" type="email" autoComplete="email" />
+            E-mail para retorno (opcional)
+            <input name="email" type="email" autoComplete="email" />
           </label>
           <label>
             Assunto
@@ -66,11 +60,11 @@ export default function Contact() {
             <textarea required name="message" rows={4} maxLength={2400} />
           </label>
           <button className="ux-primary" type="submit">
-            Abrir no meu e-mail
+            Continuar no WhatsApp
           </button>
           {draft && (
             <p role="status">
-              Envie a mensagem pelo seu aplicativo de e-mail. <a href={draft}>Abrir rascunho novamente</a>.
+              Envie a mensagem pelo WhatsApp. <a href={draft}>Abrir rascunho novamente</a>.
             </p>
           )}
         </form>
