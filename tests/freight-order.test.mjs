@@ -68,3 +68,43 @@ test("an item may turn on its base but stays upright", () => {
   assert.equal(orderPacking([piece], carton).length, 1);
   assert.equal(orderPacking([{ ...piece, height: 10, width: 5 }], carton), null);
 });
+
+const large = { ...carton, name: "Caixa 1", width: 26, height: 19, length: 36,
+  innerWidth: 24, innerHeight: 17, innerLength: 34, tare: .2, maxWeight: 3 };
+const small = { ...carton, name: "Caixa 2", width: 18, height: 18, length: 27,
+  innerWidth: 16, innerHeight: 16, innerLength: 25, tare: .1, maxWeight: 2 };
+// Internal measurements and weights here are fixtures, not Doss shipping specifications.
+test("a mixed order uses the smaller eligible carton, independent of the order of models", () => {
+  for (const models of [[large, small], [small, large]]) {
+    const parcels = orderPacking([damper, capping], models);
+    assert.deepEqual(parcels.map(p => p.cartonName), ["Caixa 2"]);
+    assert.equal(parcels[0].weight, .375);
+    assert.equal(parcels[0].items.reduce((sum, i) => sum + i.quantity, 0), 16);
+    const { volumes } = carrierPayload([damper, capping], parcels);
+    assert.equal(volumes[0].width, 18);
+    assert.equal(volumes[0].cartonName, undefined);
+  }
+});
+
+test("a larger article selects the larger carton, and an order may use both models", () => {
+  const part = { ...capping, width: 24, height: 17, length: 34, id: "big" };
+  assert.deepEqual(orderPacking([part], [small, large]).map(p => p.cartonName), ["Caixa 1"]);
+  const mixed = orderPacking([part, damper], [small, large]);
+  assert.deepEqual(mixed.map(p => p.cartonName), ["Caixa 1", "Caixa 2"]);
+  assert.deepEqual(mixed.map(p => p.items.map(i => i.quantity)), [[1], [15]]);
+});
+
+test("a single large box is preferred to two small boxes, keeping each gross weight within its limit", () => {
+  const heavy = { ...damper, weight: .13, quantity: 15 };
+  assert.deepEqual(orderPacking([heavy], [small, large]).map(p => p.cartonName), ["Caixa 1"]);
+  const split = orderPacking([{...heavy, weight: 1, quantity: 3}], [large, small]);
+  assert.deepEqual(split.map(p => p.cartonName), ["Caixa 1", "Caixa 2"]);
+  assert.deepEqual(split.map(p => p.weight), [2.2, 1.1]);
+});
+
+test("draft models do not generate a measured quote", () => {
+  const draft = { name: "Caixa 2", width: 18, height: 18, length: 27 };
+  assert.equal(orderPacking([damper, capping], [draft]), null);
+  assert.deepEqual(orderPacking([damper, capping], [draft, large]).map(p => p.cartonName), ["Caixa 1"]);
+  assert.equal(orderPacking([damper], [{...small, tare: 0}]), null);
+});

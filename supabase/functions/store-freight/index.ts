@@ -19,8 +19,8 @@ const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers });
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const fields =
-  "id,nome,loja_id,preco,peso_kg,largura_cm,altura_cm,comprimento_cm,caixas_por_quantidade,lojas!produtos_loja_id_fkey!inner(id,nome_empresa,cep,cep_postagem,caixa_padrao_frete)";
-type Group = { id: string; shop: string; origin: string; box: Carton | null; products: Pack[] };
+  "id,nome,loja_id,preco,peso_kg,largura_cm,altura_cm,comprimento_cm,caixas_por_quantidade,lojas!produtos_loja_id_fkey!inner(id,nome_empresa,cep,cep_postagem,caixa_padrao_frete,caixas_frete)";
+type Group = { id: string; shop: string; origin: string; box: Carton | Partial<Carton>[] | null; products: Pack[] };
 type Rate = {
   id: number;
   name: string;
@@ -188,6 +188,7 @@ Deno.serve(async (req) => {
       cep: string | null;
       cep_postagem: string | null;
       caixa_padrao_frete: Carton | null;
+      caixas_frete: Partial<Carton>[] | null;
     };
     let group = groups.get(shop.id);
     if (!group) {
@@ -195,7 +196,7 @@ Deno.serve(async (req) => {
         id: shop.id,
         shop: shop.nome_empresa,
         origin: (shop.cep_postagem || shop.cep || "").replace(/[-\s]/g, ""),
-        box: shop.caixa_padrao_frete,
+        box: shop.caixas_frete ?? shop.caixa_padrao_frete,
         products: [],
       };
       groups.set(shop.id, group);
