@@ -1,3 +1,4 @@
+import OrderQuote from '@/components/service-orders/OrderQuote';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -347,10 +348,11 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
                 <dt>Agendamento</dt>
                 <dd>{date(order.data_agendada)}</dd>
                 <dt>Valor da ordem</dt>
-                <dd>{amount(order.valor_total)}</dd>
+                <dd>{order.valor_total ? amount(order.valor_total) : 'A combinar'}</dd>
                 <dt>Protocolo</dt>
                 <dd>{order.id}</dd>
               </dl>
+              {order.tecnico_id && user && <OrderQuote orderId={order.id} client={user.id} technician={order.tecnico_id} closed={['cancelada','concluida'].includes(order.status??'')} />}
             </>
           ) : (
             <p>Atendimento não encontrado nesta conta.</p>

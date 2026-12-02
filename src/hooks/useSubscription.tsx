@@ -1,5 +1,6 @@
+import { checkoutUrl } from '@/hooks/useCarteira';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -54,6 +55,7 @@ const commissionRates = {
 
 export const useSubscription = () => {
   const { user } = useAuth();
+  const intent = useRef<{ key: string; id: string; time: number }>();
   const { toast } = useToast();
   const [subscription, setSubscription] = useState<SubscriptionData | null>(null);
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -86,6 +88,7 @@ export const useSubscription = () => {
       `)
       .eq('usuario_id', userId)
       .eq('status', 'ativo')
+      .or('data_fim.is.null,data_fim.gt.' + new Date().toISOString())
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -265,7 +268,7 @@ export const useSubscription = () => {
     }
   };
 
-  const upgradePlan = async (planName: string, paymentMethod: string = 'pix') => {
+  const upgradePlan = async (planName: string, _paymentMethod?: string) => {
     if (!user) {
       toast({
         variant: 'destructive',
@@ -296,38 +299,26 @@ export const useSubscription = () => {
         throw new Error('Plano não encontrado');
       }
 
-      // Criar pagamento via MercadoPago
-      const { data: mpData, error: mpError } = await supabase.functions.invoke('pagamento-assinatura', {
-        body: {
-          plano_id: planData.id,
-          usuario_id: user.id,
-          valor: planData.preco_mensal,
-          meio_pagamento: paymentMethod as 'pix' | 'cartao_credito' | 'cartao_debito' | 'boleto',
-          plano_nome: planData.nome,
-        },
-      });
-
-      if (mpError) {
-        throw mpError;
+      const key = user.id + ':' + planData.id;
+      if (intent.current?.key !== key || Date.now() - intent.current.time > 24 * 3600_000) {
+        intent.current = { key, id: crypto.randomUUID(), time: Date.now() };
       }
-
-      toast({
-        title: 'Pagamento iniciado!',
-        description: 'Redirecionando para o checkout...'
+      const { data, error } = await supabase.functions.invoke('pagamento-assinatura', {
+        body: { plano_id: planData.id, pedido_id: intent.current.id },
       });
-
-      // Redirecionar para o checkout do MercadoPago
-      if (mpData.init_point) {
-        window.open(mpData.init_point, '_blank');
+      const checkout = checkoutUrl(data?.init_point);
+      if (error || !checkout) {
+        const detail = await error?.context?.json?.().catch(() => null);
+        throw new Error(detail?.error || 'Não foi possível iniciar o pagamento.');
       }
-
+      window.location.assign(checkout);
       return true;
     } catch (error) {
       console.error('Erro ao fazer upgrade:', error);
       toast({
         variant: 'destructive',
         title: 'Erro no upgrade',
-        description: 'Não foi possível processar o pagamento. Tente novamente.'
+        description: error instanceof Error ? error.message : 'Não foi possível iniciar o pagamento.'
       });
       return false;
     }

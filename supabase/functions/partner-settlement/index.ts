@@ -1,3 +1,4 @@
+import { validPaymentSignature } from '../_shared/payment-signature.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const url = Deno.env.get('SUPABASE_URL')!;
 const service = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
@@ -41,6 +42,8 @@ Deno.serve(async (req) => {
     if (action === 'notification') {
       const id = String(data?.data?.id ?? '');
       if (data?.type !== 'payment' || !/^\d{1,24}$/.test(id)) return ok();
+      const signingSecret = Deno.env.get('MERCADOPAGO_WEBHOOK_SECRET');
+      if (signingSecret && !await validPaymentSignature(req,id,signingSecret)) return reply(401,{error:'Assinatura inválida.'});
       if (!token) return reply(503, { error: 'Gateway indisponível.' });
       const res = await fetch('https://api.mercadopago.com/v1/payments/' + id, {
         headers: { Authorization: 'Bearer ' + token },

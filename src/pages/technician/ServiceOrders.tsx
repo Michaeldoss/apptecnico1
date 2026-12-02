@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 
 import React, { useState } from 'react';
 import TechnicianLayout from '@/components/layout/TechnicianLayout';
@@ -41,7 +42,6 @@ import {
 import { useServiceOrders } from '@/hooks/useServiceOrders';
 import { ServiceOrder, ServiceOrderStatus } from '@/types/service-order';
 import { formatCurrency } from '@/lib/format';
-import ServiceOrderForm from '@/components/service-orders/ServiceOrderForm';
 import ServiceOrderView from '@/components/service-orders/ServiceOrderView';
 
 const TechnicianServiceOrders = () => {
@@ -50,15 +50,12 @@ const TechnicianServiceOrders = () => {
     loading, 
     filters, 
     setFilters, 
-    createServiceOrder,
-    updateServiceOrder,
     shareViaWhatsApp,
     shareViaEmail
   } = useServiceOrders();
   
-  const [isCreating, setIsCreating] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<'list' | 'view' | 'edit'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'view'>('list');
 
   const getStatusColor = (status: ServiceOrderStatus) => {
     switch (status) {
@@ -82,25 +79,19 @@ const TechnicianServiceOrders = () => {
     }
   };
 
-  const handleCreateOrder = () => {
-    setIsCreating(true);
-    setViewMode('edit');
-  };
+  const navigate=useNavigate();
+  const handleCreateOrder=()=>navigate('/tecnico/servicos');
 
   const handleViewOrder = (orderId: string) => {
     setSelectedOrderId(orderId);
     setViewMode('view');
   };
 
-  const handleEditOrder = (orderId: string) => {
-    setSelectedOrderId(orderId);
-    setViewMode('edit');
-  };
+  const handleEditOrder = (orderId: string) => navigate('/tecnico/servicos?ordem='+orderId);
 
   const handleBackToList = () => {
     setViewMode('list');
     setSelectedOrderId(null);
-    setIsCreating(false);
   };
 
   if (viewMode === 'view' && selectedOrderId) {
@@ -116,27 +107,6 @@ const TechnicianServiceOrders = () => {
         />
       );
     }
-  }
-
-  if (viewMode === 'edit') {
-    const order = selectedOrderId ? serviceOrders.find(o => o.id === selectedOrderId) : null;
-    
-    const handleSaveOrder = async (orderData: ServiceOrder) => {
-      if (order) {
-        await updateServiceOrder(order.id, orderData);
-      } else {
-        await createServiceOrder(orderData);
-      }
-      handleBackToList();
-    };
-    
-    return (
-      <ServiceOrderForm 
-        order={order}
-        onSave={handleSaveOrder}
-        onCancel={handleBackToList}
-      />
-    );
   }
 
   return (
@@ -196,7 +166,7 @@ const TechnicianServiceOrders = () => {
           
           <Button onClick={handleCreateOrder}>
             <Plus className="h-4 w-4 mr-2" />
-            Nova OS
+            Abrir chamados recebidos
           </Button>
         </div>
 
@@ -220,7 +190,7 @@ const TechnicianServiceOrders = () => {
                 <p>Nenhuma ordem de serviço encontrada</p>
                 <Button onClick={handleCreateOrder} className="mt-4">
                   <Plus className="h-4 w-4 mr-2" />
-                  Criar primeira OS
+                  Ver chamados recebidos
                 </Button>
               </div>
             ) : (

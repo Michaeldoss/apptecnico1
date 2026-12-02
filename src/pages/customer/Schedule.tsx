@@ -9,7 +9,7 @@ export default function CustomerSchedule() {
   const orders = useCustomerOrders();
   const [day, setDay] = useState<Date>();
   const scheduled = (orders.data ?? [])
-    .filter((o) => o.data_agendada)
+    .filter((o) => o.data_agendada && ['agendada','em_andamento'].includes(o.status ?? ''))
     .sort((a, b) => a.data_agendada!.localeCompare(b.data_agendada!));
   const shown = scheduled.filter(
     (o) => !day || new Date(o.data_agendada!).toDateString() === day.toDateString(),

@@ -110,12 +110,14 @@ const plans: Plan[] = [
 ];
 
 interface SubscriptionPlansProps {
+  available?: boolean;
+  offers?: { nome: string; preco_mensal: number }[];
   currentPlan?: string;
   onUpgrade?: (planId: string, paymentMethod: string) => Promise<void>;
 }
 
 const SubscriptionPlans: React.FC<SubscriptionPlansProps> = ({ 
-  currentPlan = 'free', 
+  available = false, offers = [], currentPlan = 'free',
   onUpgrade 
 }) => {
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
@@ -162,6 +164,8 @@ const SubscriptionPlans: React.FC<SubscriptionPlansProps> = ({
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         {plans.map((plan) => {
           const Icon = plan.icon;
+          const offer = offers.find(p => p.nome === plan.name);
+          const price = plan.id === 'free' ? 0 : offer?.preco_mensal;
           const isCurrentPlan = plan.id === currentPlan;
           
           return (
@@ -203,7 +207,7 @@ const SubscriptionPlans: React.FC<SubscriptionPlansProps> = ({
                 
                 <div className="space-y-1">
                   <div className="text-3xl font-bold text-tech-primary">
-                    {plan.price === 0 ? 'Grátis' : `R$ ${plan.price}`}
+                    {price === 0 ? 'Grátis' : price == null ? 'Indisponível' : Number(price).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
                   </div>
                   <div className="text-sm text-gray-secondary">
                     {plan.price === 0 ? plan.period : `por ${plan.period}`}
@@ -233,9 +237,9 @@ const SubscriptionPlans: React.FC<SubscriptionPlansProps> = ({
                   onClick={() => handleUpgrade(plan.id)}
                   variant={isCurrentPlan ? 'outline' : plan.buttonVariant}
                   className="w-full"
-                  disabled={isCurrentPlan}
+                  disabled={isCurrentPlan || price == null || !available || plan.id === 'free'}
                 >
-                  {isCurrentPlan ? 'Plano Atual' : plan.buttonText}
+                  {isCurrentPlan ? 'Plano atual' : !available && plan.id !== 'free' ? 'Contratação indisponível' : plan.buttonText}
                 </Button>
               </CardContent>
             </Card>

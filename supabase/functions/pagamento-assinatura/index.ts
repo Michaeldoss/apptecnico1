@@ -1,304 +1,121 @@
-import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const headers = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'X-Content-Type-Options': 'nosniff',
-  'X-Frame-Options': 'DENY',
+  'Access-Control-Allow-Headers': 'authorization, apikey, x-client-info, content-type',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Cache-Control': 'no-store',
 };
-
-interface CreateSubscriptionPaymentRequest {
-  plano_id: string;
-  usuario_id: string;
-  valor: number;
-  meio_pagamento: 'pix' | 'cartao_credito' | 'cartao_debito' | 'boleto';
-  plano_nome: string;
-}
-
-serve(async (req) => {
-  console.log('=== INÍCIO: pagamento-assinatura ===');
-  console.log('Método:', req.method);
-  console.log('URL:', req.url);
-  
-  // Log headers (sem expor tokens completos)
-  const authHeader = req.headers.get('Authorization');
-  console.log('Authorization header presente:', !!authHeader);
-  if (authHeader) {
-    console.log('Authorization tipo:', authHeader.substring(0, 20) + '...');
-  }
-
-  if (req.method === 'OPTIONS') {
-    console.log('Respondendo preflight CORS');
-    return new Response(null, { headers: corsHeaders });
-  }
-
+const reply = (body: object, status = 200) => Response.json(body, { status, headers });
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { headers });
+  if (req.method === 'GET')
+    return reply({
+      disponivel: Boolean(
+        Deno.env.get('MERCADOPAGO_ACCESS_TOKEN') && Deno.env.get('MERCADOPAGO_WEBHOOK_SECRET'),
+      ),
+    });
+  if (req.method !== 'POST') return reply({ error: 'Método inválido.' }, 405);
   try {
-    // Verificar se temos as variáveis de ambiente necessárias
-    const supabaseUrl = Deno.env.get('SUPABASE_URL');
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY');
-    
-    console.log('SUPABASE_URL presente:', !!supabaseUrl);
-    console.log('SUPABASE_ANON_KEY presente:', !!supabaseAnonKey);
-
-    if (!supabaseUrl || !supabaseAnonKey) {
-      console.error('ERRO: Variáveis de ambiente Supabase não configuradas');
-      return new Response(
-        JSON.stringify({ error: 'Configuração do servidor incompleta' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    // Criar cliente Supabase com autenticação do usuário
-    const supabaseClient = createClient(
-      supabaseUrl,
-      supabaseAnonKey,
-      {
-        global: {
-          headers: { Authorization: authHeader || '' },
-        },
-      }
-    );
-
-    // Verificar usuário autenticado
-    const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
-    
-    console.log('Verificação de autenticação:');
-    console.log('- Usuário encontrado:', !!user);
-    console.log('- Erro de auth:', authError?.message || 'nenhum');
-    
-    if (authError) {
-      console.error('ERRO de autenticação:', authError);
-      return new Response(
-        JSON.stringify({ 
-          error: 'Erro de autenticação', 
-          details: authError.message,
-          code: 'AUTH_ERROR'
-        }),
-        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    if (!user) {
-      console.error('ERRO: Usuário não autenticado');
-      return new Response(
-        JSON.stringify({ 
-          error: 'Usuário não autenticado. Faça login para continuar.',
-          code: 'NOT_AUTHENTICATED'
-        }),
-        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    console.log('Usuário autenticado:', user.id);
-
-    // Parse do body
-    let body: CreateSubscriptionPaymentRequest;
-    try {
-      body = await req.json();
-      console.log('Body recebido:', JSON.stringify(body, null, 2));
-    } catch (parseError) {
-      console.error('ERRO ao fazer parse do body:', parseError);
-      return new Response(
-        JSON.stringify({ error: 'Body da requisição inválido', code: 'INVALID_BODY' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-    
-    const { plano_id, usuario_id, valor, meio_pagamento, plano_nome } = body;
-
-    // Validar campos obrigatórios
-    const camposFaltantes = [];
-    if (!plano_id) camposFaltantes.push('plano_id');
-    if (!usuario_id) camposFaltantes.push('usuario_id');
-    if (!valor) camposFaltantes.push('valor');
-    if (!meio_pagamento) camposFaltantes.push('meio_pagamento');
-    if (!plano_nome) camposFaltantes.push('plano_nome');
-
-    if (camposFaltantes.length > 0) {
-      console.error('ERRO: Campos obrigatórios em falta:', camposFaltantes);
-      return new Response(
-        JSON.stringify({ 
-          error: 'Campos obrigatórios em falta', 
-          campos_faltantes: camposFaltantes,
-          code: 'MISSING_FIELDS'
-        }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    // Verificar token do MercadoPago
-    const mercadoPagoAccessToken = Deno.env.get('MERCADOPAGO_ACCESS_TOKEN');
-    
-    console.log('MERCADOPAGO_ACCESS_TOKEN presente:', !!mercadoPagoAccessToken);
-    if (mercadoPagoAccessToken) {
-      console.log('Token MP tamanho:', mercadoPagoAccessToken.length);
-      console.log('Token MP início:', mercadoPagoAccessToken.substring(0, 10) + '...');
-    }
-    
-    if (!mercadoPagoAccessToken) {
-      console.error('ERRO: Token do Mercado Pago não configurado');
-      return new Response(
-        JSON.stringify({ 
-          error: 'Configuração de pagamento não encontrada. Entre em contato com o suporte.',
-          code: 'MP_TOKEN_MISSING'
-        }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    console.log('Criando preferência no MercadoPago...');
-    console.log('Dados:', { plano_id, usuario_id, valor, meio_pagamento, plano_nome });
-
-    // Criar preferência no Mercado Pago
-    const preferenceData = {
-      items: [
-        {
-          title: `Assinatura ${plano_nome}`,
-          description: `Plano de assinatura mensal - ${plano_nome}`,
-          unit_price: Number(valor),
-          quantity: 1,
-          currency_id: 'BRL',
-        }
-      ],
-      payment_methods: {
-        excluded_payment_types: [],
-        installments: meio_pagamento === 'cartao_credito' ? 12 : 1,
-      },
-      back_urls: {
-        success: `${supabaseUrl}/functions/v1/pagamento-callback?tipo=assinatura&status=success`,
-        failure: `${supabaseUrl}/functions/v1/pagamento-callback?tipo=assinatura&status=failure`,
-        pending: `${supabaseUrl}/functions/v1/pagamento-callback?tipo=assinatura&status=pending`,
-      },
-      auto_return: 'approved',
-      external_reference: `assinatura_${plano_id}_${usuario_id}`,
-      notification_url: `${supabaseUrl}/functions/v1/mercadopago-webhook`,
-    };
-
-    console.log('Preferência a ser criada:', JSON.stringify(preferenceData, null, 2));
-
-    const mpResponse = await fetch('https://api.mercadopago.com/checkout/preferences', {
+    const url = Deno.env.get('SUPABASE_URL')!;
+    const session = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
+      global: { headers: { Authorization: req.headers.get('Authorization') || '' } },
+    });
+    const {
+      data: { user },
+    } = await session.auth.getUser();
+    if (!user) return reply({ error: 'Entre novamente.' }, 401);
+    const { data: role, error: roleError } = await session.rpc('instalei_account_role');
+    if (roleError) return reply({ error: 'Não foi possível consultar a conta.' }, 503);
+    if (role !== 'tecnico') return reply({ error: 'Disponível para contas de técnico.' }, 403);
+    const body = await req.json().catch(() => null);
+    if (!uuid.test(body?.plano_id) || !uuid.test(body?.pedido_id))
+      return reply({ error: 'Selecione o plano novamente.' }, 400);
+    const token = Deno.env.get('MERCADOPAGO_ACCESS_TOKEN');
+    if (!token || !Deno.env.get('MERCADOPAGO_WEBHOOK_SECRET'))
+      return reply({ error: 'Pagamento temporariamente indisponível.' }, 503);
+    const db = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const { data: plan, error: planErr } = await db
+      .from('planos')
+      .select('id,nome,preco_mensal')
+      .eq('id', body.plano_id)
+      .eq('ativo', true)
+      .maybeSingle();
+    if (planErr) throw planErr;
+    if (!plan || !(Number(plan.preco_mensal) > 0)) return reply({ error: 'Plano indisponível.' }, 400);
+    const id = body.pedido_id;
+    const { error: insertErr } = await db.from('pagamentos_assinatura').insert({
+      id,
+      usuario_id: user.id,
+      plano_ofertado_id: plan.id,
+      valor: plan.preco_mensal,
+      meio_pagamento: 'checkout',
+      status: 'pendente',
+    });
+    if (insertErr && insertErr.code !== '23505') throw insertErr;
+    const load = () =>
+      db
+        .from('pagamentos_assinatura')
+        .select('status,valor,checkout_url,created_at')
+        .eq('id', id)
+        .eq('usuario_id', user.id)
+        .eq('plano_ofertado_id', plan.id)
+        .maybeSingle();
+    const { data: order, error } = await load();
+    if (error) throw error;
+    if (!order || order.status !== 'pendente') return reply({ error: 'Solicitação indisponível.' }, 409);
+    const expires = new Date(Date.parse(order.created_at) + 24 * 3600000);
+    if (expires.getTime() <= Date.now())
+      return reply({ error: 'A solicitação expirou. Selecione o plano novamente.' }, 409);
+    if (order.checkout_url) return reply({ init_point: order.checkout_url });
+    const callback = url + '/functions/v1/pagamento-callback?tipo=assinatura';
+    const response = await fetch('https://api.mercadopago.com/checkout/preferences', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${mercadoPagoAccessToken}`,
+        Authorization: 'Bearer ' + token,
         'Content-Type': 'application/json',
+        'X-Idempotency-Key': id,
       },
-      body: JSON.stringify(preferenceData),
+      body: JSON.stringify({
+        items: [
+          {
+            id: plan.id,
+            title: 'Instalei · ' + plan.nome,
+            quantity: 1,
+            unit_price: Number(order.valor),
+            currency_id: 'BRL',
+          },
+        ],
+        external_reference: 'instalei-plan:' + id,
+        notification_url: url + '/functions/v1/mercadopago-webhook?source_news=webhooks',
+        back_urls: { success: callback, failure: callback, pending: callback },
+        auto_return: 'approved',
+        expires: true,
+        expiration_date_from: new Date(order.created_at).toISOString(),
+        expiration_date_to: expires.toISOString(),
+      }),
     });
-
-    console.log('MercadoPago response status:', mpResponse.status);
-    console.log('MercadoPago response ok:', mpResponse.ok);
-
-    const responseText = await mpResponse.text();
-    console.log('MercadoPago response body (primeiros 500 chars):', responseText.substring(0, 500));
-    
-    let mpData;
-    try {
-      mpData = responseText ? JSON.parse(responseText) : {};
-    } catch (parseError) {
-      console.error('ERRO ao fazer parse da resposta MP:', parseError);
-      return new Response(
-        JSON.stringify({ 
-          error: 'Resposta inválida do MercadoPago', 
-          details: responseText.substring(0, 200),
-          code: 'MP_PARSE_ERROR'
-        }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    if (!mpResponse.ok) {
-      console.error('ERRO no MercadoPago:', JSON.stringify(mpData, null, 2));
-      console.error('Status HTTP:', mpResponse.status);
-      
-      let errorMessage = 'Falha ao processar pagamento';
-      let errorCode = 'MP_ERROR';
-      
-      if (mpData.message) {
-        errorMessage = `Erro MercadoPago: ${mpData.message}`;
-      }
-      if (mpResponse.status === 401) {
-        errorMessage = 'Token do MercadoPago inválido ou expirado. Verifique as configurações.';
-        errorCode = 'MP_UNAUTHORIZED';
-      }
-      if (mpResponse.status === 403) {
-        errorMessage = 'Acesso negado pelo MercadoPago. Verifique as permissões do token.';
-        errorCode = 'MP_FORBIDDEN';
-      }
-      if (mpResponse.status === 400) {
-        errorMessage = `Dados inválidos enviados ao MercadoPago: ${mpData.message || 'verifique os dados'}`;
-        errorCode = 'MP_BAD_REQUEST';
-      }
-      
-      return new Response(
-        JSON.stringify({ 
-          error: errorMessage, 
-          details: mpData,
-          code: errorCode,
-          mp_status: mpResponse.status
-        }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    console.log('Preferência criada com sucesso! ID:', mpData.id);
-    console.log('Init point:', mpData.init_point);
-
-    // Salvar pagamento de assinatura no banco
-    console.log('Salvando pagamento no banco...');
-    
-    const { data: pagamento, error: dbError } = await supabaseClient
+    if (!response.ok) return reply({ error: 'O provedor não abriu o pagamento. Tente novamente.' }, 503);
+    const preference = await response.json();
+    const checkout = new URL(preference.init_point);
+    if (
+      checkout.protocol !== 'https:' ||
+      !['www.mercadopago.com.br', 'www.mercadopago.com', 'sandbox.mercadopago.com.br'].includes(
+        checkout.hostname,
+      )
+    )
+      throw Error('checkout');
+    const save = await db
       .from('pagamentos_assinatura')
-      .insert({
-        usuario_id,
-        valor,
-        meio_pagamento,
-        status: 'pendente',
-        mercadopago_preference_id: mpData.id,
-      })
-      .select()
-      .single();
-
-    if (dbError) {
-      console.error('ERRO ao salvar pagamento no banco:', dbError);
-      return new Response(
-        JSON.stringify({ 
-          error: 'Erro ao registrar pagamento no banco de dados',
-          details: dbError.message,
-          code: 'DB_ERROR'
-        }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    console.log('Pagamento salvo com sucesso! ID:', pagamento.id);
-    console.log('=== FIM: pagamento-assinatura (sucesso) ===');
-
-    return new Response(
-      JSON.stringify({
-        success: true,
-        pagamento_id: pagamento.id,
-        preference_id: mpData.id,
-        init_point: mpData.init_point,
-        sandbox_init_point: mpData.sandbox_init_point,
-      }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
-
-  } catch (error) {
-    console.error('=== ERRO INESPERADO na função pagamento-assinatura ===');
-    console.error('Tipo:', error.constructor.name);
-    console.error('Mensagem:', error.message);
-    console.error('Stack:', error.stack);
-    
-    return new Response(
-      JSON.stringify({ 
-        error: 'Erro interno do servidor',
-        details: error.message,
-        code: 'INTERNAL_ERROR'
-      }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+      .update({ checkout_url: checkout.href, mercadopago_preference_id: String(preference.id) })
+      .eq('id', id)
+      .eq('status', 'pendente')
+      .is('checkout_url', null);
+    if (save.error) throw save.error;
+    const saved = await load();
+    if (saved.error || !saved.data?.checkout_url) throw Error('preference');
+    return reply({ init_point: saved.data.checkout_url });
+  } catch {
+    return reply({ error: 'Não foi possível iniciar o pagamento.' }, 503);
   }
 });

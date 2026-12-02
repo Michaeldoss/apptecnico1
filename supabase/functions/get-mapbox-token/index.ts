@@ -13,7 +13,7 @@ serve(async (req) => {
   try {
     const mapboxToken = Deno.env.get('MAPBOX_PUBLIC_TOKEN')
     
-    if (!mapboxToken) {
+    if (!mapboxToken?.startsWith('pk.')) {
       return new Response(
         JSON.stringify({ error: 'Mapbox token not configured' }),
         { 
@@ -31,7 +31,7 @@ serve(async (req) => {
     )
   } catch (error) {
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: 'Map service unavailable' }),
       { 
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

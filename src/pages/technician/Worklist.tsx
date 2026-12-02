@@ -1,5 +1,6 @@
+import OrderQuote from '@/components/service-orders/OrderQuote';
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
 import TechnicianLayout from '@/components/layout/TechnicianLayout';
@@ -12,9 +13,17 @@ const statuses: Record<string, string> = {
   concluida: 'Concluída',
   cancelada: 'Cancelada',
 };
+const nextStates: Record<string, string[]> = {
+  aberta: ['agendada', 'em_andamento', 'cancelada'],
+  agendada: ['agendada', 'em_andamento', 'cancelada'],
+  em_andamento: ['concluida', 'cancelada'],
+};
 export default function Worklist({ schedule = false }: { schedule?: boolean }) {
   const { user } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const selected = params.get('ordem');
   const [term, setTerm] = useState('');
+  const [quoteFor, setQuoteFor] = useState('');
   const [editing, setEditing] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -24,7 +33,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('ordens_servico')
-        .select('id,titulo,status,descricao,endereco_servico,data_agendada')
+        .select('id,cliente_id,titulo,status,descricao,endereco_servico,data_agendada')
         .eq('tecnico_id', user!.id)
         .order('created_at', { ascending: false });
       if (error) throw error;
@@ -33,7 +42,8 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
   });
   const rows = (query.data ?? []).filter(
     (o) =>
-      (!schedule || o.data_agendada) &&
+      (!selected || o.id === selected) &&
+      (!schedule || (o.data_agendada && ['agendada', 'em_andamento'].includes(o.status ?? ''))) &&
       [o.titulo, o.endereco_servico, o.status].join(' ').toLowerCase().includes(term.toLowerCase()),
   );
   if (schedule) rows.sort((a, b) => a.data_agendada!.localeCompare(b.data_agendada!));
@@ -47,22 +57,42 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
       setMessage('Escolha uma data e hora para agendar a visita.');
       return;
     }
+    const previous = query.data?.find((row) => row.id === id);
+    if (!previous) return;
+    const time = date ? new Date(date).toISOString() : null;
+    const changed = time ? Date.parse(time) !== Date.parse(previous.data_agendada ?? '') : false;
+    if (changed && Date.parse(time!) <= Date.now()) {
+      setMessage('Escolha uma data e uma hora futuras.');
+      return;
+    }
     setBusy(true);
     setMessage('');
     try {
-      const { error } = await supabase
+      const updateOrder = supabase
         .from('ordens_servico')
-        .update({ status, ...(date ? { data_agendada: new Date(date).toISOString() } : {}) })
+        .update({ status, ...(changed ? { data_agendada: time } : {}) })
         .eq('id', id)
         .eq('tecnico_id', user.id)
+        .eq('status', previous.status!);
+      const { error } = await (
+        previous.data_agendada
+          ? updateOrder.eq('data_agendada', previous.data_agendada)
+          : updateOrder.is('data_agendada', null)
+      )
         .select('id')
         .single();
       if (error) throw error;
       await query.refetch();
       setEditing('');
       setMessage('Atendimento atualizado.');
-    } catch {
-      setMessage('Não foi possível salvar a alteração.');
+    } catch (err) {
+      const code = (err as { code?: string })?.code;
+      setMessage(
+        code === '23505'
+          ? 'Você já tem outra visita nesse horário. Escolha outro horário.'
+          : 'Não foi possível salvar. Confira a situação atual e a data da visita.',
+      );
+      await query.refetch();
     } finally {
       setBusy(false);
     }
@@ -81,6 +111,11 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
         </Link>
       }
     >
+      {selected && (
+        <button className="ux-link" onClick={() => setParams({})}>
+          Mostrar todos os chamados
+        </button>
+      )}
       <label className="ux-list-filter">
         Pesquisar atendimento
         <input
@@ -103,7 +138,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
           </button>
         ) : rows.length ? (
           rows.map((o) => (
-            <article key={o.id}>
+            <article key={o.id} id={'os-' + o.id}>
               <div>
                 <span className="ux-status">{statuses[o.status ?? ''] ?? o.status}</span>
                 <h2>{o.titulo}</h2>
@@ -116,25 +151,44 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
                   <p className="whitespace-pre-line">{o.descricao}</p>
                 </details>
               </div>
-              <button
-                className="ux-secondary"
-                onClick={() => {
-                  setEditing(o.id);
-                  setMessage('');
-                }}
-              >
-                Atualizar atendimento
-              </button>
+              {o.cliente_id && user && (
+                <div>
+                  <button
+                    className="ux-link"
+                    aria-expanded={quoteFor === o.id}
+                    onClick={() => setQuoteFor(quoteFor === o.id ? '' : o.id)}
+                  >
+                    Orçamento
+                  </button>
+                  {quoteFor === o.id && (
+                    <OrderQuote
+                      orderId={o.id}
+                      client={o.cliente_id}
+                      technician={user.id}
+                      issuer
+                      closed={['cancelada', 'concluida'].includes(o.status ?? '')}
+                    />
+                  )}
+                </div>
+              )}
+              {!!nextStates[o.status ?? ''] && (
+                <button
+                  className="ux-secondary"
+                  onClick={() => {
+                    setEditing(o.id);
+                    setMessage('');
+                  }}
+                >
+                  Atualizar atendimento
+                </button>
+              )}
               {editing === o.id && (
                 <form className="ux-form ux-work-update" onSubmit={(e) => void update(e, o.id)}>
                   <label>
                     Situação
-                    <select
-                      name="status"
-                      defaultValue={o.status && o.status !== 'aberta' ? o.status : 'agendada'}
-                    >
+                    <select name="status" defaultValue={nextStates[o.status ?? '']?.[0]}>
                       {Object.entries(statuses)
-                        .filter(([k]) => k !== 'aberta')
+                        .filter(([k]) => nextStates[o.status ?? '']?.includes(k))
                         .map(([k, v]) => (
                           <option key={k} value={k}>
                             {v}

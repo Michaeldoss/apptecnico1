@@ -1,3 +1,4 @@
+import { validPaymentSignature } from '../_shared/payment-signature.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { serve } from 'https://deno.land/std@0.190.0/http/server.ts';
 
@@ -8,6 +9,8 @@ serve(async (req) => {
     const body = await req.json().catch(() => null);
     const id = String(body?.data?.id ?? '');
     if (body?.type !== 'payment' || !/^\d{1,24}$/.test(id)) return new Response(null, { status: 204 });
+    const signingSecret = Deno.env.get('MERCADOPAGO_WEBHOOK_SECRET');
+    if (signingSecret && !await validPaymentSignature(req,id,signingSecret)) return new Response(null,{status:401});
     const access = Deno.env.get('MERCADOPAGO_ACCESS_TOKEN');
     if (!access) return new Response(null, { status: 503 });
     // The notification is only a hint; the merchant API is the authority for every credit.

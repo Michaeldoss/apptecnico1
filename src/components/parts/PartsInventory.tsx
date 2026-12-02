@@ -1,4 +1,5 @@
 
+import { useQueryClient } from '@tanstack/react-query';
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -41,6 +42,7 @@ interface PartsInventoryProps {
 }
 
 const PartsInventory: React.FC<PartsInventoryProps> = ({ searchQuery }) => {
+  const cache=useQueryClient();
   const [parts, setParts] = useState<Part[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -78,7 +80,7 @@ const PartsInventory: React.FC<PartsInventoryProps> = ({ searchQuery }) => {
     const { error } = await supabase
       .from('pecas')
       .delete()
-      .eq('id', partId);
+      .eq('id', partId).select('id').single();
 
     if (error) {
       toast({
@@ -87,6 +89,7 @@ const PartsInventory: React.FC<PartsInventoryProps> = ({ searchQuery }) => {
         variant: "destructive"
       });
     } else {
+      void cache.invalidateQueries({queryKey:['technical-stock']});
       setParts(prev => prev.filter(p => p.id !== partId));
       toast({
         title: "Peça excluída",
@@ -96,18 +99,22 @@ const PartsInventory: React.FC<PartsInventoryProps> = ({ searchQuery }) => {
   };
 
   const handleUpdateStock = async (partId: string, newStock: number) => {
-    const { error } = await supabase
-      .from('pecas')
-      .update({ estoque: newStock })
-      .eq('id', partId);
+    const part=parts.find(p=>p.id===partId);
+    if (!part || !Number.isSafeInteger(newStock) || newStock<0 || newStock>2147483647) {
+      toast({title:'Informe uma quantidade inteira válida.',variant:'destructive'});return;
+    }
+    const change=supabase.from('pecas').update({estoque:newStock}).eq('id',partId);
+    const {error}=await (part.estoque===null?change.is('estoque',null):change.eq('estoque',part.estoque)).select('id').single();
 
     if (error) {
       toast({
-        title: "Erro ao atualizar estoque",
-        description: error.message,
+        title: "Estoque não atualizado",
+        description: "Confira a quantidade atual antes de repetir o ajuste.",
         variant: "destructive"
       });
+      await loadParts();
     } else {
+      void cache.invalidateQueries({queryKey:['technical-stock']});
       setParts(prev => prev.map(p => 
         p.id === partId ? { ...p, estoque: newStock } : p
       ));
@@ -229,18 +236,10 @@ const PartsInventory: React.FC<PartsInventoryProps> = ({ searchQuery }) => {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem>
-                            <Eye className="h-4 w-4 mr-2" />
-                            Ver detalhes
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Edit className="h-4 w-4 mr-2" />
-                            Editar
-                          </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => {
                             const newStock = prompt('Novo estoque:', String(part.estoque ?? 0));
-                            if (newStock !== null) {
-                              handleUpdateStock(part.id, parseInt(newStock) || 0);
+                            if (newStock !== null && newStock.trim() !== '') {
+                              handleUpdateStock(part.id, Number(newStock));
                             }
                           }}>
                             <Package className="h-4 w-4 mr-2" />
@@ -248,9 +247,10 @@ const PartsInventory: React.FC<PartsInventoryProps> = ({ searchQuery }) => {
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => {
                             const qty = prompt('Quantidade a dar baixa:', '1');
-                            if (qty !== null) {
+                            if (qty !== null && /^\d+$/.test(qty) && Number(qty)>0) {
                               const current = part.estoque ?? 0;
-                              const newStock = Math.max(0, current - (parseInt(qty) || 0));
+                              if (Number(qty)>current) { toast({title:'Quantidade maior que o estoque disponível.',variant:'destructive'}); return; }
+                              const newStock = current - Number(qty);
                               handleUpdateStock(part.id, newStock);
                             }
                           }}>

@@ -1495,6 +1495,7 @@ export type Database = {
       }
     }
     Views: {
+      contatos_dos_atendimentos: { Row: { cliente_id: string; nome: string; telefone: string | null }; Relationships: [] }
       tecnicos_public: {
         Row: Pick<Database["public"]["Tables"]["tecnicos"]["Row"], "id" | "nome" | "cidade" | "estado" | "especialidades" | "foto_perfil_url" | "latitude" | "longitude" | "verificado" | "ativo" | "nota_perfil" | "experiencia_anos" | "created_at">
         Relationships: []

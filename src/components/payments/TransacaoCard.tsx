@@ -153,8 +153,7 @@ const TransacaoCard: React.FC<TransacaoCardProps> = ({
         {transacao.status === 'retido' && (
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
             <p className="text-sm text-blue-700">
-              💰 Valor retido com segurança. Será liberado automaticamente em até 24h após o pagamento 
-              ou quando o serviço for confirmado como concluído.
+              O lançamento está registrado como retido. Consulte o comprovante do provedor para confirmar um repasse.
             </p>
           </div>
         )}

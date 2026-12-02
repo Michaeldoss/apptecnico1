@@ -30,17 +30,20 @@ export default function Contacts({ messages = false }: { messages?: boolean }) {
       }
       const { data, error } = await supabase
         .from('ordens_servico')
-        .select('id,titulo,cliente_id,clientes:cliente_id(nome,telefone),created_at')
+        .select('id,titulo,cliente_id,created_at')
         .eq('tecnico_id', user!.id)
         .order('created_at', { ascending: false });
       if (error) throw error;
+      const contacts=await supabase.from('contatos_dos_atendimentos').select('cliente_id,nome,telefone');
+      if (contacts.error) throw contacts.error;
+      const byId=new Map(contacts.data.map(c=>[c.cliente_id,c]));
       const seen = new Set<string>();
       return data
         .filter((o) => o.cliente_id && !seen.has(o.cliente_id) && seen.add(o.cliente_id))
         .map((o) => ({
           id: o.cliente_id!,
-          name: o.clientes?.nome || 'Cliente do atendimento',
-          phone: o.clientes?.telefone || '',
+          name: byId.get(o.cliente_id!)?.nome || 'Cliente do atendimento',
+          phone: byId.get(o.cliente_id!)?.telefone || '',
           detail: o.titulo,
           date: o.created_at,
         }));

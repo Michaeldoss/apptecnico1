@@ -1,3 +1,5 @@
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 
 import React from 'react';
 import TechnicianLayout from '@/components/layout/TechnicianLayout';
@@ -8,8 +10,13 @@ import CommissionSummary from '@/components/subscription/CommissionSummary';
 import { useSubscription } from '@/hooks/useSubscription';
 
 const TechnicianSubscription = () => {
+  const availability=useQuery({queryKey:['subscription-checkout-available'],queryFn:async()=>{
+    const {data,error}=await supabase.functions.invoke('pagamento-assinatura',{method:'GET'});
+    if(error)throw error;
+    return data?.disponivel===true;
+  },staleTime:60000});
   const [tab, setTab] = React.useState('current');
-  const { subscription, loading, upgradePlan, checkLimit } = useSubscription();
+  const { subscription, plans, loading, upgradePlan, checkLimit } = useSubscription();
 
   const handleUpgrade = async (planId: string, paymentMethod: string) => {
     console.log('Upgrade para plano:', planId, 'Método:', paymentMethod);
@@ -24,7 +31,7 @@ const TechnicianSubscription = () => {
     const mappedPlan = planMap[planId] || planId;
     
     if (mappedPlan === 'basic' || mappedPlan === 'professional' || mappedPlan === 'premium') {
-      await upgradePlan(mappedPlan, paymentMethod);
+      if (!await upgradePlan(mappedPlan, paymentMethod)) throw new Error('Pagamento indisponível.');
     }
   };
 
@@ -103,8 +110,12 @@ const TechnicianSubscription = () => {
           </TabsContent>
 
           <TabsContent value="plans" className="mt-8 animate-fade-in">
+            {availability.isError ? <button className="ux-link" onClick={()=>availability.refetch()}>Consultar disponibilidade do pagamento novamente</button> :
+              availability.data === false ? <p className="ux-notice">A contratação de planos pagos está temporariamente indisponível. Você pode comparar as opções abaixo.</p> : null}
             <SubscriptionPlans
-              currentPlan={subscription?.planType}
+              available={availability.data === true}
+              offers={plans}
+              currentPlan={subscription?.planType === 'premium' ? 'corporate' : subscription?.planType}
               onUpgrade={handleUpgrade}
             />
           </TabsContent>

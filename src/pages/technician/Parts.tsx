@@ -1,4 +1,5 @@
-import React, { useState, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import React, { useState } from 'react';
 import TechnicianLayout from '@/components/layout/TechnicianLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,15 +7,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Search, Plus, FileText, TrendingUp } from 'lucide-react';
 import PartsInventory from '@/components/parts/PartsInventory';
 import PartForm from '@/components/parts/PartForm';
-import PartsReports from '@/components/parts/PartsReports';
-import PartsAlerts from '@/components/parts/PartsAlerts';
+import StockSnapshot from '@/components/parts/StockSnapshot';
 
 const TechnicianParts = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddingPart, setIsAddingPart] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
+  const cache=useQueryClient();
   const handlePartAdded = () => {
+    void cache.invalidateQueries({queryKey:['technical-stock']});
     setRefreshKey(prev => prev + 1);
   };
 
@@ -51,11 +53,11 @@ const TechnicianParts = () => {
           </TabsContent>
           
           <TabsContent value="alerts" className="space-y-4">
-            <PartsAlerts />
+            <StockSnapshot alerts />
           </TabsContent>
           
           <TabsContent value="reports" className="space-y-4">
-            <PartsReports />
+            <StockSnapshot />
           </TabsContent>
           
           <TabsContent value="history" className="space-y-4">

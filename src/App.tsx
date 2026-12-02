@@ -3,7 +3,6 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'r
 import { Toaster as NoticeToaster } from '@/components/ui/toaster';
 import { Toaster } from '@/components/ui/sonner';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import SecurityHeaderProvider from '@/components/security/SecurityHeaderProvider';
 import Workspace from '@/components/layout/Workspace';
 import { ScrollToTop } from '@/components/ScrollToTop';
 
@@ -76,7 +75,7 @@ const queryClient = new QueryClient();
 
 function App() {
   return (
-    <SecurityHeaderProvider>
+    <>
       <QueryClientProvider client={queryClient}>
         <CartProvider>
           <Router>
@@ -511,7 +510,7 @@ function App() {
         </Router>
       </CartProvider>
     </QueryClientProvider>
-    </SecurityHeaderProvider>
+    </>
   );
 }
 

@@ -13,13 +13,13 @@ const TechnicianPayments = () => {
   const {
     transacoes,
     isLoading,
-    liberarPagamento,
+    error,
     resumo
   } = useTransacoes();
 
   const filteredTransacoes = transacoes.filter(transacao =>
-    transacao.servico_id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    transacao.meio_pagamento.toLowerCase().includes(searchQuery.toLowerCase())
+    (transacao.servico_id ?? '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (transacao.meio_pagamento ?? '').toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const formatarValor = (valor: number) => {
@@ -48,19 +48,11 @@ const TechnicianPayments = () => {
         {/* Informativo sobre intermediação */}
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
           <h3 className="font-semibold text-blue-900 mb-2">
-            🛡️ Sistema de Intermediação de Pagamentos
+            Recebimentos de serviços
           </h3>
-          <p className="text-blue-700 text-sm mb-3">
-            Todos os pagamentos ficam retidos em conta segura até a confirmação do serviço pelo cliente. 
-            Isso garante proteção tanto para você quanto para o cliente.
-          </p>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-primary">
-            <span>✓ Pagamento antecipado garantido</span>
-            <span>✓ Liberação automática em 24h</span>
-            <span>✓ Sistema de contestação</span>
-            <span>✓ Saque imediato disponível</span>
-          </div>
+          <p className="text-blue-700 text-sm">A cobrança e o repasse de serviços pelo Instalei estão indisponíveis. Consulte aqui o histórico registrado.</p>
         </div>
+        {error && <p role="alert">Não foi possível consultar os lançamentos. Atualize a página para tentar novamente.</p>}
 
         {/* Resumo Financeiro */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -131,7 +123,7 @@ const TechnicianPayments = () => {
               <TransacaoCard
                 key={transacao.id}
                 transacao={transacao}
-                onLiberar={liberarPagamento}
+                showActions={false}
                 isLoading={isLoading}
               />
             ))}
@@ -144,7 +136,7 @@ const TechnicianPayments = () => {
               </div>
               <h3 className="text-lg font-medium mb-2 text-gray-900">Nenhuma transação encontrada</h3>
               <p className="text-gray-600 mb-4">
-                Você ainda não tem transações de pagamento. Quando os clientes pagarem pelos seus serviços, elas aparecerão aqui.
+                Os lançamentos registrados para a sua conta aparecerão aqui.
               </p>
             </CardContent>
           </Card>
