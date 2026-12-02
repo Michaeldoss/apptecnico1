@@ -1,3 +1,5 @@
+import { configured, sellerAction, quoteWithAccount } from "./oauth.ts";
+import { packingPlan, type Pack } from "./packing.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const project = Deno.env.get("SUPABASE_URL")!;
@@ -16,17 +18,7 @@ const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers });
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const fields =
-  "id,nome,loja_id,preco,peso_kg,largura_cm,altura_cm,comprimento_cm,lojas!produtos_loja_id_fkey!inner(id,nome_empresa,cep)";
-type Pack = {
-  id: string;
-  name: string;
-  width: number;
-  height: number;
-  length: number;
-  weight: number;
-  insurance_value: number;
-  quantity: number;
-};
+  "id,nome,loja_id,preco,peso_kg,largura_cm,altura_cm,comprimento_cm,caixas_por_quantidade,lojas!produtos_loja_id_fkey!inner(id,nome_empresa,cep,cep_postagem)";
 type Group = { id: string; shop: string; origin: string; products: Pack[] };
 type Rate = {
   id: number;
@@ -47,30 +39,26 @@ async function estimate(group: Group, destination: string) {
       ...result,
       message: "A loja precisa completar o CEP de postagem.",
     };
-  const missing = group.products.filter(
-    (p) => ![p.width, p.height, p.length, p.weight].every((v) => v > 0),
-  );
-  if (missing.length)
-    return {
-      ...result,
-      message:
-        "A loja precisa informar a embalagem de " +
-        missing.map((p) => p.name).join(", ") +
-        ".",
-    };
-  // Each origin uses the rates authorized by its seller. No cross-store credential fallback.
-  const token = Deno.env.get(
-    "MELHOR_ENVIO_COTACAO_" + group.id.replace(/-/g, "").toUpperCase(),
-  );
-  if (!token)
-    return {
-      ...result,
-      message: "A cotação do Melhor Envio ainda está em ativação nesta loja.",
-    };
   try {
-    const response = await fetch(
-      "https://melhorenvio.com.br/api/v2/me/shipment/calculate",
-      {
+    const unitEstimate =
+      group.products.every((p) => !p.boxes.length) &&
+      group.products.some((p) => p.quantity > 1 || group.products.length > 1);
+    if (
+      unitEstimate &&
+      group.products.some(
+        (p) => ![p.width, p.height, p.length, p.weight].every((v) => v > 0),
+      )
+    )
+      return {
+        ...result,
+        message: "A loja precisa informar as medidas da embalagem.",
+      };
+    const plan = unitEstimate ? null : packingPlan(group.products);
+    const packages = plan
+      ? { volumes: plan.volumes }
+      : { products: group.products.map(({ name, boxes, ...p }) => p) };
+    const response = await quoteWithAccount(db, group.id, (token) =>
+      fetch("https://melhorenvio.com.br/api/v2/me/shipment/calculate", {
         method: "POST",
         headers: {
           Authorization: "Bearer " + token,
@@ -81,10 +69,10 @@ async function estimate(group: Group, destination: string) {
         body: JSON.stringify({
           from: { postal_code: group.origin },
           to: { postal_code: destination },
-          products: group.products.map(({ name, ...p }) => p),
+          ...packages,
         }),
         signal: AbortSignal.timeout(10000),
-      },
+      }),
     );
     if (!response.ok)
       return {
@@ -114,22 +102,27 @@ async function estimate(group: Group, destination: string) {
       }))
       .sort((a, b) => a.price - b.price);
     return options.length
-      ? { ...result, options }
+      ? { ...result, options, packages: plan?.summary, estimated: unitEstimate }
       : {
           ...result,
           message: "Nenhum serviço disponível para este CEP e esta embalagem.",
         };
-  } catch {
-    return {
-      ...result,
-      message:
-        "Não foi possível consultar as transportadoras. Tente novamente.",
-    };
+  } catch (error) {
+    const message =
+      error instanceof Error &&
+      /^(Esta loja|A loja|A conexão|O Melhor Envio|A ativação)/.test(
+        error.message,
+      )
+        ? error.message
+        : "Não foi possível consultar as transportadoras. Tente novamente.";
+    return { ...result, message };
   }
 }
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS")
     return new Response(null, { status: 204, headers });
+  if (req.method === "GET" && new URL(req.url).pathname.endsWith("/status"))
+    return reply({ configured });
   if (req.method !== "POST") return reply({ error: "Use POST." }, 405);
   const token = (req.headers.get("Authorization") ?? "").match(
     /^Bearer (\S+)$/i,
@@ -143,6 +136,21 @@ Deno.serve(async (req) => {
     input = await req.json();
   } catch {
     return reply({ error: "Solicitação inválida." }, 400);
+  }
+  if (typeof input?.action === "string") {
+    try {
+      return reply(await sellerAction(db, auth.user.id, input.action, input));
+    } catch (e) {
+      return reply(
+        {
+          error:
+            e instanceof Error
+              ? e.message
+              : "Não foi possível concluir a autorização.",
+        },
+        400,
+      );
+    }
   }
   const destination = input?.cep,
     items = input?.items;
@@ -189,13 +197,14 @@ Deno.serve(async (req) => {
       id: string;
       nome_empresa: string;
       cep: string | null;
+      cep_postagem: string | null;
     };
     let group = groups.get(shop.id);
     if (!group) {
       group = {
         id: shop.id,
         shop: shop.nome_empresa,
-        origin: (shop.cep ?? "").replace(/[-\s]/g, ""),
+        origin: (shop.cep_postagem || shop.cep || "").replace(/[-\s]/g, ""),
         products: [],
       };
       groups.set(shop.id, group);
@@ -203,6 +212,7 @@ Deno.serve(async (req) => {
     group.products.push({
       id: p.id,
       name: p.nome,
+      boxes: p.caixas_por_quantidade ?? [],
       width: p.largura_cm,
       height: p.altura_cm,
       length: p.comprimento_cm,

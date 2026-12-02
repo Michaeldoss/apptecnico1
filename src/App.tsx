@@ -62,6 +62,7 @@ const CompanyProducts = React.lazy(() => import('@/pages/store/CompanyProducts')
 const CompanyOrders = React.lazy(() => import('@/pages/store/CompanyOrders'));
 const CompanyFinancial = React.lazy(() => import('@/pages/store/CompanyFinancial'));
 const CompanyReviews = React.lazy(() => import('@/pages/store/CompanyReviews'));
+const StoreShipping = React.lazy(() => import('@/pages/store/StoreShipping'));
 const ProductCreate = React.lazy(() => import('@/pages/store/ProductCreate'));
 
 // Admin pages
@@ -136,6 +137,7 @@ function App() {
                    <ProductCreate />
                  </ProtectedRoute>
                } />
+               <Route path="/loja/frete" element={<ProtectedRoute userType="company"><StoreShipping/></ProtectedRoute>}/>
                <Route path="/loja/orders" element={
                  <ProtectedRoute userType="company">
                    <CompanyOrders />

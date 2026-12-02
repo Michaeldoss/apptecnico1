@@ -112,7 +112,7 @@ export default function AccountProfile({ area }: { area: Area }) {
             Telefone
             <input type="tel" autoComplete="tel" name="phone" defaultValue={p.telefone ?? ''} />
           </label>
-          <label>{area==='loja'?'CEP da loja para postagem':'CEP'}<input name="cep" autoComplete="postal-code" inputMode="numeric" pattern="[0-9]{5}-?[0-9]{3}" placeholder="00000-000" defaultValue={p.cep??''}/></label>
+          <label>{area==='loja'?'CEP do cadastro da loja':'CEP'}<input name="cep" autoComplete="postal-code" inputMode="numeric" pattern="[0-9]{5}-?[0-9]{3}" placeholder="00000-000" defaultValue={p.cep??''}/></label>
           <label>Rua ou avenida<input name="endereco" defaultValue={p.endereco??''}/></label>
           <label>Número<input name="numero" defaultValue={p.numero??''}/></label>
           <label>Complemento<input name="complemento" defaultValue={p.complemento??''}/></label>

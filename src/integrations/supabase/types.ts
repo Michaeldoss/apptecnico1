@@ -381,6 +381,7 @@ export type Database = {
       }
       lojas: {
         Row: {
+          cep_postagem: string | null
           ativo: boolean | null
           bairro: string | null
           cep: string | null
@@ -406,6 +407,7 @@ export type Database = {
           verificado: boolean | null
         }
         Insert: {
+          cep_postagem?: string | null
           ativo?: boolean | null
           bairro?: string | null
           cep?: string | null
@@ -431,6 +433,7 @@ export type Database = {
           verificado?: boolean | null
         }
         Update: {
+          cep_postagem?: string | null
           ativo?: boolean | null
           bairro?: string | null
           cep?: string | null
@@ -886,6 +889,8 @@ export type Database = {
       }
       produtos: {
         Row: {
+          peso_liquido_kg: number | null
+          caixas_por_quantidade: Json
           peso_kg: number | null
           altura_cm: number | null
           largura_cm: number | null
@@ -905,6 +910,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          peso_liquido_kg?: number | null
+          caixas_por_quantidade?: Json
           peso_kg?: number | null
           altura_cm?: number | null
           largura_cm?: number | null
@@ -924,6 +931,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          peso_liquido_kg?: number | null
+          caixas_por_quantidade?: Json
           peso_kg?: number | null
           altura_cm?: number | null
           largura_cm?: number | null

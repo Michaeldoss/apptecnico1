@@ -16,6 +16,8 @@ interface StoreQuote {
   shop: string;
   options?: { service: string; price: number; days: number }[];
   message?: string;
+  estimated?: boolean;
+  packages?: {product:string;count:number;units:number;weight:number;width:number;height:number;length:number}[];
 }
 const normalize = (cep: string) => cep.trim().replace(/[\s-]/g, "");
 const valid = (cep: string) => /^\d{8}$/.test(cep);
@@ -223,6 +225,8 @@ function BuyerFreight({
             quote.data?.map((shop) => (
               <section key={shop.shopId}>
                 <h4>{shop.shop}</h4>
+                {shop.estimated && <p>Estimativa pelas medidas unitárias. A embalagem conjunta ainda precisa ser conferida pela loja.</p>}
+                {shop.packages?.length ? <details><summary>Caixas consideradas no frete</summary><ul>{shop.packages.map(p=><li key={p.product+'-'+p.units}>{p.count} × caixa com {p.units} un. de {p.product} · {p.length} × {p.width} × {p.height} cm · {p.weight.toLocaleString('pt-BR')} kg por caixa</li>)}</ul></details>:null}
                 {shop.message ? (
                   <p>{shop.message}</p>
                 ) : (

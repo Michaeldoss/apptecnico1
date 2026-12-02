@@ -1,3 +1,4 @@
+import ProductBoxes, {readBoxes} from '@/components/commerce/ProductBoxes';
 import { useState, type FormEvent, type ChangeEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -46,7 +47,7 @@ export default function ProductCreate() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('produtos')
-        .select('id,nome,categoria,descricao,marca,modelo,preco,estoque,imagens_url,updated_at,peso_kg,altura_cm,largura_cm,comprimento_cm')
+        .select('id,nome,categoria,descricao,marca,modelo,preco,estoque,imagens_url,updated_at,peso_kg,altura_cm,largura_cm,comprimento_cm,peso_liquido_kg,caixas_por_quantidade')
         .eq('loja_id', user!.id)
         .eq('id', id!)
         .maybeSingle();
@@ -98,7 +99,11 @@ export default function ProductCreate() {
       setProblem('Para calcular o frete, preencha o peso e as três medidas da embalagem.');
       return;
     }
+    let boxes;
+    try{boxes=readBoxes(form);}catch(err){setProblem((err as Error).message);return;}
+    if(measure('peso_kg')!==null && Number(measure('peso_liquido_kg'))>Number(measure('peso_kg'))){setProblem('Confira o peso líquido e o peso bruto da unidade.');return;}
     const record = {
+      caixas_por_quantidade:boxes, peso_liquido_kg:measure('peso_liquido_kg'),
       peso_kg:measure('peso_kg'), altura_cm:measure('altura_cm'), largura_cm:measure('largura_cm'), comprimento_cm:measure('comprimento_cm'),
       nome: read('nome'),
       categoria: read('categoria'),
@@ -208,6 +213,7 @@ export default function ProductCreate() {
           <fieldset className="ux-wide"><legend>Embalagem para cotação de frete</legend>
             <p>Informe as medidas de uma unidade pronta para postagem.</p>
             <div className="ux-inline">{packageFields.map(f=><label key={f.key}>{f.label}<input name={f.key} type="number" min={f.step} step={f.step} defaultValue={row?.[f.key]??''}/></label>)}</div>
+            <ProductBoxes initial={row?.caixas_por_quantidade} net={row?.peso_liquido_kg}/>
           </fieldset>
           <details className="ux-wide">
             <summary>Calcular preço por acréscimo sobre o custo</summary>
