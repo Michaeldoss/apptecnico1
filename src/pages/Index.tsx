@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   ArrowUpRight,
-  ClipboardList,
+  ClipboardList, Store, Wrench, UserRound,
   Search,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -54,8 +54,12 @@ export default function Index() {
   const [selected, setSelected] = useState(families[0]);
   const navigate = useNavigate();
   const { userType } = useAuth();
-  const area = areaForRole(userType) ?? "cliente";
-  const shortcuts = homeShortcuts[area];
+  const area = areaForRole(userType);
+  const shortcuts = area ? homeShortcuts[area] : [
+    { label: "Preciso de assistência", to: "/encontrar-tecnico", icon: UserRound },
+    { label: "Quero atender como técnico", to: "/tecnico/register", icon: Wrench },
+    { label: "Quero cadastrar minha loja", to: "/loja/register", icon: Store },
+  ];
   function find(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const query = new URLSearchParams();
@@ -71,11 +75,10 @@ export default function Index() {
       <main id="conteudo" className="press-home">
         <section className="hero" aria-labelledby="home-heading">
           <div className="visual-stage">
-            <div
-              className="hero-art"
-              role="img"
-              aria-label="Plotter imprimindo uma flor em vermelho, magenta e amarelo"
-            />
+            <picture className="hero-art">
+              <source media="(max-width: 640px)" srcSet="/marca/campanha-840.webp"/>
+              <img src="/marca/campanha.webp" width="1536" height="1024" fetchPriority="high" alt="Plotter imprimindo uma flor em vermelho, magenta e amarelo"/>
+            </picture>
           </div>
           <div className="wrap hero-inner">
             <h1 id="home-heading">
@@ -84,8 +87,7 @@ export default function Index() {
               <br /> máquina?
             </h1>
             <p>
-              Encontre assistência para equipamentos de impressão, corte e
-              acabamento.
+              Encontre técnicos e peças para equipamentos de impressão, corte e acabamento.
             </p>
             <div className="hero-actions">
               <Dialog>
@@ -129,7 +131,7 @@ export default function Index() {
                   </form>
                 </DialogContent>
               </Dialog>
-              {area === "cliente" && (
+              {(!area || area === "cliente") && (
                 <Link className="hero-track" to="/cliente/servicos">
                   <ClipboardList size={18} aria-hidden="true" /> Acompanhar chamado
                 </Link>

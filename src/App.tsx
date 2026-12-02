@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster as NoticeToaster } from '@/components/ui/toaster';
 import { Toaster } from '@/components/ui/sonner';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -14,7 +14,6 @@ const TestRunner = import.meta.env.DEV && React.lazy(() => import('@/pages/TestR
 // Pages
 import Index from '@/pages/Index';
 const NotFound = React.lazy(() => import('@/pages/NotFound'));
-const Login = React.lazy(() => import('@/pages/Login'));
 const UnifiedLogin = React.lazy(() => import('@/pages/UnifiedLogin'));
 const UnifiedRegister = React.lazy(() => import('@/pages/UnifiedRegister'));
 const GoogleAuthCallback = React.lazy(() => import('@/components/auth/GoogleAuthCallback'));
@@ -68,6 +67,10 @@ const ProductCreate = React.lazy(() => import('@/pages/store/ProductCreate'));
 // Admin pages
 const AdminRoles = React.lazy(() => import('@/pages/admin/Roles'));
 
+function LegacyLogin() {
+  const { search, hash, state } = useLocation();
+  return <Navigate to={'/login' + search + hash} state={state} replace />;
+}
 function TechnicianTools(){return TestRunner ? <Workspace area="admin" title="Diagnóstico"><TestRunner/></Workspace> : null;}
 const queryClient = new QueryClient();
 
@@ -79,7 +82,7 @@ function App() {
           <Router>
             <ScrollToTop />
             <div className="App">
-            <React.Suspense fallback={<main className="ux-loading" role="status">Abrindo página…</main>}><Routes>
+            <React.Suspense fallback={<main className="journey-loading" role="status"><span/>Abrindo página…</main>}><Routes>
               {/* Public routes */}
               <Route path="/" element={<Index />} />
               <Route path="/login" element={<UnifiedLogin />} />
@@ -89,7 +92,7 @@ function App() {
               <Route path="/auth/callback" element={<GoogleAuthCallback />} />
               <Route path="/register" element={<UnifiedRegister />} />
               {/* Legacy routes - redirecting to new unified system */}
-              <Route path="/old-login" element={<Login />} />
+              <Route path="/old-login" element={<LegacyLogin />} />
               <Route path="/old-register" element={<Navigate to="/register" replace />} />
               <Route path="/cliente/register" element={<UnifiedRegister role="client" />} />
               <Route path="/technician" element={<UnifiedRegister role="technician" />} />

@@ -15,7 +15,11 @@ const GoogleAuthCallback: React.FC = () => {
   useEffect(() => {
     let active = true;
     const returnToLogin = (googleIssue: 'cancelled' | 'failed' | 'expired') => {
-      if (active) navigate('/login', { replace: true, state: { googleIssue } });
+      if (!active) return;
+      const requested = sessionStorage.getItem('instalei-after-google');
+      const from = requested?.startsWith('/') && !requested.startsWith('//') ? new URL(requested, window.location.origin) : null;
+      navigate('/login', { replace: true, state: { googleIssue, from: from?.origin === window.location.origin
+        ? { pathname: from.pathname, search: from.search, hash: from.hash } : undefined } });
     };
     const handleGoogleCallback = async () => {
       try {
@@ -74,7 +78,8 @@ const GoogleAuthCallback: React.FC = () => {
     const roles: Record<string,string>={cliente:'customer',tecnico:'technician',loja:'company',admin:'admin'};
     const requested=sessionStorage.getItem('instalei-after-google')??undefined;
     sessionStorage.removeItem('instalei-after-google');
-    const destination=destinationAfterLogin(roles[role]??role,requested);
+    const destination = reload && !requested && (role === 'tecnico' || role === 'loja')
+      ? (role === 'loja' ? '/loja/profile' : '/tecnico/perfil') : destinationAfterLogin(roles[role] ?? role, requested);
     if(reload)window.location.replace(destination);else navigate(destination,{replace:true});
   };
 
@@ -122,7 +127,6 @@ const GoogleAuthCallback: React.FC = () => {
   if (showTypeSelector) {
     return (
       <UserTypeSelector
-        isOpen={showTypeSelector}
         onSelect={handleUserTypeSelection}
         userEmail={userEmail}
       />
@@ -130,12 +134,7 @@ const GoogleAuthCallback: React.FC = () => {
   }
 
   return (
-    <div className="flex items-center justify-center min-h-screen">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-        <p className="text-muted-foreground">Processando login...</p>
-      </div>
-    </div>
+    <main className="journey-loading" role="status"><span/>Concluindo sua entrada…</main>
   );
 };
 

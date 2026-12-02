@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronRight, House, LayoutGrid, Store, Wrench, UserRound, ShieldCheck } from 'lucide-react';
 import { areas, activePage, type Area } from './navigation';
+import { Sheet, SheetContent, SheetTitle, SheetDescription, SheetTrigger } from '@/components/ui/sheet';
 import Navbar from './Navbar';
 import Footer from './Footer';
 
@@ -56,31 +57,25 @@ export default function Workspace({
           {navigation}
         </aside>
         <main className="ux-work-main" id="conteudo">
-          <div className="ux-work-trail">
+          <nav className="ux-work-trail" aria-label="Caminho da página">
             <Link to="/" aria-label="Início">
               <House size={15} />
             </Link>
             <ChevronRight size={13} />
             <Link to={section.home}>{section.label}</Link>
             <ChevronRight size={13} />
-            <span>{selected?.label ?? title}</span>
-          </div>
-          <button
-            className="ux-work-menu"
-            type="button"
-            aria-expanded={mobile}
-            aria-controls="portal-submenu"
-            onClick={() => setMobile((v) => !v)}
-          >
-            <LayoutGrid size={17} aria-hidden="true" />
-            {mobile ? 'Fechar menu do portal' : 'Abrir menu do portal'}
-            <ChevronDown size={15} aria-hidden="true" />
-          </button>
-          {mobile && (
-            <div id="portal-submenu" className="ux-mobile-rail">
+            <span aria-current="page">{title === section.label ? 'Visão geral' : title}</span>
+          </nav>
+          <Sheet open={mobile} onOpenChange={setMobile}>
+            <SheetTrigger asChild>
+              <button type="button" className="ux-work-menu"><LayoutGrid size={17} aria-hidden="true"/> Menu do portal <ChevronDown size={15} aria-hidden="true"/></button>
+            </SheetTrigger>
+            <SheetContent side="left" className="portal-drawer">
+              <SheetTitle>{section.label}</SheetTitle>
+              <SheetDescription className="sr-only">Escolha uma página do seu painel.</SheetDescription>
               {navigation}
-            </div>
-          )}
+            </SheetContent>
+          </Sheet>
           <header className="ux-work-heading">
             <div>
               <h1>{title}</h1>

@@ -28,7 +28,7 @@ const PublicLayout: React.FC<PublicLayoutProps> = ({
         <PhotoHeading title={title} description={subtitle} photo="oficina"/>
       )}
       
-      <main className={cn("flex-1", className)}>
+      <main id="conteudo" className={cn("flex-1", className)}>
         {children}
       </main>
       

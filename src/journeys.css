@@ -1,0 +1,128 @@
+/* Entry points share the same typography, photography and form controls. */
+.role-picker, .account-page {
+  color: var(--surface-ink);
+  font-family: var(--brand-body);
+  background: radial-gradient(ellipse at 90% 0%, #e8eeff, transparent 52%), #f6f8fc;
+}
+.role-wrap { max-width: 1190px; margin: auto; padding: clamp(28px,5vw,72px) clamp(18px,4vw,48px); }
+.role-intro { margin-bottom: clamp(24px,3vw,40px); }
+.role-intro h1, .account-heading h1, .account-card > [role=status] h1 {
+  color: #142038; font: 900 clamp(2.1rem,4vw,3.65rem)/1.08 var(--brand-display);
+  letter-spacing: -.055em; margin: 0; text-wrap: balance;
+}
+.role-intro p, .account-heading p { color: #4c5b70; line-height: 1.55; margin: 12px 0 0; }
+.role-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(14px,2vw,24px); }
+.role-card {
+  display: flex; flex-direction: column; overflow: hidden; background: white; color: #142038;
+  border: 1px solid #d7dfeb; border-radius: 21px; box-shadow: var(--surface-shadow); text-decoration: none;
+}
+.role-photo { aspect-ratio: 2.1; overflow: hidden; background: #18263e; }
+.role-photo img, .account-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.role-copy { padding: 28px 22px 21px; display: flex; flex-direction: column; flex: 1; position: relative; }
+.role-icon {
+  position: absolute; top: -22px; left: 22px; width: 42px; height: 42px; display: grid; place-items:center;
+  border-radius: 13px; background: #1d47cd; color: white; border: 3px solid white;
+}
+.role-card:nth-child(2) .role-icon { background: #176459; }
+.role-card:nth-child(3) .role-icon { background: #96521d; }
+.role-copy h2 { font: 700 1.7rem/1.18 var(--brand-body); letter-spacing: -.045em; margin: 0; }
+.role-copy p { margin: 8px 0 24px; line-height: 1.55; color: #4c5b70; }
+.role-action { margin-top: auto; padding-top: 15px; border-top: 1px solid #e2e7f0; color: #193fac; font-weight: 700; }
+.role-card:hover { text-decoration: none; border-color: #91a9e5; box-shadow: var(--surface-elevated); }
+.role-card:hover .role-action { text-decoration: underline; text-underline-offset: 3px; }
+.account-frame {
+  display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,.9fr); align-items: start; gap: clamp(30px,5vw,80px);
+  max-width: 1150px; margin: 0 auto; padding: clamp(24px,4vw,62px) clamp(20px,4vw,56px);
+}
+.account-content { min-width:0; }
+.account-card {
+  padding: clamp(22px,3.25vw,43px); width:100%; background:white; border:1px solid var(--surface-line);
+  border-radius:22px; box-shadow:var(--surface-shadow);
+}
+.account-card :is(input:not([type=radio]),select,textarea) {
+  display:block; width:100%; min-width:0; min-height:46px; background:#fff; color:#17243b;
+  border:1px solid #b5c1d2; border-radius:10px; padding:9px 13px; font:400 1rem/1.35 var(--brand-body);
+}
+.account-card .relative input { padding-right:46px; }
+.account-card :is(input,select,textarea):focus-visible { outline:3px solid #a0b7ff; outline-offset:1px; border-color:#184cc6; }
+.account-card :is(.ux-form-fields,.account-fields) { display:grid; gap:15px; }
+.account-fields { min-width:0; border:0; padding:0; margin:0; }
+.account-fields + .account-fields { border-top:1px solid #e0e6ef; padding-top:8px; margin-top:4px; }
+.account-fields legend { font:700 1.06rem/1.35 var(--brand-body); color:#253650; margin-bottom:13px; }
+.account-card .ux-form-fields label { display:grid; gap:6px; font-size:.94rem; font-weight:700; }
+.account-fields p, .account-card .ux-form-fields > p { font-size:.88rem; color:#4b5b72; line-height:1.5; }
+.account-fields p { margin: -6px 0 0; }
+.account-card [role=alert] { border-radius:10px; background:#fff1ed; color:#8e321a; padding:12px; }
+.account-heading { margin-bottom:22px; }
+.account-heading h1, .account-card > [role=status] h1 { font-size:clamp(1.9rem,3.2vw,2.75rem); }
+.account-photo {
+  position:sticky; top:90px; border-radius:24px; overflow:hidden; aspect-ratio: .81; max-height:570px;
+  box-shadow:var(--surface-elevated); background:#18263e;
+}
+.account-back { min-height:40px; display:inline-flex; align-items:center; gap:3px; padding:0 4px 0 0; color:#25499d; font-weight:700; margin-bottom:10px; }
+.account-google { height:46px; color:#15243b; border:1px solid #bdc8da; border-radius:10px; background:#fff; }
+.account-divider { display:flex; align-items:center; gap:12px; margin:20px 0; font-size:.85rem; color:#546178; }
+.account-divider::before,.account-divider::after { content:''; flex:1; border-top:1px solid #dce3ec; }
+.account-card button[type=submit] { min-height:46px; width:100%; border-radius:11px; background:#1744cb; color:#fff; font-weight:700; }
+.account-card button[type=submit]:hover { background:#1235a2; }
+.account-card button:disabled { opacity:.66; cursor:wait; }
+.account-card .ux-link { min-height:40px; }
+.account-switch { text-align:center; margin:28px 0 0; color:#536177; }
+.account-switch a { color:#193fac; font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+.account-note { background:#edf3ff; padding:12px; border-radius:10px; margin-bottom:16px; }
+.google-roles { display:grid; gap:10px; margin:0 0 18px; }
+.google-roles label { display:flex; align-items:center; gap:12px; border:1px solid #cbd4e2; border-radius:12px; padding:14px; cursor:pointer; }
+.google-roles label:has(:checked) { border-color:#5478dc; background:#f1f5ff; }
+.google-roles span { flex:1; }.google-roles strong,.google-roles small { display:block; }.google-roles input { accent-color:#244bcb; }
+
+.journey-loading { min-height:55vh; display:flex; align-items:center; justify-content:center; gap:12px; font:700 1rem var(--brand-body); color:#334767; }
+.journey-loading span { width:20px; height:20px; border:2px solid #d4def2; border-top-color:#2451cf; border-radius:50%; animation:journey-spin .8s linear infinite; }
+@keyframes journey-spin { to { transform:rotate(360deg); } }
+.ux-work-content [role=tablist], .ux-work-content .partner-nav, .ux-work-content .cp-tabs {
+  display:flex; flex-wrap:wrap; justify-content:flex-start; align-items:stretch; gap:4px; padding:5px;
+  height:auto; max-width:100%; width:fit-content; background:#ecf0f7; border:1px solid #d6deeb; border-radius:13px;
+}
+.ux-work-content [role=tablist] [role=tab], .ux-work-content .partner-nav a, .ux-work-content .cp-tabs button {
+  min-width:0; min-height:40px; height:auto; white-space:normal; text-align:center; line-height:1.25; color:#384961; border-radius:9px;
+}
+.ux-work-content [role=tab][data-state=active], .ux-work-content .partner-nav a[aria-current=page],
+.ux-work-content .cp-tabs button[aria-pressed=true] { background:#fff; color:#193eaa; box-shadow:0 1px 5px #233d651e; }
+.ux-work-content [role=tabpanel] { min-width:0; }
+.ux-work-content input, .ux-work-content select, .ux-work-content textarea { max-width:100%; }
+.ux-work-content :is(.text-violet-700,.text-violet-800) { color:#2344a8; }
+.ux-work-content button.bg-violet-700 { background:#193fc3; color:#fff; }
+.ux-legal { max-width:850px; margin:auto; padding:clamp(20px,4vw,50px) 18px; }
+.ux-legal > div, .ux-legal section { min-width:0; }
+.ux-legal section,.ux-legal .bg-white { border-radius:16px; }
+.ux-legal .prose section { padding:clamp(16px,3vw,28px); border:1px solid var(--surface-line); background:white; }
+.ux-legal .prose h2 { font:700 1.32rem/1.3 var(--brand-body); color:var(--surface-ink); }
+.ux-work-trail span { overflow-wrap:anywhere; }
+.ux-work-menu:focus-visible, .role-card:focus-visible { outline:3px solid #4575e8; outline-offset:3px; }
+@media (max-width:840px) {
+  .ux-work-content [role=tablist], .ux-work-content .partner-nav, .ux-work-content .cp-tabs { width:100%; }
+  .ux-work-content [role=tablist] [role=tab], .ux-work-content .partner-nav a, .ux-work-content .cp-tabs button { flex:1 1 auto; min-height:44px; }
+  .ux-work-main { min-width:0; }
+}
+@media (max-width:720px) {
+  .role-grid,.account-frame { grid-template-columns:minmax(0,1fr); }
+  .role-card { flex-direction:row; }
+  .role-photo { flex:0 0 28%; aspect-ratio:auto; position:relative; }
+  .role-photo img { position:absolute; inset:0; }
+  .role-copy { padding:16px; }.role-icon { display:none; }
+  .role-copy h2 { font-size:1.35rem; }.role-copy p { font-size:.94rem; margin:4px 0 10px; }
+  .role-action { padding-top:8px; font-size:.9rem; }
+  .account-frame { padding:18px 14px 32px; }
+  .account-photo { display:none; }
+  .account-card { border-radius:17px; }
+  .ux-search-dialog, .ux-drawer { max-height:90dvh; overflow-y:auto; }
+}
+@media (prefers-reduced-motion: reduce) { .journey-loading span { animation:none; } }
+.ux-crumbs { background:#f8faff; border-color:#dce3ef; }
+.portal-drawer { width:min(90vw,360px); max-height:100dvh; overflow:auto; padding:26px 18px; font-family:var(--brand-body); color:var(--surface-ink); }
+.portal-drawer nav section { margin-top:20px; }.portal-drawer nav h3 { margin:0 0 5px 10px; font-size:.78rem; color:#55657b; font-weight:700; }
+.portal-drawer nav a { display:flex; align-items:center; gap:12px; padding:10px 13px; min-height:44px; border-radius:9px; font-size:.96rem; }
+.portal-drawer nav a[aria-current] { background:#edf2ff; color:#1941bd; font-weight:700; box-shadow:inset 3px 0 #3157df; }
+.ux-workspace .ux-work-menu { color:#1c3b80; border:1px solid #c6d3e9; }
+@media(max-width:840px) {
+  .ux-workspace .ux-work-menu { min-height:44px; margin-block:0 12px; padding:10px 14px; }
+}

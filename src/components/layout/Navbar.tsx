@@ -38,7 +38,7 @@ export default function Navbar({ area }: { area?: Area }) {
   const [query, setQuery] = useState('');
   const returnFocus = useRef<HTMLButtonElement>(null);
   const publicMenu = publicMenuFor(account);
-  const groups = area ? [...areas[area].groups, ...publicMenu] : publicMenu;
+  const groups = publicMenu;
   const searchGroups: MenuGroup[] = [
     ...(account ? [{ label: 'Minha conta', items: [{ label: 'Meu painel', to: areas[account].home, icon: LayoutGrid }] }] : []),
     { label: 'Atalhos', items: homeShortcuts[account ?? 'cliente'] },
@@ -175,7 +175,7 @@ export default function Navbar({ area }: { area?: Area }) {
                 </button>
               </SheetTrigger>
               <SheetContent className="ux-drawer">
-                <SheetTitle>{area ? areas[area].label : 'Menu do Instalei'}</SheetTitle>
+                <SheetTitle>{'Menu do Instalei'}</SheetTitle>
                 <SheetDescription className="sr-only">Escolha uma página</SheetDescription>
                 <nav aria-label="Navegação móvel">
                   {account && (
@@ -261,7 +261,10 @@ export default function Navbar({ area }: { area?: Area }) {
                   ? 'Detalhes do produto'
                   : pathname.startsWith('/store/category/')
                     ? 'Categoria do catálogo'
-                    : (current?.label ?? 'Página não encontrada')}
+                    : pathname.startsWith('/indicacao/') ? 'Indicação de produto'
+                  : pathname === '/reset-password' ? 'Redefinir senha'
+                  : pathname === '/auth/callback' ? 'Acesso à conta'
+                  : (current?.label ?? 'Página não encontrada')}
             </span>
           </div>
         </nav>

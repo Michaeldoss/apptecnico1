@@ -1,23 +1,27 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Building, Eye, EyeOff, Mail, UserRound, Wrench } from 'lucide-react';
+import { useRef, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ChevronLeft, Eye, EyeOff, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { equipmentTypeLabels } from '@/types/equipment';
 import { brazilianStates } from '@/types/technician';
+import { destinationAfterLogin, requestedPath } from '@/components/layout/navigation';
 import GoogleLoginButton from './GoogleLoginButton';
 
 const profiles = {
-  client: { type: 'customer', title: 'Cliente', icon: UserRound, next: 'Cadastre suas máquinas e abra um chamado.' },
-  technician: { type: 'technician', title: 'Técnico', icon: Wrench, next: 'Informe sua região e o equipamento que você atende para aparecer na busca.' },
-  store: { type: 'company', title: 'Lojista', icon: Building, next: 'Cadastre sua loja para publicar produtos e gerenciar o estoque.' },
+  client: { type: 'customer', title: 'Cliente', next: 'Cadastre suas máquinas e abra um chamado.' },
+  technician: { type: 'technician', title: 'Técnico', next: 'Informe sua região e o equipamento que você atende para aparecer na busca.' },
+  store: { type: 'company', title: 'Lojista', next: 'Cadastre sua loja para publicar produtos e gerenciar o estoque.' },
 } as const;
 type Kind = keyof typeof profiles;
 
-export default function UserRegistrationForm({ userType, onBack }: { userType: Kind; onBack: () => void }) {
+export default function UserRegistrationForm({ userType }: { userType: Kind }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const { state } = useLocation();
+  const requested = requestedPath(state?.from);
+  const draft = state?.registrationDraft ?? {};
   const profile = profiles[userType];
-  const Icon = profile.icon;
   const { signup } = useAuth();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -29,12 +33,15 @@ export default function UserRegistrationForm({ userType, onBack }: { userType: K
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    const fields = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const fields = new FormData(form);
     const value = (key: string) => String(fields.get(key) ?? '').trim();
     const password = String(fields.get('password') ?? '');
     setProblem('');
     if (password !== fields.get('confirm')) {
-      setProblem('As senhas não coincidem. Confira a confirmação da senha.');
+      const input = form.elements.namedItem('confirm') as HTMLInputElement;
+      input.setCustomValidity('As senhas precisam ser iguais.');
+      input.reportValidity();
       return;
     }
     const email = value('email').toLowerCase();
@@ -52,7 +59,7 @@ export default function UserRegistrationForm({ userType, onBack }: { userType: K
       } else if (result.requiresConfirmation) {
         setWaitingEmail(email);
       } else {
-        navigate(result.redirectPath || '/login', { replace: true });
+        navigate(result.userType ? destinationAfterLogin(result.userType, requested) : result.redirectPath || '/login', { replace: true });
       }
     } catch {
       setProblem('Não foi possível conectar ao Instalei. Tente novamente.');
@@ -79,48 +86,60 @@ export default function UserRegistrationForm({ userType, onBack }: { userType: K
   }
 
   return (
-    <section className="w-full max-w-md mx-auto ux-form bg-white">
+    <section className="account-card">
       {waitingEmail ? (
         <div className="space-y-4" role="status">
           <Mail aria-hidden="true" className="text-primary" />
           <h1 className="text-2xl">Confirme seu e-mail</h1>
           <p>Procure a mensagem do Instalei em <strong className="break-all">{waitingEmail}</strong>. Abra o link para ativar sua conta de {profile.title.toLowerCase()}.</p>
           <p>Se já tiver uma conta com esse e-mail, você pode entrar ou recuperar sua senha.</p>
-          <Button asChild><Link to="/login">Ir para o login</Link></Button>
+          <Button asChild><Link to="/login" state={state}>Ir para o login</Link></Button>
           <Button variant="outline" type="button" disabled={busy || resent} onClick={resend}>
             {resent ? 'Reenvio solicitado' : 'Reenviar confirmação'}
           </Button>
           {problem && <p role="alert">{problem}</p>}
-          <Link className="ux-link" to="/forgot-password">Recuperar senha</Link>
+          <Link className="ux-link" to="/forgot-password" state={state}>Recuperar senha</Link>
         </div>
       ) : (
         <>
-          <button className="ux-link" type="button" onClick={onBack}>Escolher outro perfil</button>
-          <Icon className="my-3 text-primary" aria-hidden="true" />
-          <h1 className="text-2xl">Cadastro de {profile.title.toLowerCase()}</h1>
-          <p className="my-3">{profile.next}</p>
-          <GoogleLoginButton userType={userType} />
-          <p className="my-3 text-center text-sm">ou cadastre-se com e-mail</p>
-          <form className="ux-form-fields" onSubmit={submit}>
-            {userType === 'store' && <label>Nome da loja<input name="loja" required autoComplete="organization" minLength={2} maxLength={120} /></label>}
-            <label>{userType === 'store' ? 'Nome do responsável' : 'Seu nome'}<input name="nome" required autoComplete="name" minLength={2} maxLength={100} /></label>
+          <button className="account-back" type="button" onClick={() => {
+            const values = formRef.current && new FormData(formRef.current);
+            const registrationDraft = { ...draft };
+            for (const key of ['nome', 'email', 'loja', 'cidade', 'estado', 'equipamento']) {
+              if (values?.has(key)) registrationDraft[key] = String(values.get(key) ?? '');
+            }
+            navigate('/register', { state: { ...state, registrationDraft } });
+          }}><ChevronLeft size={16} />Trocar perfil</button>
+          <header className="account-heading">
+            <h1>Cadastro de {profile.title.toLowerCase()}</h1><p>{profile.next}</p>
+          </header>
+          <GoogleLoginButton userType={userType} returnTo={requested} />
+          <p className="account-divider">ou cadastre-se com e-mail</p>
+          <form ref={formRef} className="ux-form-fields" onSubmit={submit}
+            onInput={() => (formRef.current?.elements.namedItem('confirm') as HTMLInputElement | null)?.setCustomValidity('')}>
+            <fieldset className="account-fields"><legend>{userType === 'store' ? 'Dados da loja' : userType === 'technician' ? 'Dados de atendimento' : 'Seus dados'}</legend>
+            {userType === 'store' && <label>Nome da loja<input name="loja" defaultValue={draft.loja ?? ''} required autoComplete="organization" minLength={2} maxLength={120} /></label>}
+            <label>{userType === 'store' ? 'Nome do responsável' : 'Seu nome'}<input name="nome" defaultValue={draft.nome ?? ''} required autoComplete="name" minLength={2} maxLength={100} /></label>
             {userType === 'technician' && <>
-              <label>Cidade de atendimento<input name="cidade" required autoComplete="address-level2" minLength={2} maxLength={100} /></label>
-              <label>Estado<select name="estado" required defaultValue=""><option value="">Selecione o estado</option>{brazilianStates.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label>
-              <label>Equipamento principal<select name="equipamento" required defaultValue=""><option value="">Selecione o equipamento</option>{Object.entries(equipmentTypeLabels).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+              <label>Cidade de atendimento<input name="cidade" defaultValue={draft.cidade ?? ''} required autoComplete="address-level2" minLength={2} maxLength={100} /></label>
+              <label>Estado<select name="estado" required defaultValue={draft.estado ?? ''}><option value="">Selecione o estado</option>{brazilianStates.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label>
+              <label>Equipamento principal<select name="equipamento" required defaultValue={draft.equipamento ?? ''}><option value="">Selecione o equipamento</option>{Object.entries(equipmentTypeLabels).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
               <p className="text-sm">Seu nome, sua região e suas especialidades aparecem na busca de técnicos. Você pode incluir outros equipamentos no painel.</p>
             </>}
-            <label>E-mail<input name="email" type="email" autoComplete="email" required maxLength={255} /></label>
+            </fieldset>
+            <fieldset className="account-fields"><legend>Dados de acesso</legend>
+            <label>E-mail<input name="email" defaultValue={draft.email ?? ''} type="email" autoComplete="email" required maxLength={255} /></label>
             <label>Senha<input name="password" type={visible ? 'text' : 'password'} autoComplete="new-password" required minLength={8} maxLength={128} aria-describedby="password-rules" /></label>
             <p id="password-rules" className="text-sm">Use pelo menos 8 caracteres, com maiúscula, minúscula, número e um símbolo como ! ou @.</p>
             <label>Confirmar senha<input name="confirm" type={visible ? 'text' : 'password'} autoComplete="new-password" required /></label>
             <button className="ux-link justify-self-start" type="button" aria-pressed={visible} onClick={() => setVisible(!visible)}>
               {visible ? <EyeOff size={16} /> : <Eye size={16} />} {visible ? 'Ocultar senhas' : 'Mostrar senhas'}
             </button>
+            </fieldset>
             {problem && <p role="alert" className="ux-notice">{problem}</p>}
-            <Button type="submit" disabled={busy}>{busy ? 'Criando conta…' : 'Criar minha conta'}</Button>
+            <Button className="account-submit" type="submit" disabled={busy}>{busy ? 'Criando conta…' : 'Criar minha conta'}</Button>
           </form>
-          <p className="mt-4">Já tem conta? <Link className="ux-link" to="/login">Entrar</Link></p>
+          <p className="account-switch">Já tem conta? <Link className="ux-link" to="/login" state={state}>Entrar</Link></p>
         </>
       )}
     </section>

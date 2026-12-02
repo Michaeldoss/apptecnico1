@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import TechnicianLayout from '@/components/layout/TechnicianLayout';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, Filter, Plus } from 'lucide-react';
+import { Search, Plus } from 'lucide-react';
 import { useTransacoes } from '@/hooks/useTransacoes';
 import TransacaoCard from '@/components/payments/TransacaoCard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -31,7 +31,7 @@ const TechnicianPayments = () => {
 
   if (isLoading) {
     return (
-      <TechnicianLayout title="Pagamentos">
+      <TechnicianLayout title="Ganhos">
         <div className="flex items-center justify-center h-64">
           <div className="text-center">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-tech-primary mx-auto"></div>
@@ -43,7 +43,7 @@ const TechnicianPayments = () => {
   }
 
   return (
-    <TechnicianLayout title="Pagamentos">
+    <TechnicianLayout title="Ganhos">
       <div className="space-y-6">
         {/* Informativo sobre intermediação */}
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
@@ -114,16 +114,14 @@ const TechnicianPayments = () => {
           <div className="relative w-full max-w-sm">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
+              aria-label="Buscar ganhos"
               placeholder="Buscar por serviço ou meio de pagamento"
               className="pl-8"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
-          <Button variant="outline">
-            <Filter className="h-4 w-4 mr-2" />
-            Filtrar
-          </Button>
+
         </div>
 
         {/* Lista de Transações */}

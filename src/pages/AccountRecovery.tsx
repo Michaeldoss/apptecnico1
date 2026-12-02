@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import PublicLayout from '@/components/layout/PublicLayout';
-import PhotoHeading from '@/components/layout/PhotoHeading';
+import { passwordSchema } from '@/lib/validation';
+import AccountLayout from '@/components/auth/AccountLayout';
 export default function AccountRecovery({ reset = false }: { reset?: boolean }) {
+  const { state } = useLocation();
   const [valid, setValid] = useState<boolean | null>(reset ? null : true);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -33,6 +34,10 @@ export default function AccountRecovery({ reset = false }: { reset?: boolean }) 
     }
     setBusy(true);
     try {
+      if (reset) {
+        const validation = await passwordSchema.safeParseAsync(String(form.get('password')));
+        if (!validation.success) { setError(validation.error.issues[0].message); return; }
+      }
       const result = reset
         ? await supabase.auth.updateUser({ password: String(form.get('password')) })
         : await supabase.auth.resetPasswordForEmail(String(form.get('email')).trim(), {
@@ -51,18 +56,12 @@ export default function AccountRecovery({ reset = false }: { reset?: boolean }) 
     }
   }
   return (
-    <PublicLayout>
-      <PhotoHeading
-        title={reset ? 'Redefinir senha' : 'Recuperar senha'}
-        description={
-          reset
-            ? 'Escolha uma nova senha para sua conta.'
-            : 'Receba o link de recuperação no seu e-mail de cadastro.'
-        }
-        photo="bancada"
-      />
-      <section className="in-frame ux-section ux-recovery">
-        <div className="ux-form">
+    <AccountLayout photo="bancada">
+      <section className="account-card">
+        <header className="account-heading">
+          <h1>{reset ? 'Redefinir senha' : 'Recuperar senha'}</h1>
+          <p>{reset ? 'Escolha uma nova senha para sua conta.' : 'Vamos enviar um link para o e-mail do seu cadastro.'}</p>
+        </header>
           {done ? (
             <div role="status">
               <h2>{reset ? 'Senha atualizada' : 'Verifique seu e-mail'}</h2>
@@ -74,7 +73,7 @@ export default function AccountRecovery({ reset = false }: { reset?: boolean }) 
             </div>
           ) : valid === false ? (
             <p>
-              O link expirou ou a sessão é inválida. <Link to="/forgot-password">Solicitar outro link</Link>
+              O link expirou ou a sessão é inválida. <Link to="/forgot-password" state={state}>Solicitar outro link</Link>
             </p>
           ) : valid === null ? (
             <p role="status">Verificando link…</p>
@@ -87,12 +86,13 @@ export default function AccountRecovery({ reset = false }: { reset?: boolean }) 
                     <input
                       type="password"
                       name="password"
-                      minLength={8}
+                      minLength={8} maxLength={128} aria-describedby="new-password-rules"
                       placeholder="Pelo menos 8 caracteres"
                       autoComplete="new-password"
                       required
                     />
                   </label>
+                  <p id="new-password-rules">Use pelo menos 8 caracteres, com maiúscula, minúscula, número e um símbolo como ! ou @.</p>
                   <label>
                     Confirmar senha
                     <input type="password" name="confirm" autoComplete="new-password" required />
@@ -110,11 +110,10 @@ export default function AccountRecovery({ reset = false }: { reset?: boolean }) 
               </button>
             </form>
           )}
-          <Link className="ux-link" to="/login">
+          <Link className="ux-link" to="/login" state={state}>
             Voltar para entrar
           </Link>
-        </div>
       </section>
-    </PublicLayout>
+    </AccountLayout>
   );
 }

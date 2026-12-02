@@ -251,19 +251,21 @@ export function activePage(groups: MenuGroup[], path: string) {
     .filter(({ url }) => path === url || path.startsWith(url + '/'))
     .sort((a, b) => b.url.length - a.url.length)[0]?.entry;
 }
+export function requestedPath(from?: { pathname?: string; search?: string; hash?: string }) {
+  return typeof from?.pathname === 'string' ? from.pathname + (from.search || '') + (from.hash || '') : undefined;
+}
 export function destinationAfterLogin(role: string, requested?: string) {
   const area = areaForRole(role);
   if (!area) return '/';
-  const path = requested?.split(/[?#]/)[0];
-  if (path && /^\/(?:lojas-parceiras|indicacao|marketplace\/produto|produto)\/[a-f0-9-]{36}$/i.test(path) && requested === path) return path;
-  if (requested && ['/lojas-parceiras','/minhas-compras','/carrinho','/checkout'].includes(requested)) return requested;
-  const page = path && activePage(areas[area].groups, path);
-  return page && requested && !requested.includes('\\') ? requested : areas[area].home;
+  if (!requested || !requested.startsWith('/') || requested.startsWith('//') || /[\\\x00-\x1f]/.test(requested)) return areas[area].home;
+  const path = requested.split(/[?#]/)[0];
+  if (/^\/(?:lojas-parceiras|indicacao|marketplace\/produto|produto)\/[a-f0-9-]{36}$/i.test(path)) return requested;
+  if (['/lojas-parceiras','/minhas-compras','/carrinho','/checkout'].includes(path)) return requested;
+  return activePage(areas[area].groups, path) ? requested : areas[area].home;
 }
 export const extraPages = [
   item('Recuperar senha', '/forgot-password', UserRound),
-  item('Redefinir senha', '/reset-password', UserRound),
-  item('Minha lista de cotação', '/carrinho', ShoppingBag),
+  item('Minha lista de cotação', '/carrinho', ShoppingBag, '/checkout'),
   item('Privacidade', '/privacy', ShieldCheck),
   item('Termos de uso', '/terms', FileText),
   item('Marketplace', '/marketplace', Store),

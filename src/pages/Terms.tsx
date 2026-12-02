@@ -2,8 +2,7 @@ import PhotoHeading from '@/components/layout/PhotoHeading';
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import Navbar from '@/components/layout/Navbar';
-import Footer from '@/components/layout/Footer';
+import PublicLayout from '@/components/layout/PublicLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Shield, Scale, Users, FileText, Clock, Mail } from 'lucide-react';
@@ -104,10 +103,10 @@ const Terms = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-light font-inter">
-      <Navbar /><PhotoHeading title="Termos de uso" description="Condições de uso da plataforma Instalei." photo="bancada"/>
+    <PublicLayout>
+      <PhotoHeading title="Termos de uso" description="Condições de uso da plataforma Instalei." photo="bancada"/>
 
-      <main className="container mx-auto px-4 py-12 max-w-4xl">
+      <div className="ux-legal">
         {/* Header */}
 
 
@@ -199,10 +198,9 @@ const Terms = () => {
             Este documento foi atualizado em {lastUpdated}.
           </p>
         </div>
-      </main>
+      </div>
 
-      <Footer />
-    </div>
+    </PublicLayout>
   );
 };
 

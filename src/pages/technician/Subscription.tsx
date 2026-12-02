@@ -9,6 +9,7 @@ import { useSubscription } from '@/hooks/useSubscription';
 import { useToast } from '@/hooks/use-toast';
 
 const TechnicianSubscription = () => {
+  const [tab, setTab] = React.useState('current');
   const { subscription, loading, upgradePlan, checkLimit } = useSubscription();
   const { toast } = useToast();
 
@@ -49,17 +50,8 @@ const TechnicianSubscription = () => {
   }
 
   return (
-    <TechnicianLayout title="Gerenciar Planos">
-      <div className="min-h-screen bg-gradient-to-br from-background via-muted/20 to-background">
-        {/* Header com gradiente */}
-        <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-primary via-primary-dark to-primary p-8 mb-8 shadow-lg">
-          <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNSI+PHBhdGggZD0iTTM2IDE2YzAtMi4yMSAxLjc5LTQgNC00czQgMS43OSA0IDQtMS43OSA0LTQgNC00LTEuNzktNC00em0wIDI0YzAtMi4yMSAxLjc5LTQgNC00czQgMS43OSA0IDQtMS43OSA0LTQgNC00LTEuNzktNC00eiIvPjwvZz48L2c+PC9zdmc+')] opacity-30"></div>
-          <div className="relative z-10">
-            <h1 className="text-3xl font-bold text-white mb-2">Escolha o Plano Ideal</h1>
-            <p className="text-white/90">Encontre o plano perfeito para expandir seus negócios</p>
-          </div>
-        </div>
-
+    <TechnicianLayout title="Planos" subtitle="Consulte seu plano atual, os limites de atendimento e as opções disponíveis.">
+      <div>
         {/* Alerta de limite atingido */}
         {shouldShowServiceCallAlert() && (
           <div className="p-5 bg-gradient-to-r from-warning/10 via-warning/5 to-transparent border-l-4 border-warning rounded-xl mb-6 shadow-sm animate-fade-in">
@@ -79,7 +71,7 @@ const TechnicianSubscription = () => {
           </div>
         )}
 
-        <Tabs defaultValue="current" className="w-full">
+        <Tabs value={tab} onValueChange={setTab} className="w-full">
           <TabsList className="grid w-full grid-cols-2 bg-card border border-border p-1 rounded-xl shadow-sm">
             <TabsTrigger 
               value="current"
@@ -104,10 +96,7 @@ const TechnicianSubscription = () => {
                   expiresAt={subscription.expiresAt}
                   daysRemaining={subscription.daysRemaining}
                   limits={subscription.limits}
-                  onUpgrade={() => {
-                    const upgradeTab = document.querySelector('[value="plans"]') as HTMLButtonElement;
-                    upgradeTab?.click();
-                  }}
+                  onUpgrade={() => setTab('plans')}
                 />
                 
                 <CommissionSummary commissions={subscription.commissions} />

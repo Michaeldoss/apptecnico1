@@ -2,15 +2,14 @@ import PhotoHeading from '@/components/layout/PhotoHeading';
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import Navbar from '@/components/layout/Navbar';
-import Footer from '@/components/layout/Footer';
+import PublicLayout from '@/components/layout/PublicLayout';
 
 const Privacy = () => {
   return (
-    <div className="min-h-screen bg-white">
-      <Navbar /><PhotoHeading title="Política de privacidade" description="Uso de informações e canais de contato." photo="bancada"/>
+    <PublicLayout>
+      <PhotoHeading title="Política de privacidade" description="Uso de informações e canais de contato." photo="bancada"/>
 
-      <main className="section-padding">
+      <div className="ux-legal">
         <div className="container-standard max-w-4xl">
 
 
@@ -128,10 +127,9 @@ const Privacy = () => {
             </div>
           </div>
         </div>
-      </main>
+      </div>
 
-      <Footer />
-    </div>
+    </PublicLayout>
   );
 };
 
