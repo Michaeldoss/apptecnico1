@@ -6,12 +6,10 @@ import SubscriptionPlans from '@/components/subscription/SubscriptionPlans';
 import CurrentPlanStatus from '@/components/subscription/CurrentPlanStatus';
 import CommissionSummary from '@/components/subscription/CommissionSummary';
 import { useSubscription } from '@/hooks/useSubscription';
-import { useToast } from '@/hooks/use-toast';
 
 const TechnicianSubscription = () => {
   const [tab, setTab] = React.useState('current');
   const { subscription, loading, upgradePlan, checkLimit } = useSubscription();
-  const { toast } = useToast();
 
   const handleUpgrade = async (planId: string, paymentMethod: string) => {
     console.log('Upgrade para plano:', planId, 'Método:', paymentMethod);
@@ -77,13 +75,13 @@ const TechnicianSubscription = () => {
               value="current"
               className="rounded-lg font-medium transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md"
             >
-              Plano Atual
+              Meu plano
             </TabsTrigger>
             <TabsTrigger 
               value="plans"
               className="rounded-lg font-medium transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md"
             >
-              Upgrade
+              Comparar planos
             </TabsTrigger>
           </TabsList>
 

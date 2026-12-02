@@ -216,7 +216,9 @@ export default function SellerProgram() {
     onSuccess: refresh,
   });
   if (q.isPending) return <p role="status">Consultando programa da loja…</p>;
-  if (q.isError || !q.data) return <LoadError retry={q.refetch} />;
+  if (q.isError || !q.data || !Array.isArray(q.data.products) || !Array.isArray(q.data.quotes)) {
+    return <LoadError retry={q.refetch} />;
+  }
   const { enabled, products, quotes } = q.data;
   return (
     <div className="cp-stack">
