@@ -250,7 +250,8 @@ export function destinationAfterLogin(role: string, requested?: string) {
   const area = areaForRole(role);
   if (!area) return '/';
   const path = requested?.split(/[?#]/)[0];
-  if (path && /^\/lojas-parceiras\/[a-f0-9-]{36}$/i.test(path) && requested === path) return path;
+  if (path && /^\/(?:lojas-parceiras|indicacao)\/[a-f0-9-]{36}$/i.test(path) && requested === path) return path;
+  if (requested === '/lojas-parceiras') return requested;
   const page = path && activePage(areas[area].groups, path);
   return page && requested && !requested.includes('\\') ? requested : areas[area].home;
 }

@@ -5,6 +5,7 @@ import { Boxes, Package, ShoppingBag } from 'lucide-react';
 import PublicLayout from '@/components/layout/PublicLayout';
 import PhotoHeading from '@/components/layout/PhotoHeading';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/hooks/useCart';
 import { formatCurrency } from '@/lib/format';
 import { products } from '@/data/products';
@@ -25,6 +26,7 @@ export default function Catalog({
   mode?: 'parts' | 'machines' | 'item' | 'cart' | 'publish' | 'reference';
 }) {
   const { id, codigo } = useParams();
+  const {user}=useAuth();
   const [params] = useSearchParams();
   const rawRef = params.get('ref') ?? '';
   const explicitReferral = /^[a-z0-9_-]{1,120}$/i.test(rawRef) ? rawRef : '';
@@ -47,7 +49,7 @@ export default function Catalog({
   const { cart, addToCart, updateQuantity, removeFromCart } = useCart();
   const machines = mode === 'machines';
   const partners = useQuery({
-    queryKey: ['partner-directory'], enabled: ['parts','machines','item'].includes(mode),
+    queryKey: ['partner-directory', user?.id], enabled: ['parts','machines','item'].includes(mode),
     queryFn: async () => { const {data,error}=await supabase.rpc('partner_directory'); if(error)throw error; return data??[]; }
   });
   const list = useQuery({

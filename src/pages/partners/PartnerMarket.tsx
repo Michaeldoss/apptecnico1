@@ -13,9 +13,10 @@ import { LoadError, ShareLink, percent, unwrap, usePartnerLinks, validId } from 
 import './partners.css';
 
 export function ShopDirectory() {
+  const { user } = useAuth();
   const [term, setTerm] = useState('');
   const q = useQuery({
-    queryKey: ['partner-directory'],
+    queryKey: ['partner-directory', user?.id],
     queryFn: async () => unwrap(await supabase.rpc('partner_directory')) ?? [],
   });
   if (q.isPending) return <p role="status">Buscando lojas…</p>;
@@ -23,8 +24,16 @@ export function ShopDirectory() {
   if (!q.data.length)
     return (
       <div className="cp-section">
+        {!user && (
+          <Link className="ux-link" to="/login" state={{ from: { pathname: '/lojas-parceiras' } }}>
+            Entrar para ver ofertas por convite
+          </Link>
+        )}
         <h2>Nenhuma loja com ofertas no momento</h2>
-        <p>As lojas aparecem aqui quando publicam o primeiro produto com comissão.</p>
+        <p>
+          As lojas aparecem aqui quando publicam produtos com comissão. Ofertas por convite ficam visíveis ao
+          entrar com o e-mail convidado.
+        </p>
       </div>
     );
   const shops = q.data.filter((s) =>
@@ -103,7 +112,7 @@ function Storefront({ id }: { id: string }) {
   const { user, userType } = useAuth(),
     area = areaForRole(userType);
   const offers = useQuery({
-    queryKey: ['partner-offers', id],
+    queryKey: ['partner-offers', id, user?.id],
     queryFn: async () => unwrap(await supabase.rpc('partner_offers_for', { p_shop: id })) ?? [],
   });
   const links = usePartnerLinks();
@@ -115,7 +124,12 @@ function Storefront({ id }: { id: string }) {
         Esta loja está sem ofertas de afiliação ativas.{' '}
         <Link className="ux-link" to="/lojas-parceiras">
           Ver outras lojas
-        </Link>
+        </Link>{' '}
+        {!user && (
+          <Link className="ux-link" to="/login" state={{ from: { pathname: '/lojas-parceiras/' + id } }}>
+            Entrar para ver meus convites
+          </Link>
+        )}
       </p>
     );
   return (
@@ -127,13 +141,15 @@ function Storefront({ id }: { id: string }) {
         </Link>
       )}
       <p className="partner-note">
-        O percentual vigente quando o comprador solicita a cotação fica reservado para aquela indicação.
+        A cotação guarda o percentual vigente. A primeira indicação confirmada pelo comprador tem prioridade
+        por 30 dias nesta loja e neste produto.
       </p>
       <div className="ux-help-grid">
         {offers.data.map((o) => (
           <article key={o.product_id} className="cp-section partner-product">
             <OfferPhoto offer={o} />
             <h3>{o.product}</h3>
+            {o.invite_only && <small>Oferta por convite</small>}
             <p>{formatCurrency(o.price)}</p>
             <strong className="partner-rate">{percent(o.rate)} de comissão</strong>
             <JoinProduct
@@ -150,6 +166,7 @@ function Storefront({ id }: { id: string }) {
   );
 }
 function Referral({ id }: { id: string }) {
+  const { user } = useAuth();
   const request = useRef(crypto.randomUUID()),
     [sent, setSent] = useState(false);
   const q = useQuery({
@@ -200,7 +217,12 @@ function Referral({ id }: { id: string }) {
       {sent ? (
         <div role="status">
           <h3>Cotação enviada à loja</h3>
-          <p>{o.shop} recebeu sua solicitação e pode responder pelo e-mail informado.</p>
+          <p>A loja pode responder pelo e-mail informado.</p>
+          {!user && (
+            <Link className="ux-link" to="/login" state={{ from: { pathname: '/indicacao/' + id } }}>
+              Entrar para confirmar a indicação
+            </Link>
+          )}
         </div>
       ) : (
         <form className="ux-form" onSubmit={send}>
@@ -211,8 +233,31 @@ function Referral({ id }: { id: string }) {
           </label>
           <label>
             E-mail para resposta
-            <input name="email" type="email" autoComplete="email" required maxLength={254} />
+            <input
+              name="email"
+              type="email"
+              autoComplete="email"
+              defaultValue={user?.email ?? ''}
+              readOnly={!!user?.email}
+              key={user?.id ?? 'guest'}
+              required
+              maxLength={254}
+            />
           </label>
+          {user ? (
+            <p>
+              A primeira cotação com e-mail confirmado reserva a indicação por 30 dias para este produto e
+              loja.
+            </p>
+          ) : (
+            <p>
+              Você pode cotar como visitante ou{' '}
+              <Link className="ux-link" to="/login" state={{ from: { pathname: '/indicacao/' + id } }}>
+                entrar para proteger a primeira indicação por 30 dias
+              </Link>
+              .
+            </p>
+          )}
           <p>Seu nome e e-mail serão enviados a {o.shop} para atender esta cotação.</p>
           <button className="ux-primary" disabled={submit.isPending}>
             {submit.isPending ? 'Enviando…' : 'Solicitar cotação'}

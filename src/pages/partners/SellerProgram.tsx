@@ -5,16 +5,24 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import { formatCurrency } from '@/lib/format';
 import type { SellerProduct, SellerQuote } from '@/types/storePartners';
+import { SellerBalance, ReceiptForm } from './SellerPayments';
 import { LoadError, percent, unwrap } from './partnerUi';
 
 function ProductTerms({ p, refresh }: { p: SellerProduct; refresh: () => Promise<unknown> }) {
   const [raw, setRaw] = useState(p.rate?.toString().replace('.', ',') ?? '');
+  const [privateOffer, setPrivateOffer] = useState(p.private ?? false),
+    [emails, setEmails] = useState((p.invites ?? []).join(', '));
   const [error, setError] = useState(''),
     [notice, setNotice] = useState('');
   const save = useMutation({
     mutationFn: async (enabled: boolean) =>
       unwrap(
-        await supabase.rpc('partner_offer_set', {
+        await supabase.rpc('partner_terms', {
+          p_private: privateOffer,
+          p_emails: emails
+            .split(/[,;\s]+/)
+            .map((email) => email.trim())
+            .filter(Boolean),
           p_product: p.product_id,
           p_rate: enabled ? Number(raw.replace(',', '.')) : 0,
           p_enabled: enabled,
@@ -44,6 +52,10 @@ function ProductTerms({ p, refresh }: { p: SellerProduct; refresh: () => Promise
   return (
     <article className="cp-section">
       <h3>{p.product}</h3>
+      <details>
+        <summary>Código do produto para integração</summary>
+        <code>{p.product_id}</code>
+      </details>
       <p>
         {formatCurrency(p.price)} ·{' '}
         {p.listed && p.active ? 'Oferta ativa' : p.active ? 'Fora do programa' : 'Produto inativo'}
@@ -63,6 +75,27 @@ function ProductTerms({ p, refresh }: { p: SellerProduct; refresh: () => Promise
               }}
             />
           </label>
+          <label>
+            Quem pode se afiliar?
+            <select
+              value={privateOffer ? 'convite' : 'aberta'}
+              onChange={(e) => setPrivateOffer(e.target.value === 'convite')}
+            >
+              <option value="aberta">Oferta aberta</option>
+              <option value="convite">Somente convidados</option>
+            </select>
+          </label>
+          {privateOffer && (
+            <label>
+              E-mails dos convidados
+              <textarea
+                required
+                value={emails}
+                onChange={(e) => setEmails(e.target.value)}
+                placeholder="Separe os e-mails por vírgula"
+              />
+            </label>
+          )}
           <button className="ux-primary" disabled={save.isPending}>
             {p.listed ? 'Salvar percentual' : 'Publicar oferta'}
           </button>
@@ -107,6 +140,10 @@ function Quote({ q, refresh }: { q: SellerQuote; refresh: () => Promise<unknown>
     <article className="cp-section">
       <h3>{q.product}</h3>
       <p>Indicação de {q.affiliate}</p>
+      <details>
+        <summary>Identificador da cotação</summary>
+        <code>{q.id}</code>
+      </details>
       <p>
         {q.buyer} ·{' '}
         <a className="ux-link" href={'mailto:' + encodeURIComponent(q.email)}>
@@ -116,6 +153,15 @@ function Quote({ q, refresh }: { q: SellerQuote; refresh: () => Promise<unknown>
       <p>
         {new Date(q.date).toLocaleDateString('pt-BR')} · Comissão da cotação: {percent(q.rate)}
       </p>
+      <p>
+        <strong>{q.stage}</strong>
+      </p>
+      {q.protected_until && (
+        <small>
+          Primeira indicação protegida até {new Date(q.protected_until).toLocaleDateString('pt-BR')}.
+        </small>
+      )}
+      {q.order && <ReceiptForm quote={q} refresh={refresh} />}
       {q.order ? (
         <p>
           Pedido {q.order} · Comissão registrada de {formatCurrency(q.commission ?? 0)}
@@ -197,6 +243,9 @@ export default function SellerProgram() {
         </div>
         {mode.isError && <p role="alert">Não foi possível alterar o programa. Tente novamente.</p>}
       </section>
+      {(enabled || q.data.reserve !== 0 || quotes.length > 0 || q.data.topups?.length > 0) && (
+        <SellerBalance program={q.data} refresh={refresh} />
+      )}
       {enabled && (
         <section className="cp-stack">
           <h2>Produtos e comissões</h2>

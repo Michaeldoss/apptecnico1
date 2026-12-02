@@ -1,4 +1,4 @@
-import type {PartnerShop,PartnerOffer,PartnerLink,SellerProgram} from '@/types/storePartners'
+import type {PartnerShop,PartnerOffer,PartnerLink,SellerProgram,QuoteProgress} from '@/types/storePartners'
 export type Json =
   | string
   | number
@@ -1503,6 +1503,10 @@ export type Database = {
       }
     }
     Functions: {
+      partner_terms: { Args: {p_product:string;p_rate:number;p_enabled:boolean;p_private:boolean;p_emails:string[]}; Returns: undefined }
+      partner_receipt: { Args:{p_quote:string;p_order:string;p_amount:number;p_reference:string;p_refunded:number};Returns: undefined }
+      partner_integration_key: {Args: Record<PropertyKey,never>;Returns:string}
+      partner_followup: {Args: Record<PropertyKey,never>;Returns:(QuoteProgress & {shop:string})[]}
       partner_directory: { Args: Record<PropertyKey, never>; Returns: PartnerShop[] }
       partner_offers_for: { Args: {p_shop:string}; Returns: PartnerOffer[] }
       partner_referral: { Args: {p_link:string}; Returns: PartnerOffer|null }

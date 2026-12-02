@@ -113,3 +113,5 @@
     padding: 0.45rem 0.65rem;
   }
 }
+
+.partner-integration {margin-top:1rem}.partner-code {display:block;overflow-wrap:anywhere;white-space:pre-wrap;margin:.5rem 0}.partner-terms select,.partner-terms textarea {border:1px solid var(--brand-line);padding:.5rem;border-radius:5px;width:100%;min-width:0}.partner-terms {grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}

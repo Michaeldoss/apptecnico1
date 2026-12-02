@@ -6,6 +6,7 @@ export interface PartnerShop {
   products: number;
 }
 export interface PartnerOffer extends Omit<PartnerShop, 'products'> {
+  invite_only: boolean;
   product_id: string;
   product: string;
   price: number;
@@ -23,6 +24,8 @@ export interface PartnerLink {
   active: boolean;
 }
 export interface SellerProduct {
+  private: boolean;
+  invites: string[];
   product_id: string;
   product: string;
   price: number;
@@ -30,18 +33,38 @@ export interface SellerProduct {
   active: boolean;
   rate: number | null;
 }
-export interface SellerQuote {
-  affiliate: string;
+export interface QuoteProgress {
   id: string;
   product: string;
+  date: string;
+  order: string | null;
+  rate: number;
+  commission: number | null;
+  amount: number | null;
+  stage: string;
+  credited: number;
+  refunded: number;
+  protected_until: string | null;
+  paid_at: string | null;
+  source: string | null;
+}
+export interface SellerQuote extends QuoteProgress {
+  reference: string | null;
+  affiliate: string;
   buyer: string;
   email: string;
-  date: string;
-  rate: number;
-  order: string | null;
-  commission: number | null;
 }
 export interface SellerProgram {
+  reserve: number;
+  has_key: boolean;
+  topups: {
+    id: string;
+    amount: number;
+    checkout: string | null;
+    credited: number;
+    created_at: string;
+    reconciled: boolean;
+  }[];
   enabled: boolean;
   products: SellerProduct[];
   quotes: SellerQuote[];

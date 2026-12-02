@@ -1,12 +1,55 @@
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { formatCurrency } from '@/lib/format';
 import { Link, useSearchParams } from 'react-router-dom';
 import Workspace from '@/components/layout/Workspace';
 import { useAuth } from '@/context/AuthContext';
 import { ShopDirectory } from './PartnerMarket';
 import AffiliateActivity from './AffiliateActivity';
 import SellerProgram from './SellerProgram';
-import { LoadError, ShareLink, percent, usePartnerLinks } from './partnerUi';
+import { LoadError, ShareLink, percent, usePartnerLinks, unwrap } from './partnerUi';
 import './partners.css';
 
+function Followup() {
+  const { user } = useAuth();
+  const q = useQuery({
+    queryKey: ['partner-followup', user?.id],
+    queryFn: async () => unwrap(await supabase.rpc('partner_followup')) ?? [],
+  });
+  if (q.isPending) return <p role="status">Consultando indicações…</p>;
+  if (q.isError) return <LoadError retry={q.refetch} />;
+  return (
+    <section className="cp-section">
+      <h2>Acompanhar indicações</h2>
+      {q.data.length ? (
+        <ul className="cp-ledger">
+          {q.data.map((item) => (
+            <li key={item.id}>
+              <div>
+                <strong>{item.product}</strong>
+                <small>
+                  {item.shop} · {new Date(item.date).toLocaleDateString('pt-BR')}
+                </small>
+                <p>{item.stage}</p>
+                {item.protected_until && (
+                  <small>Prioridade até {new Date(item.protected_until).toLocaleDateString('pt-BR')}</small>
+                )}
+                {item.order && (
+                  <small>
+                    Pedido {item.order} · Comissão de {formatCurrency(item.commission ?? 0)}
+                  </small>
+                )}
+                {item.refunded > 0 && <small>Estorno no produto: {formatCurrency(item.refunded)}</small>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>As cotações e os pedidos gerados pelos seus links aparecerão aqui.</p>
+      )}
+    </section>
+  );
+}
 function MyLinks() {
   const links = usePartnerLinks();
   if (links.isPending) return <p role="status">Consultando afiliações…</p>;
@@ -75,7 +118,10 @@ export default function PartnerPortal({ area }: { area: 'cliente' | 'tecnico' | 
         ) : selected === 'links' ? (
           <MyLinks />
         ) : selected === 'historico' ? (
-          <AffiliateActivity />
+          <>
+            <Followup />
+            <AffiliateActivity />
+          </>
         ) : (
           <ShopDirectory />
         )}
