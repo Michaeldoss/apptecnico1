@@ -59,11 +59,9 @@ export default function ProductBoxes({
           defaultValue={net ?? ""}
         />
       </label>
-      <h3>Caixas com várias unidades</h3>
+      <details open={rows.length > 0 || undefined}><summary>Caixa já medida para um lote (opcional)</summary>
       <p>
-        Pese cada caixa fechada com a quantidade exata de peças, proteção e
-        fita. Meça o comprimento, a largura e a altura por fora. Para 5 e 10
-        peças, cadastre duas opções.
+        Use esta opção se já prepara um lote em uma caixa específica. Informe o peso bruto e as dimensões externas da caixa fechada.
       </p>
       {rows.map(({ id, box }, i) => (
         <fieldset key={id}>
@@ -104,11 +102,10 @@ export default function ProductBoxes({
       </button>
       {rows.length > 0 && (
         <p>
-          Para quantidades intermediárias, o Instalei combina as caixas
-          cadastradas usando o menor número de volumes. Se cadastrar a caixa de
-          15 peças, ela terá preferência sobre uma de 10 mais uma de 5.
+          Quando o pedido contiver exatamente este lote, a cotação usará a caixa medida. Pedidos com outras peças serão calculados em conjunto.
         </p>
       )}
+      </details>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import StoreCarton from "@/components/commerce/StoreCarton";
 import { Truck } from "lucide-react";
 import StoreLayout from "@/components/layout/StoreLayout";
 import { useAuth } from "@/context/AuthContext";
@@ -36,7 +37,7 @@ export default function StoreShipping() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("lojas")
-        .select("cep,cep_postagem")
+        .select("cep,cep_postagem,caixa_padrao_frete")
         .eq("id", user!.id)
         .single();
       if (error) throw error;
@@ -225,15 +226,13 @@ export default function StoreShipping() {
             </form>
           )}
         </section>
+        {user && profile.data && <StoreCarton
+          key={user.id} shop={user.id} initial={profile.data.caixa_padrao_frete} reload={profile.refetch}
+        />}
         <section className="ux-catalog-card">
-          <h2>Caixas por quantidade</h2>
-          <p>
-            Cadastre no produto o peso bruto e as medidas externas das caixas
-            que sua equipe realmente usa.
-          </p>
-          <Link className="ux-link" to="/loja/products">
-            Abrir meus produtos
-          </Link>
+          <h2>Medidas das peças</h2>
+          <p>A cotação reúne as peças do mesmo pedido e da mesma loja.</p>
+          <Link className="ux-link" to="/loja/products">Abrir meus produtos</Link>
         </section>
       </div>
     </StoreLayout>

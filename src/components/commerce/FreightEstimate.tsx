@@ -14,10 +14,10 @@ interface Item {
 interface StoreQuote {
   shopId: string;
   shop: string;
-  options?: { service: string; price: number; days: number }[];
+  options?: { service: string; price: number; days: number; volumeCount?: number }[];
   message?: string;
   estimated?: boolean;
-  packages?: {product:string;count:number;units:number;weight:number;width:number;height:number;length:number}[];
+  parcels?: {width:number; length:number; height:number; weight:number; items:{id:string;name:string;quantity:number}[]}[];
 }
 const normalize = (cep: string) => cep.trim().replace(/[\s-]/g, "");
 const valid = (cep: string) => /^\d{8}$/.test(cep);
@@ -225,15 +225,20 @@ function BuyerFreight({
             quote.data?.map((shop) => (
               <section key={shop.shopId}>
                 <h4>{shop.shop}</h4>
-                {shop.estimated && <p>Estimativa pelas medidas unitárias. A embalagem conjunta ainda precisa ser conferida pela loja.</p>}
-                {shop.packages?.length ? <details><summary>Caixas consideradas no frete</summary><ul>{shop.packages.map(p=><li key={p.product+'-'+p.units}>{p.count} × caixa com {p.units} un. de {p.product} · {p.length} × {p.width} × {p.height} cm · {p.weight.toLocaleString('pt-BR')} kg por caixa</li>)}</ul></details>:null}
+                {shop.parcels?.length ? <details>
+                  <summary><strong>{shop.parcels.length} {shop.parcels.length === 1 ? "volume previsto" : "volumes previstos"}</strong> · Ver peças por caixa</summary>
+                  <ol>{shop.parcels.map((p, i) => <li key={i}>
+                    <strong>Caixa {i + 1}</strong> · {p.length} × {p.width} × {p.height} cm · {p.weight.toLocaleString("pt-BR")} kg
+                    <ul>{p.items.map(item => <li key={item.id}>{item.quantity} × {item.name}</li>)}</ul>
+                  </li>)}</ol>
+                </details> : shop.estimated && <p>Volumes estimados pelo Melhor Envio para as peças desta loja.</p>}
                 {shop.message ? (
                   <p>{shop.message}</p>
                 ) : (
                   <ul>
                     {shop.options?.map((o) => (
                       <li key={o.service}>
-                        {o.service} · <strong>{formatCurrency(o.price)}</strong>{" "}
+                        {o.service}{o.volumeCount ? " · " + o.volumeCount + (o.volumeCount === 1 ? " volume" : " volumes") : ""} · <strong>{formatCurrency(o.price)}</strong>{" "}
                         ·{" "}
                         {o.days === 0
                           ? "no dia da postagem"

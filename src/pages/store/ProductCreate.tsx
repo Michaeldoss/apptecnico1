@@ -211,7 +211,7 @@ export default function ProductCreate() {
             />
           </label>
           <fieldset className="ux-wide"><legend>Embalagem para cotação de frete</legend>
-            <p>Informe as medidas de uma unidade pronta para postagem.</p>
+            <p>Meça e pese uma unidade com sua proteção individual. Se usar a caixa padrão da loja, a embalagem externa entra uma vez por volume.</p>
             <div className="ux-inline">{packageFields.map(f=><label key={f.key}>{f.label}<input name={f.key} type="number" min={f.step} step={f.step} defaultValue={row?.[f.key]??''}/></label>)}</div>
             <ProductBoxes initial={row?.caixas_por_quantidade} net={row?.peso_liquido_kg}/>
           </fieldset>
