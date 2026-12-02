@@ -1,3 +1,4 @@
+import FreightEstimate from '@/components/commerce/FreightEstimate';
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -213,6 +214,7 @@ function Referral({ id }: { id: string }) {
         <OfferPhoto offer={o} />
         <p>{o.description}</p>
         <strong>{formatCurrency(o.price)}</strong>
+        <FreightEstimate items={[{id:o.product_id,quantity:1}]}/>
       </div>
       {sent ? (
         <div role="status">

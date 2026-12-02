@@ -6,6 +6,12 @@ import { supabase } from '@/integrations/supabase/client';
 import StoreLayout from '@/components/layout/StoreLayout';
 import { prepareProductPhoto } from '@/lib/productPhoto';
 import type { ProductCategory } from '@/types/marketplace';
+const packageFields = [
+  {key:'peso_kg',label:'Peso embalado (kg)',step:'0.001'},
+  {key:'altura_cm',label:'Altura (cm)',step:'0.01'},
+  {key:'largura_cm',label:'Largura (cm)',step:'0.01'},
+  {key:'comprimento_cm',label:'Comprimento (cm)',step:'0.01'},
+] as const;
 const categoryOptions: { value: ProductCategory; label: string }[] = [
   { value: 'damper', label: 'Dampers' },
   { value: 'capping', label: 'Cappings' },
@@ -40,7 +46,7 @@ export default function ProductCreate() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('produtos')
-        .select('id,nome,categoria,descricao,marca,modelo,preco,estoque,imagens_url,updated_at')
+        .select('id,nome,categoria,descricao,marca,modelo,preco,estoque,imagens_url,updated_at,peso_kg,altura_cm,largura_cm,comprimento_cm')
         .eq('loja_id', user!.id)
         .eq('id', id!)
         .maybeSingle();
@@ -87,7 +93,13 @@ export default function ProductCreate() {
     if (!user || busy || reading) return;
     const form = new FormData(e.currentTarget);
     const read = (k: string) => String(form.get(k) ?? '').trim();
+    const measure = (key:string) => read(key) ? Number(read(key)) : null;
+    if (packageFields.some(f=>read(f.key)) && !packageFields.every(f=>Number(read(f.key))>0)) {
+      setProblem('Para calcular o frete, preencha o peso e as três medidas da embalagem.');
+      return;
+    }
     const record = {
+      peso_kg:measure('peso_kg'), altura_cm:measure('altura_cm'), largura_cm:measure('largura_cm'), comprimento_cm:measure('comprimento_cm'),
       nome: read('nome'),
       categoria: read('categoria'),
       descricao: read('descricao'),
@@ -193,6 +205,10 @@ export default function ProductCreate() {
               defaultValue={row?.estoque ?? 1}
             />
           </label>
+          <fieldset className="ux-wide"><legend>Embalagem para cotação de frete</legend>
+            <p>Informe as medidas de uma unidade pronta para postagem.</p>
+            <div className="ux-inline">{packageFields.map(f=><label key={f.key}>{f.label}<input name={f.key} type="number" min={f.step} step={f.step} defaultValue={row?.[f.key]??''}/></label>)}</div>
+          </fieldset>
           <details className="ux-wide">
             <summary>Calcular preço por acréscimo sobre o custo</summary>
             <div className="ux-inline">

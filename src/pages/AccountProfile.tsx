@@ -21,7 +21,7 @@ export default function AccountProfile({ area }: { area: Area }) {
       if (area === 'loja') {
         const { data, error } = await supabase
           .from('lojas')
-          .select('nome_empresa,nome_contato,cidade,estado,telefone,email,descricao')
+          .select('nome_empresa,nome_contato,cep,endereco,numero,complemento,bairro,cidade,estado,telefone,email,descricao')
           .eq('id', id!)
           .single();
         if (error) throw error;
@@ -36,7 +36,7 @@ export default function AccountProfile({ area }: { area: Area }) {
       if (area === 'tecnico') {
         const { data, error } = await supabase
           .from('tecnicos')
-          .select('nome,cidade,estado,telefone,email,especialidades')
+          .select('nome,cep,endereco,numero,complemento,bairro,cidade,estado,telefone,email,especialidades')
           .eq('id', id!)
           .single();
         if (error) throw error;
@@ -44,7 +44,7 @@ export default function AccountProfile({ area }: { area: Area }) {
       }
       const { data, error } = await supabase
         .from('clientes')
-        .select('nome,cidade,estado,telefone,email')
+        .select('nome,cep,endereco,numero,complemento,bairro,cidade,estado,telefone,email')
         .eq('id', id!)
         .single();
       if (error) throw error;
@@ -60,7 +60,7 @@ export default function AccountProfile({ area }: { area: Area }) {
     setBusy(true);
     setFeedback('');
     try {
-      const common = { cidade: field('city'), estado: field('state'), telefone: field('phone') };
+      const common = { cep:field('cep') || null,endereco:field('endereco') || null, numero:field('numero') || null, complemento:field('complemento') || null, bairro:field('bairro') || null, cidade: field('city'), estado: field('state'), telefone: field('phone') };
       const extra =
         area === 'loja'
           ? { nome_empresa: field('name'), nome_contato: field('contact'), descricao: field('about') }
@@ -74,7 +74,7 @@ export default function AccountProfile({ area }: { area: Area }) {
         .select('id')
         .single();
       if (error) throw error;
-      await Promise.all([info.refetch(), cache.invalidateQueries({ queryKey: ['directory'] })]);
+      await Promise.all([info.refetch(), cache.invalidateQueries({queryKey:['shipping-address',id]}), cache.invalidateQueries({ queryKey: ['directory'] })]);
       setFeedback('Cadastro atualizado.');
     } catch {
       setFeedback('Não foi possível salvar o cadastro. Confira os campos e tente novamente.');
@@ -112,6 +112,11 @@ export default function AccountProfile({ area }: { area: Area }) {
             Telefone
             <input type="tel" autoComplete="tel" name="phone" defaultValue={p.telefone ?? ''} />
           </label>
+          <label>{area==='loja'?'CEP da loja para postagem':'CEP'}<input name="cep" autoComplete="postal-code" inputMode="numeric" pattern="[0-9]{5}-?[0-9]{3}" placeholder="00000-000" defaultValue={p.cep??''}/></label>
+          <label>Rua ou avenida<input name="endereco" defaultValue={p.endereco??''}/></label>
+          <label>Número<input name="numero" defaultValue={p.numero??''}/></label>
+          <label>Complemento<input name="complemento" defaultValue={p.complemento??''}/></label>
+          <label>Bairro<input name="bairro" defaultValue={p.bairro??''}/></label>
           <label>
             Cidade
             <input name="city" defaultValue={p.cidade ?? ''} />

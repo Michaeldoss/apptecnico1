@@ -886,6 +886,10 @@ export type Database = {
       }
       produtos: {
         Row: {
+          peso_kg: number | null
+          altura_cm: number | null
+          largura_cm: number | null
+          comprimento_cm: number | null
           ativo: boolean | null
           categoria: string | null
           created_at: string
@@ -901,6 +905,10 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          peso_kg?: number | null
+          altura_cm?: number | null
+          largura_cm?: number | null
+          comprimento_cm?: number | null
           ativo?: boolean | null
           categoria?: string | null
           created_at?: string
@@ -916,6 +924,10 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          peso_kg?: number | null
+          altura_cm?: number | null
+          largura_cm?: number | null
+          comprimento_cm?: number | null
           ativo?: boolean | null
           categoria?: string | null
           created_at?: string

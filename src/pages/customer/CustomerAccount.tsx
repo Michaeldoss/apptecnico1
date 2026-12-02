@@ -61,6 +61,7 @@ export default function CustomerProfile() {
         .single();
       if (error) throw error;
       cache.setQueryData(key, data);
+      await cache.invalidateQueries({queryKey:['shipping-address',user.id]});
       setFeedback('Alterações salvas.');
     } catch {
       setFeedback('Não foi possível salvar. Os campos continuam preenchidos para você tentar novamente.');

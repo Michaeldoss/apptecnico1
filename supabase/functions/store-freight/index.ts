@@ -1,0 +1,223 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const project = Deno.env.get("SUPABASE_URL")!;
+const db = createClient(project, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  auth: { persistSession: false },
+});
+const headers = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization,apikey,content-type,x-client-info",
+  "Access-Control-Allow-Methods": "POST,OPTIONS",
+  "Content-Type": "application/json",
+  "Cache-Control": "no-store",
+};
+const reply = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers });
+const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const fields =
+  "id,nome,loja_id,preco,peso_kg,largura_cm,altura_cm,comprimento_cm,lojas!produtos_loja_id_fkey!inner(id,nome_empresa,cep)";
+type Pack = {
+  id: string;
+  name: string;
+  width: number;
+  height: number;
+  length: number;
+  weight: number;
+  insurance_value: number;
+  quantity: number;
+};
+type Group = { id: string; shop: string; origin: string; products: Pack[] };
+type Rate = {
+  id: number;
+  name: string;
+  company: { name: string };
+  custom_price: string | number;
+  custom_delivery_time: number;
+  error?: string;
+};
+function numberValue(v: unknown) {
+  if (typeof v !== "number" && (typeof v !== "string" || !v.trim())) return NaN;
+  return Number(v);
+}
+async function estimate(group: Group, destination: string) {
+  const result = { shop: group.shop, shopId: group.id };
+  if (!/^\d{8}$/.test(group.origin))
+    return {
+      ...result,
+      message: "A loja precisa completar o CEP de postagem.",
+    };
+  const missing = group.products.filter(
+    (p) => ![p.width, p.height, p.length, p.weight].every((v) => v > 0),
+  );
+  if (missing.length)
+    return {
+      ...result,
+      message:
+        "A loja precisa informar a embalagem de " +
+        missing.map((p) => p.name).join(", ") +
+        ".",
+    };
+  // Each origin uses the rates authorized by its seller. No cross-store credential fallback.
+  const token = Deno.env.get(
+    "MELHOR_ENVIO_COTACAO_" + group.id.replace(/-/g, "").toUpperCase(),
+  );
+  if (!token)
+    return {
+      ...result,
+      message: "A cotação do Melhor Envio ainda está em ativação nesta loja.",
+    };
+  try {
+    const response = await fetch(
+      "https://melhorenvio.com.br/api/v2/me/shipment/calculate",
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "User-Agent": "Instalei (comercial@dossgroup.com.br)",
+        },
+        body: JSON.stringify({
+          from: { postal_code: group.origin },
+          to: { postal_code: destination },
+          products: group.products.map(({ name, ...p }) => p),
+        }),
+        signal: AbortSignal.timeout(10000),
+      },
+    );
+    if (!response.ok)
+      return {
+        ...result,
+        message:
+          response.status === 422
+            ? "O Melhor Envio não aceitou os dados desta cotação. Confira o CEP e a embalagem."
+            : "O Melhor Envio está indisponível para esta loja. Tente novamente em alguns minutos.",
+      };
+    const rates = await response.json();
+    if (!Array.isArray(rates)) throw Error();
+    const options = rates
+      .filter(
+        (r: Rate) =>
+          !r.error &&
+          typeof r.name === "string" &&
+          typeof r.company?.name === "string" &&
+          Number.isFinite(numberValue(r.custom_price)) &&
+          numberValue(r.custom_price) >= 0 &&
+          Number.isInteger(numberValue(r.custom_delivery_time)) &&
+          numberValue(r.custom_delivery_time) >= 0,
+      )
+      .map((r: Rate) => ({
+        service: r.company.name + " · " + r.name,
+        price: numberValue(r.custom_price),
+        days: numberValue(r.custom_delivery_time),
+      }))
+      .sort((a, b) => a.price - b.price);
+    return options.length
+      ? { ...result, options }
+      : {
+          ...result,
+          message: "Nenhum serviço disponível para este CEP e esta embalagem.",
+        };
+  } catch {
+    return {
+      ...result,
+      message:
+        "Não foi possível consultar as transportadoras. Tente novamente.",
+    };
+  }
+}
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS")
+    return new Response(null, { status: 204, headers });
+  if (req.method !== "POST") return reply({ error: "Use POST." }, 405);
+  const token = (req.headers.get("Authorization") ?? "").match(
+    /^Bearer (\S+)$/i,
+  )?.[1];
+  if (!token) return reply({ error: "Entre para consultar o frete." }, 401);
+  const { data: auth, error: authError } = await db.auth.getUser(token);
+  if (authError || !auth.user)
+    return reply({ error: "Entre novamente na sua conta." }, 401);
+  let input;
+  try {
+    input = await req.json();
+  } catch {
+    return reply({ error: "Solicitação inválida." }, 400);
+  }
+  const destination = input?.cep,
+    items = input?.items;
+  if (
+    typeof destination !== "string" ||
+    !/^\d{8}$/.test(destination) ||
+    !Array.isArray(items) ||
+    !items.length ||
+    items.length > 50
+  )
+    return reply({ error: "Confira o CEP e os produtos." }, 400);
+  const quantities = new Map<string, number>();
+  for (const item of items) {
+    if (
+      typeof item?.id !== "string" ||
+      !uuid.test(item.id) ||
+      quantities.has(item.id.toLowerCase()) ||
+      !Number.isInteger(item.quantity) ||
+      item.quantity < 1 ||
+      item.quantity > 999
+    )
+      return reply({ error: "Confira os produtos e quantidades." }, 400);
+    quantities.set(item.id.toLowerCase(), item.quantity);
+  }
+  const { data, error } = await db
+    .from("produtos")
+    .select(fields)
+    .eq("ativo", true)
+    .eq("lojas.ativo", true)
+    .in("id", [...quantities.keys()]);
+  if (error)
+    return reply({ error: "Não foi possível consultar os produtos." }, 503);
+  if (data.length !== quantities.size)
+    return reply(
+      {
+        error:
+          "Um item deixou de estar disponível. Atualize a lista de produtos.",
+      },
+      409,
+    );
+  const groups = new Map<string, Group>();
+  for (const p of data) {
+    const shop = p.lojas as unknown as {
+      id: string;
+      nome_empresa: string;
+      cep: string | null;
+    };
+    let group = groups.get(shop.id);
+    if (!group) {
+      group = {
+        id: shop.id,
+        shop: shop.nome_empresa,
+        origin: (shop.cep ?? "").replace(/[-\s]/g, ""),
+        products: [],
+      };
+      groups.set(shop.id, group);
+    }
+    group.products.push({
+      id: p.id,
+      name: p.nome,
+      width: p.largura_cm,
+      height: p.altura_cm,
+      length: p.comprimento_cm,
+      weight: p.peso_kg,
+      insurance_value: p.preco,
+      quantity: quantities.get(p.id)!,
+    });
+  }
+  const list = Array.from(groups.values());
+  const quotes = [];
+  for (let i = 0; i < list.length; i += 4)
+    quotes.push(
+      ...(await Promise.all(
+        list.slice(i, i + 4).map((group) => estimate(group, destination)),
+      )),
+    );
+  return reply({ quotes });
+});

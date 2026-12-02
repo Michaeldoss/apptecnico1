@@ -1,3 +1,4 @@
+import FreightEstimate from '@/components/commerce/FreightEstimate';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -102,6 +103,7 @@ export default function Catalog({
         {mode === 'item' ? (
           <>
             <p>{p.descricao}</p>
+            <FreightEstimate items={[{id:p.id,quantity:1}]}/>
             <div className="ux-inline">
               {(p.estoque ?? 0) > 0 && (
                 <button
@@ -240,6 +242,7 @@ export default function Catalog({
                 ))
               )}
             </div>
+            {cart.items.length > 0 && <FreightEstimate items={cart.items.map(i=>({id:i.product.id,quantity:i.quantity}))}/>}
             {cart.items.length > 0 && (
               <div className="ux-inline">
                 <strong>Total de referência {formatCurrency(cart.total)}</strong>
