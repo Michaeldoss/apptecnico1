@@ -105,7 +105,11 @@ function fillCartons(products: Pack[], models: Carton[]): Parcel[] | null {
   return parcels;
 }
 
-export function orderPacking(products: Pack[], box: Carton | Partial<Carton>[] | null) {
+export function orderPacking(products: Pack[], box: Carton | Partial<Carton>[] | null, useCartons = true) {
+  if (!useCartons) {
+    if (!products.every(validUnit)) throw Error("A loja precisa informar o peso e as medidas de cada peça para a estimativa do Melhor Envio.");
+    return null;
+  }
   const single = products.length === 1 ? products[0] : null;
   const measured = single?.boxes.find(b => b.units === single.quantity);
   // A physically measured carton for precisely this whole order is authoritative.

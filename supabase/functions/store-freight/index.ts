@@ -19,8 +19,8 @@ const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers });
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const fields =
-  "id,nome,loja_id,preco,peso_kg,largura_cm,altura_cm,comprimento_cm,caixas_por_quantidade,lojas!produtos_loja_id_fkey!inner(id,nome_empresa,cep,cep_postagem,caixa_padrao_frete,caixas_frete)";
-type Group = { id: string; shop: string; origin: string; box: Carton | Partial<Carton>[] | null; products: Pack[] };
+  "id,nome,loja_id,preco,peso_kg,largura_cm,altura_cm,comprimento_cm,caixas_por_quantidade,lojas!produtos_loja_id_fkey!inner(id,nome_empresa,cep,cep_postagem,caixa_padrao_frete,caixas_frete,usar_caixas_frete)";
+type Group = { id: string; shop: string; origin: string; box: Carton | Partial<Carton>[] | null; useCartons: boolean; products: Pack[] };
 type Rate = {
   id: number;
   name: string;
@@ -39,7 +39,7 @@ async function estimate(group: Group, destination: string) {
   let parcels: ReturnType<typeof orderPacking> = null;
   let packing: { parcels?: ReturnType<typeof orderPacking> } = {};
   try {
-    parcels = orderPacking(group.products, group.box);
+    parcels = orderPacking(group.products, group.box, group.useCartons);
     if (parcels) packing = { parcels };
     if (!/^\d{8}$/.test(group.origin))
       return { ...result, ...packing, message: "A loja precisa completar o CEP de postagem." };
@@ -189,6 +189,7 @@ Deno.serve(async (req) => {
       cep_postagem: string | null;
       caixa_padrao_frete: Carton | null;
       caixas_frete: Partial<Carton>[] | null;
+      usar_caixas_frete: boolean;
     };
     let group = groups.get(shop.id);
     if (!group) {
@@ -196,6 +197,7 @@ Deno.serve(async (req) => {
         id: shop.id,
         shop: shop.nome_empresa,
         origin: (shop.cep_postagem || shop.cep || "").replace(/[-\s]/g, ""),
+        useCartons: shop.usar_caixas_frete !== false,
         box: shop.caixas_frete ?? shop.caixa_padrao_frete,
         products: [],
       };

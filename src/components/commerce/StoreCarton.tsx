@@ -19,17 +19,18 @@ const fields: { title: string; fields: [Measure, string][] }[] = [
 const hasCapacity = (m: Partial<Model>) =>
   !!(m.innerWidth && m.innerHeight && m.innerLength && m.tare && m.maxWeight);
 
-function initialModels(saved: Json | null, legacy: Json | null, doss: boolean): Model[] {
+function initialModels(saved: Json | null, legacy: Json | null): Model[] {
   if (Array.isArray(saved)) return saved as unknown as Model[];
   const rows = legacy && typeof legacy === "object" && !Array.isArray(legacy)
     ? [{ ...legacy, id: "original", name: "Caixa padrão" } as Model] : [];
-  return doss ? [...rows, ...dossModels] : rows;
+  return rows;
 }
 
-export default function StoreCarton({ shop, initial, legacy, doss, reload }: {
-  shop: string; initial: Json | null; legacy: Json | null; doss: boolean; reload: () => Promise<unknown>;
+export default function StoreCarton({ shop, initial, legacy, doss, useCartons, reload }: {
+  shop: string; initial: Json | null; legacy: Json | null; doss: boolean; useCartons: boolean; reload: () => Promise<unknown>;
 }) {
-  const models = initialModels(initial, legacy, doss);
+  const models = initialModels(initial, legacy);
+  const missingDoss = dossModels.filter(preset => !models.some(m => m.id === preset.id));
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -49,6 +50,22 @@ export default function StoreCarton({ shop, initial, legacy, doss, reload }: {
       setNotice(data ? "Modelos de caixa salvos." : "As caixas mudaram em outra sessão. Confira a lista atualizada.");
     } catch {
       setNotice("Não foi possível salvar as caixas. Tente novamente.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function changeMode(useStoreModels: boolean) {
+    if (busy || useCartons === useStoreModels) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      const { error } = await supabase.from("lojas").update({ usar_caixas_frete: useStoreModels })
+        .eq("id", shop).select("id").single();
+      if (error) throw error;
+      await reload();
+      setNotice("Preferência de embalagem salva para sua loja.");
+    } catch {
+      setNotice("Não foi possível alterar a preferência da loja.");
     } finally {
       setBusy(false);
     }
@@ -74,11 +91,26 @@ export default function StoreCarton({ shop, initial, legacy, doss, reload }: {
     void persist(active ? models.map(m => m.id === active.id ? model : m) : [...models, model]);
   }
   return <section className="ux-catalog-card">
-    <h2>Caixas da loja</h2>
-    <p>O carrinho compara as caixas disponíveis e reúne as peças que cabem juntas. As medidas abaixo estão em largura × altura × comprimento.</p>
+    <h2>Como sua loja calcula os volumes?</h2>
+    <label>Forma de cálculo
+      <select value={useCartons ? "store" : "carrier"} disabled={busy}
+        onChange={e => void changeMode(e.target.value === "store")}>
+        <option value="store">Usar as caixas da minha loja</option>
+        <option value="carrier">Estimar pelas peças no Melhor Envio</option>
+      </select>
+    </label>
+    <p>{useCartons
+      ? "O carrinho compara suas caixas. Enquanto não houver um modelo ou lote medido, os pedidos com várias peças usam a estimativa do Melhor Envio."
+      : "O Melhor Envio recebe as medidas, o peso e a quantidade das peças do pedido. O cadastro de caixas é opcional."}</p>
+    <h3>Caixas da loja</h3>
+    {(models.length > 0 || doss) && <p>Medidas em largura × altura × comprimento.</p>}
+    {doss && missingDoss.length > 0 && models.length + missingDoss.length <= 12 && !editing &&
+      <div><p>{missingDoss.map(m => m.name + " · " + m.width + " × " + m.height + " × " + m.length + " cm").join(" / ")}</p>
+      <button className="ux-link" type="button" disabled={busy}
+        onClick={() => void persist([...models, ...missingDoss])}>Usar modelos da Doss</button></div>}
     {models.map(m => <div key={m.id}>
       <strong>{m.name}</strong> · {m.width} × {m.height} × {m.length} cm
-      <p>{hasCapacity(m) ? "Disponível para calcular volumes" : "Medidas externas registradas. Falta conferir a capacidade."}</p>
+      <p>{hasCapacity(m) ? (useCartons ? "Disponível para calcular volumes" : "Modelo salvo") : "Medidas externas registradas. Falta conferir a capacidade."}</p>
       <button className="ux-link" type="button" disabled={busy} onClick={() => { setEditing(m.id); setNotice(""); }}>
         {hasCapacity(m) ? "Editar " : "Completar "}{m.name}
       </button>

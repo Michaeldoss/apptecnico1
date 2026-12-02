@@ -37,7 +37,7 @@ export default function StoreShipping() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("lojas")
-        .select("cep,cep_postagem,caixa_padrao_frete,caixas_frete")
+        .select("cep,cep_postagem,caixa_padrao_frete,caixas_frete,usar_caixas_frete")
         .eq("id", user!.id)
         .single();
       if (error) throw error;
@@ -227,7 +227,7 @@ export default function StoreShipping() {
           )}
         </section>
         {user && profile.data && <StoreCarton
-          key={user.id} shop={user.id} initial={profile.data.caixas_frete} legacy={profile.data.caixa_padrao_frete}
+          key={user.id} shop={user.id} initial={profile.data.caixas_frete} legacy={profile.data.caixa_padrao_frete} useCartons={profile.data.usar_caixas_frete}
           doss={user.email?.toLowerCase().endsWith("@dossgroup.com.br") ?? false} reload={profile.refetch}
         />}
         <section className="ux-catalog-card">

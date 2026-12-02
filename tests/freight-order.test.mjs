@@ -108,3 +108,12 @@ test("draft models do not generate a measured quote", () => {
   assert.deepEqual(orderPacking([damper, capping], [draft, large]).map(p => p.cartonName), ["Caixa 1"]);
   assert.equal(orderPacking([damper], [{...small, tare: 0}]), null);
 });
+
+test("a store can use carrier packing while retaining both its cartons and measured batches", () => {
+  const batch = { ...damper, boxes: [{ units: 15, weight: .28, width: 20, length: 10, height: 5 }] };
+  assert.equal(orderPacking([batch], [large, small], false), null);
+  const mixed = orderPacking([batch, capping], [large, small], false);
+  assert.deepEqual(carrierPayload([batch, capping], mixed).products.map(p => p.quantity), [15, 1]);
+  assert.equal(orderPacking([batch, capping], [large, small], true)[0].cartonName, "Caixa 2");
+  assert.throws(() => orderPacking([{ ...damper, height: null }], [small], false), /medidas/);
+});

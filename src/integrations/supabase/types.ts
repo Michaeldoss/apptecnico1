@@ -381,6 +381,7 @@ export type Database = {
       }
       lojas: {
         Row: {
+          usar_caixas_frete: boolean
           caixas_frete: Json | null
           caixa_padrao_frete: Json | null
           cep_postagem: string | null
@@ -409,6 +410,7 @@ export type Database = {
           verificado: boolean | null
         }
         Insert: {
+          usar_caixas_frete?: boolean
           caixas_frete?: Json | null
           caixa_padrao_frete?: Json | null
           cep_postagem?: string | null
@@ -437,6 +439,7 @@ export type Database = {
           verificado?: boolean | null
         }
         Update: {
+          usar_caixas_frete?: boolean
           caixas_frete?: Json | null
           caixa_padrao_frete?: Json | null
           cep_postagem?: string | null
