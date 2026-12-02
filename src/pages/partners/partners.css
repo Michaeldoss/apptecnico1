@@ -1,0 +1,115 @@
+@import '../customer/customer-portal.css';
+.partner-nav {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--brand-line);
+  padding-bottom: 0.6rem;
+}
+.partner-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.55rem 0.85rem;
+  border-radius: 6px;
+  font-weight: 700;
+  color: var(--brand-ink);
+}
+.partner-nav a[aria-current='page'] {
+  background: var(--brand-blue);
+  color: white;
+}
+.partner-heading {
+  font: 900 clamp(1.4rem, 3vw, 2.2rem) / 1.15 var(--brand-display);
+  margin-bottom: 0.7rem;
+}
+.partner-note {
+  margin: 1rem 0;
+  color: var(--brand-muted);
+}
+.partner-product {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+.partner-product h3,
+.partner-ref h3,
+.cp-stack .cp-section h3 {
+  font-weight: 700;
+  font-size: 1.12rem;
+}
+.partner-photo {
+  width: 100%;
+  height: 185px;
+  object-fit: contain;
+  background: white;
+  border-radius: 6px;
+  margin-bottom: 0.65rem;
+}
+.partner-rate {
+  display: block;
+  color: var(--brand-blue-dark);
+  margin: 0.35rem 0 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.partner-terms,
+.partner-ref {
+  display: grid;
+  align-items: end;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+}
+.partner-ref {
+  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.partner-ref .partner-photo {
+  max-width: 26rem;
+  height: 230px;
+}
+.partner-ref h2 {
+  margin: 1rem 0;
+}
+.partner-share {
+  width: 100%;
+  min-width: 0;
+}
+.partner-share label,
+.partner-terms label {
+  font-weight: 700;
+  display: grid;
+  gap: 0.35rem;
+}
+.partner-share input,
+.partner-terms input {
+  font-weight: 400;
+  background: white;
+  border: 1px solid var(--brand-line);
+  padding: 0.65rem;
+  border-radius: 5px;
+  min-width: 0;
+  width: 100%;
+}
+.partner-share .ux-inline,
+.partner-share small {
+  margin: 0.6rem 0;
+  display: flex;
+  flex-wrap: wrap;
+}
+.partner-share button,
+.partner-share a {
+  min-height: 40px;
+}
+@media (max-width: 700px) {
+  .partner-terms,
+  .partner-ref {
+    grid-template-columns: 1fr;
+  }
+  .partner-terms .ux-primary {
+    justify-self: start;
+  }
+  .partner-nav a {
+    padding: 0.45rem 0.65rem;
+  }
+}

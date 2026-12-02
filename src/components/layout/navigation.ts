@@ -56,6 +56,7 @@ export const publicMenu: MenuGroup[] = [
     label: 'Equipamentos',
     items: [
       item('Catálogo de peças', '/store', Boxes),
+      item('Lojas com afiliados', '/lojas-parceiras', Handshake),
       item('Compra e venda de máquinas', '/sell-equipment', Store),
       item('Anunciar equipamento', '/sell-equipment/create', Plus),
     ],
@@ -249,6 +250,7 @@ export function destinationAfterLogin(role: string, requested?: string) {
   const area = areaForRole(role);
   if (!area) return '/';
   const path = requested?.split(/[?#]/)[0];
+  if (path && /^\/lojas-parceiras\/[a-f0-9-]{36}$/i.test(path) && requested === path) return path;
   const page = path && activePage(areas[area].groups, path);
   return page && requested && !requested.includes('\\') ? requested : areas[area].home;
 }

@@ -19,10 +19,9 @@ const UnifiedLogin = React.lazy(() => import('@/pages/UnifiedLogin'));
 const UnifiedRegister = React.lazy(() => import('@/pages/UnifiedRegister'));
 const GoogleAuthCallback = React.lazy(() => import('@/components/auth/GoogleAuthCallback'));
 
-const CustomerAffiliates = React.lazy(() => import('@/pages/customer/Affiliates'));
+const PartnerPortal = React.lazy(() => import('@/pages/partners/PartnerPortal'));
+const PartnerMarket = React.lazy(() => import('@/pages/partners/PartnerMarket'));
 import TechnicianLayout from '@/components/layout/TechnicianLayout';
-const TechnicianAffiliates = React.lazy(() => import('@/pages/technician/Affiliates'));
-const CompanyAffiliates = React.lazy(() => import('@/pages/store/CompanyAffiliates'));
 const FindTechnician = React.lazy(() => import('@/pages/FindTechnician'));
 const EquipmentCenter = React.lazy(() => import('@/pages/EquipmentCenter'));
 const PortalOverview = React.lazy(() => import('@/pages/PortalOverview'));
@@ -97,6 +96,9 @@ function App() {
               <Route path="/loja/register" element={<UnifiedRegister role="store" />} />
               <Route path="/find-technician" element={<FindTechnician />} />
               <Route path="/encontrar-tecnico" element={<FindTechnician />} />
+              <Route path="/lojas-parceiras" element={<PartnerMarket mode="directory" />} />
+              <Route path="/lojas-parceiras/:shopId" element={<PartnerMarket mode="shop" />} />
+              <Route path="/indicacao/:linkId" element={<PartnerMarket mode="referral" />} />
               <Route path="/store" element={<Catalog mode="parts"/>} />
               <Route path="/store/product/:codigo" element={<Catalog mode="reference"/>} />
               <Route path="/marketplace" element={<Catalog mode="parts"/>} />
@@ -160,7 +162,7 @@ function App() {
                 } />
                  <Route path="/loja/afiliados" element={
                    <ProtectedRoute userType="company">
-                     <CompanyAffiliates />
+                     <PartnerPortal area="loja" />
                    </ProtectedRoute>
                  } />
                  <Route path="/loja/profile" element={
@@ -197,7 +199,7 @@ function App() {
                } />
                 <Route path="/cliente/afiliados" element={
                   <ProtectedRoute userType="customer">
-                    <CustomerAffiliates />
+                    <PartnerPortal area="cliente" />
                   </ProtectedRoute>
                 } />
               <Route path="/cliente/profile" element={
@@ -439,7 +441,7 @@ function App() {
                } />
                <Route path="/tecnico/afiliados" element={
                  <ProtectedRoute userType="technician">
-                   <TechnicianLayout title="Programa de afiliados"><TechnicianAffiliates /></TechnicianLayout>
+                   <PartnerPortal area="tecnico" />
                  </ProtectedRoute>
                } />
 

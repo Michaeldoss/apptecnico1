@@ -1,3 +1,4 @@
+import type {PartnerShop,PartnerOffer,PartnerLink,SellerProgram} from '@/types/storePartners'
 export type Json =
   | string
   | number
@@ -110,6 +111,8 @@ export type Database = {
           origin: string
           product_id: string | null
           product_name: string
+          seller_id: string | null
+          seller_name: string | null
           sale_amount: number
           status: string
           updated_at: string
@@ -125,6 +128,8 @@ export type Database = {
           origin?: string
           product_id?: string | null
           product_name: string
+          seller_id?: string | null
+          seller_name?: string | null
           sale_amount: number
           status?: string
           updated_at?: string
@@ -140,6 +145,8 @@ export type Database = {
           origin?: string
           product_id?: string | null
           product_name?: string
+          seller_id?: string | null
+          seller_name?: string | null
           sale_amount?: number
           status?: string
           updated_at?: string
@@ -1496,6 +1503,16 @@ export type Database = {
       }
     }
     Functions: {
+      partner_directory: { Args: Record<PropertyKey, never>; Returns: PartnerShop[] }
+      partner_offers_for: { Args: {p_shop:string}; Returns: PartnerOffer[] }
+      partner_referral: { Args: {p_link:string}; Returns: PartnerOffer|null }
+      partner_seller: { Args: Record<PropertyKey, never>; Returns: SellerProgram }
+      partner_shop_mode: { Args: {p_enabled:boolean}; Returns: undefined }
+      partner_offer_set: { Args: {p_product:string;p_rate:number;p_enabled:boolean}; Returns: undefined }
+      partner_join: { Args: {p_shop:string;p_product:string}; Returns: string }
+      partner_links: { Args: Record<PropertyKey, never>; Returns: PartnerLink[] }
+      partner_quote: { Args: {p_link:string;p_request:string;p_name:string;p_email:string}; Returns: undefined }
+      partner_sale: { Args: {p_quote:string;p_order:string;p_amount:number}; Returns: undefined }
       instalei_account_role: { Args: Record<PropertyKey, never>; Returns: string | null }
       check_rate_limit: {
         Args: {

@@ -46,13 +46,17 @@ export default function Catalog({
   const [term, setTerm] = useState('');
   const { cart, addToCart, updateQuantity, removeFromCart } = useCart();
   const machines = mode === 'machines';
+  const partners = useQuery({
+    queryKey: ['partner-directory'], enabled: ['parts','machines','item'].includes(mode),
+    queryFn: async () => { const {data,error}=await supabase.rpc('partner_directory'); if(error)throw error; return data??[]; }
+  });
   const list = useQuery({
     queryKey: ['public-products', mode, id],
     enabled: ['parts', 'machines', 'item'].includes(mode),
     queryFn: async () => {
       let query = supabase
         .from('produtos')
-        .select('id,nome,preco,descricao,categoria,estoque,marca,modelo,imagens_url')
+        .select('id,loja_id,nome,preco,descricao,categoria,estoque,marca,modelo,imagens_url')
         .eq('ativo', true);
       if (mode === 'item' && id) query = query.eq('id', id);
       if (machines) query = query.eq('categoria', 'equipamento-usado');
@@ -90,6 +94,7 @@ export default function Catalog({
       <article key={p.id} className="ux-catalog-card">
         {picture ? <img src={picture} alt={p.nome} loading="lazy" /> : <Package size={28} />}
         <h2>{p.nome}</h2>
+        {partners.data?.some(shop=>shop.shop_id===p.loja_id) && <Link className="ux-link" to={'/lojas-parceiras/'+p.loja_id}>Ver loja e comissões</Link>}
         <p>{[p.marca, p.modelo].filter(Boolean).join(' · ')}</p>
         <strong>{formatCurrency(p.preco)}</strong>
         {mode === 'item' ? (
