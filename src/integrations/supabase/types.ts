@@ -1,3 +1,4 @@
+import type {StoreOrder,StoreParcel} from '@/types/shopOrders'
 import type {PartnerShop,PartnerOffer,PartnerLink,SellerProgram,QuoteProgress} from '@/types/storePartners'
 export type Json =
   | string
@@ -1503,6 +1504,8 @@ export type Database = {
       }
     }
     Functions: {
+      store_orders: { Args: {p_seller: boolean}; Returns: StoreOrder[] }
+      store_parcels: { Args: {p_order: string}; Returns: StoreParcel[] }
       partner_terms: { Args: {p_product:string;p_rate:number;p_enabled:boolean;p_private:boolean;p_emails:string[]}; Returns: undefined }
       partner_receipt: { Args:{p_quote:string;p_order:string;p_amount:number;p_reference:string;p_refunded:number};Returns: undefined }
       partner_integration_key: {Args: Record<PropertyKey,never>;Returns:string}

@@ -113,6 +113,7 @@ export const areas: Record<Area, { label: string; home: string; profile: string;
           item('Carteira', '/cliente/carteira', Wallet),
           item('Prontuário técnico', '/cliente/clientes', UsersRound),
           item('Relatórios', '/cliente/relatorios', ChartColumn),
+          item('Minhas compras', '/minhas-compras', ShoppingBag),
           item('Afiliados', '/cliente/afiliados', Handshake),
           item('Meu perfil', '/cliente/perfil', UserRound, '/cliente/profile'),
         ],
@@ -148,6 +149,7 @@ export const areas: Record<Area, { label: string; home: string; profile: string;
         items: [
           item('Ganhos', '/tecnico/pagamentos', Wallet, '/tecnico/payments'),
           item('Planos', '/tecnico/planos', BadgeCheck, '/tecnico/subscription'),
+          item('Minhas compras', '/minhas-compras', ShoppingBag),
           item('Afiliados', '/tecnico/afiliados', Handshake),
           item('Meu perfil', '/tecnico/perfil', UserRound, '/tecnico/profile'),
           item('Configurações', '/tecnico/configuracoes', Settings, '/tecnico/settings'),
@@ -176,6 +178,7 @@ export const areas: Record<Area, { label: string; home: string; profile: string;
           item('Financeiro', '/loja/financeiro', Wallet, '/loja/financial'),
           item('Avaliações', '/loja/avaliacoes', BadgeCheck),
           item('Afiliados', '/loja/afiliados', Handshake),
+          item('Minhas compras', '/minhas-compras', ShoppingBag),
           item('Perfil da loja', '/loja/profile', Store, '/store/profile'),
           item('Configurações', '/loja/configuracoes', Settings),
         ],
@@ -251,7 +254,7 @@ export function destinationAfterLogin(role: string, requested?: string) {
   if (!area) return '/';
   const path = requested?.split(/[?#]/)[0];
   if (path && /^\/(?:lojas-parceiras|indicacao)\/[a-f0-9-]{36}$/i.test(path) && requested === path) return path;
-  if (requested === '/lojas-parceiras') return requested;
+  if (requested === '/lojas-parceiras' || requested === '/minhas-compras') return requested;
   const page = path && activePage(areas[area].groups, path);
   return page && requested && !requested.includes('\\') ? requested : areas[area].home;
 }

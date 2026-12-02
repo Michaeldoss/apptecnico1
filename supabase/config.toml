@@ -44,3 +44,6 @@ verify_jwt = false
 
 [functions.partner-settlement]
 verify_jwt = false
+
+[functions.shop-checkout]
+verify_jwt = false

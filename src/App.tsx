@@ -104,6 +104,7 @@ function App() {
               <Route path="/marketplace" element={<Catalog mode="parts"/>} />
               <Route path="/marketplace/produto/:id" element={<Catalog mode="item"/>}/>
               <Route path="/produto/:id" element={<Catalog mode="item"/>}/>
+              <Route path="/minhas-compras" element={<ProtectedRoute><CompanyOrders buyer /></ProtectedRoute>}/>
               <Route path="/carrinho" element={<Catalog mode="cart"/>}/>
               <Route path="/checkout" element={<Catalog mode="cart"/>}/>
               <Route path="/store/register" element={<Navigate to="/loja/register" replace/>}/>
