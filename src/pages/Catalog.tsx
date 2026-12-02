@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Boxes, Package, ShoppingBag } from 'lucide-react';
 import PublicLayout from '@/components/layout/PublicLayout';
@@ -9,7 +9,7 @@ import { useCart } from '@/hooks/useCart';
 import { formatCurrency } from '@/lib/format';
 import { products } from '@/data/products';
 
-const inquiry = (subject: string, body: string) =>
+const inquiryLink = (subject: string, body: string) =>
   'mailto:comercial@dossgroup.com.br?subject=' +
   encodeURIComponent(subject) +
   '&body=' +
@@ -25,6 +25,24 @@ export default function Catalog({
   mode?: 'parts' | 'machines' | 'item' | 'cart' | 'publish' | 'reference';
 }) {
   const { id, codigo } = useParams();
+  const [params] = useSearchParams();
+  const rawRef = params.get('ref') ?? '';
+  const explicitReferral = /^[a-z0-9_-]{1,120}$/i.test(rawRef) ? rawRef : '';
+  const [savedReferral, setSavedReferral] = useState(() => {
+    try {
+      const value = sessionStorage.getItem('instalei.catalog.ref') ?? '';
+      return /^[a-z0-9_-]{1,120}$/i.test(value) ? value : '';
+    } catch { return ''; }
+  });
+  useEffect(() => {
+    if (!explicitReferral) return;
+    setSavedReferral(explicitReferral);
+    try { sessionStorage.setItem('instalei.catalog.ref', explicitReferral); } catch { /* Link remains usable. */ }
+  }, [explicitReferral]);
+  const referral = explicitReferral || savedReferral;
+  const catalogUrl = (path: string) => referral ? path + '?ref=' + encodeURIComponent(referral) : path;
+  const inquiry = (subject: string, body: string) =>
+    inquiryLink(subject, referral ? body + '\n\nIndicação Instalei: ' + referral : body);
   const [term, setTerm] = useState('');
   const { cart, addToCart, updateQuantity, removeFromCart } = useCart();
   const machines = mode === 'machines';
@@ -108,7 +126,7 @@ export default function Catalog({
             </div>
           </>
         ) : (
-          <Link className="ux-link" to={'/marketplace/produto/' + p.id}>
+          <Link className="ux-link" to={catalogUrl('/marketplace/produto/' + p.id)}>
             Ver anúncio
           </Link>
         )}
@@ -131,13 +149,13 @@ export default function Catalog({
       >
         <Link
           className="in-text-link"
-          to={
+          to={catalogUrl(
             mode === 'cart' || mode === 'reference' || mode === 'item'
               ? '/store'
               : machines
                 ? '/sell-equipment/create'
                 : '/carrinho'
-          }
+          )}
         >
           {mode === 'cart' || mode === 'reference' || mode === 'item'
             ? 'Voltar ao catálogo'
@@ -291,7 +309,7 @@ export default function Catalog({
                 <h2>Catálogo de referência</h2>
                 <div className="ux-reference-list">
                   {references.map((p) => (
-                    <Link key={p.codigo} to={'/store/product/' + p.codigo}>
+                    <Link key={p.codigo} to={catalogUrl('/store/product/' + p.codigo)}>
                       <span>{p.nome}</span>
                       <small>
                         {p.categoria} · {p.codigo}

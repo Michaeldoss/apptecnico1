@@ -227,6 +227,9 @@ export type Database = {
       }
       carteira_movimentacoes: {
         Row: {
+          checkout_url: string | null
+          valor_creditado: number
+          provedor_atualizado_em: string | null
           carteira_id: string
           created_at: string
           descricao: string | null
@@ -241,6 +244,9 @@ export type Database = {
           valor: number
         }
         Insert: {
+          checkout_url?: string | null
+          valor_creditado?: number
+          provedor_atualizado_em?: string | null
           carteira_id: string
           created_at?: string
           descricao?: string | null
@@ -255,6 +261,9 @@ export type Database = {
           valor: number
         }
         Update: {
+          checkout_url?: string | null
+          valor_creditado?: number
+          provedor_atualizado_em?: string | null
           carteira_id?: string
           created_at?: string
           descricao?: string | null
@@ -280,6 +289,11 @@ export type Database = {
       }
       clientes: {
         Row: {
+          empresa: string | null
+          contato_local: string | null
+          canal_preferido: string | null
+          horario_atendimento: string | null
+          referencia_endereco: string | null
           ativo: boolean | null
           bairro: string | null
           cep: string | null
@@ -302,6 +316,11 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          empresa?: string | null
+          contato_local?: string | null
+          canal_preferido?: string | null
+          horario_atendimento?: string | null
+          referencia_endereco?: string | null
           ativo?: boolean | null
           bairro?: string | null
           cep?: string | null
@@ -324,6 +343,11 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          empresa?: string | null
+          contato_local?: string | null
+          canal_preferido?: string | null
+          horario_atendimento?: string | null
+          referencia_endereco?: string | null
           ativo?: boolean | null
           bairro?: string | null
           cep?: string | null

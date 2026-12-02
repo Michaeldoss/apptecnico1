@@ -45,6 +45,7 @@ const FAQ = React.lazy(() => import('@/pages/FAQ'));
 const CustomerSchedule = React.lazy(() => import('@/pages/customer/Schedule'));
 const CustomerOrderCenter = React.lazy(() => import('@/pages/customer/OrderCenter'));
 const CustomerServiceRequest = React.lazy(() => import('@/pages/customer/OrderCenter').then(module => ({ default: module.OrderRequest })));
+const CustomerProfile = React.lazy(() => import('@/pages/customer/CustomerAccount'));
 const CustomerWallet = React.lazy(() => import('@/pages/customer/Wallet'));
 
 // Technician pages
@@ -191,7 +192,7 @@ function App() {
               } />
                <Route path="/cliente/perfil" element={
                  <ProtectedRoute userType="customer">
-                   <AccountProfile area="cliente"/>
+                   <CustomerProfile/>
                  </ProtectedRoute>
                } />
                 <Route path="/cliente/afiliados" element={
@@ -201,7 +202,7 @@ function App() {
                 } />
               <Route path="/cliente/profile" element={
                 <ProtectedRoute userType="customer">
-                  <AccountProfile area="cliente"/>
+                  <CustomerProfile/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/servicos" element={

@@ -1,256 +1,196 @@
-import { useState } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
+import { RefreshCw } from 'lucide-react';
 import CustomerLayout from '@/components/layout/CustomerLayout';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import { useCarteira } from '@/hooks/useCarteira';
-import { Wallet, ArrowUpCircle, ArrowDownCircle, CreditCard, QrCode, Receipt, Loader2 } from 'lucide-react';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { checkoutUrl, useCarteira } from '@/hooks/useCarteira';
+import { useAuth } from '@/context/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { formatCurrency } from '@/lib/format';
+import './customer-portal.css';
 
-const CustomerWallet = () => {
-  const { carteira, movimentacoes, isLoading, depositar, saldoDisponivel } = useCarteira();
-  const [valorDeposito, setValorDeposito] = useState('');
-  const [meioPagamento, setMeioPagamento] = useState<'pix' | 'cartao_credito' | 'cartao_debito' | 'boleto'>('pix');
-  const [isProcessing, setIsProcessing] = useState(false);
-
-  const handleDeposito = async () => {
-    const valor = parseFloat(valorDeposito);
-    if (isNaN(valor) || valor <= 0) {
+const labels: Record<string, string> = {
+  deposito: 'Depósito',
+  saque: 'Saque',
+  pagamento_servico: 'Pagamento de serviço',
+  pagamento_peca: 'Compra de peça',
+  pagamento_assinatura: 'Assinatura',
+  reembolso: 'Reembolso',
+  bonus: 'Bônus',
+};
+const statuses: Record<string, string> = {
+  aprovado: 'Aprovado',
+  pendente: 'Pendente',
+  rejeitado: 'Rejeitado',
+  cancelado: 'Cancelado',
+};
+const day = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+export default function Wallet() {
+  const wallet = useCarteira();
+  const { user } = useAuth();
+  const [params] = useSearchParams();
+  const result = params.get('retorno') ?? params.get('deposito');
+  const [amount, setAmount] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const pending = useRef<{ value: number; id: string }>();
+  const inFlight = useRef(false);
+  const gateway = useQuery({
+    queryKey: ['wallet-deposits-enabled', user?.id],
+    enabled: !!user,
+    staleTime: 60_000,
+    retry: 1,
+    queryFn: async () => {
+      const { data, error } = await supabase.functions.invoke('carteira-deposito', {
+        body: { action: 'availability' },
+      });
+      if (error || typeof data?.available !== 'boolean') throw new Error('Depósitos indisponíveis');
+      return data.available as boolean;
+    },
+  });
+  async function deposit(event: FormEvent) {
+    event.preventDefault();
+    if (inFlight.current || !gateway.data) return;
+    const value = Number(amount.trim().replace(',', '.'));
+    if (!/^\d+([.,]\d{1,2})?$/.test(amount.trim()) || value < 10 || value > 999999) {
+      setProblem('Informe de R$ 10,00 a R$ 999.999,00, com até duas casas decimais.');
       return;
     }
-
-    setIsProcessing(true);
+    if (pending.current?.value !== value) pending.current = { value, id: crypto.randomUUID() };
+    inFlight.current = true;
+    setBusy(true);
+    setProblem('');
     try {
-      await depositar(valor, meioPagamento);
-      setValorDeposito('');
-    } catch (error) {
-      console.error('Erro ao depositar:', error);
+      const { data, error } = await supabase.functions.invoke('carteira-deposito', {
+        body: { valor: value, request_id: pending.current.id },
+      });
+      const checkout = checkoutUrl(data?.init_point);
+      if (error || !checkout) {
+        if (error?.context instanceof Response && [400, 409, 422].includes(error.context.status))
+          pending.current = undefined;
+        throw Error('checkout');
+      }
+      window.location.assign(checkout);
+    } catch {
+      setProblem('Não foi possível abrir o pagamento. Confira o extrato antes de tentar novamente.');
+      void wallet.refetch();
     } finally {
-      setIsProcessing(false);
+      inFlight.current = false;
+      setBusy(false);
     }
-  };
-
-  const getTipoIcon = (tipo: string) => {
-    switch (tipo) {
-      case 'deposito':
-      case 'bonus':
-      case 'reembolso':
-        return <ArrowUpCircle className="h-4 w-4 text-green-500" />;
-      default:
-        return <ArrowDownCircle className="h-4 w-4 text-red-500" />;
-    }
-  };
-
-  const getTipoLabel = (tipo: string) => {
-    const labels: Record<string, string> = {
-      deposito: 'Depósito',
-      saque: 'Saque',
-      pagamento_servico: 'Pagamento de Serviço',
-      pagamento_peca: 'Compra de Peça',
-      pagamento_assinatura: 'Assinatura',
-      reembolso: 'Reembolso',
-      bonus: 'Bônus',
-    };
-    return labels[tipo] || tipo;
-  };
-
-  const getStatusBadge = (status: string) => {
-    const variants: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
-      aprovado: 'default',
-      pendente: 'secondary',
-      rejeitado: 'destructive',
-      cancelado: 'outline',
-    };
-    return <Badge variant={variants[status] || 'outline'}>{status}</Badge>;
-  };
-
-  if (isLoading && !carteira) {
-    return (
-      <CustomerLayout title="Carteira">
-        <div className="flex items-center justify-center h-64">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      </CustomerLayout>
-    );
   }
-
+  const data = wallet.data;
   return (
-    <CustomerLayout title="Carteira Digital">
-      <div className="space-y-6">
-        {/* Saldo */}
-        <div className="grid gap-4 md:grid-cols-3">
-          <Card className="bg-gradient-to-br from-primary/10 to-primary/5">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <Wallet className="h-4 w-4" />
-                Saldo Disponível
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-primary">
-                R$ {saldoDisponivel.toFixed(2)}
+    <CustomerLayout title="Minha carteira" subtitle="Saldo e movimentações da sua conta.">
+      <div className="cp-stack">
+        {result && (
+          <p role="status" className="ux-notice">
+            {result === 'erro'
+              ? 'Pagamento não concluído. Consulte o extrato antes de tentar novamente.'
+              : 'Você voltou do pagamento. O saldo é atualizado quando o Mercado Pago confirma a transação.'}
+          </p>
+        )}
+        {wallet.isPending ? (
+          <p role="status">Consultando carteira…</p>
+        ) : wallet.isError || !data ? (
+          <div className="ux-empty" role="alert">
+            Não foi possível consultar a carteira.{' '}
+            <button className="ux-link" onClick={() => void wallet.refetch()}>
+              Tentar novamente
+            </button>
+          </div>
+        ) : (
+          <>
+            <section className="cp-balance" aria-label="Saldo da carteira">
+              <div>
+                <span>Saldo disponível</span>
+                <strong>{formatCurrency(data.total - data.reserved)}</strong>
               </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Saldo Total</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                R$ {carteira?.saldo?.toFixed(2) || '0.00'}
+              <dl>
+                <div>
+                  <dt>Saldo total</dt>
+                  <dd>{formatCurrency(data.total)}</dd>
+                </div>
+                <div>
+                  <dt>Valor reservado</dt>
+                  <dd>{formatCurrency(data.reserved)}</dd>
+                </div>
+              </dl>
+            </section>
+            <section className="cp-section">
+              <div className="cp-section-head">
+                <h2>Extrato</h2>
+                <button
+                  type="button"
+                  className="ux-link"
+                  disabled={wallet.isFetching}
+                  onClick={() => void wallet.refetch()}
+                >
+                  <RefreshCw size={15} /> Atualizar
+                </button>
               </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Saldo Bloqueado</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-muted-foreground">
-                R$ {carteira?.saldo_bloqueado?.toFixed(2) || '0.00'}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Adicionar Saldo */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ArrowUpCircle className="h-5 w-5" />
-              Adicionar Saldo
-            </CardTitle>
-            <CardDescription>
-              Adicione créditos à sua carteira para pagar serviços e peças
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="valor">Valor do Depósito</Label>
-              <Input
-                id="valor"
-                type="number"
-                placeholder="0.00"
-                value={valorDeposito}
-                onChange={(e) => setValorDeposito(e.target.value)}
-                min="10"
-                step="0.01"
-              />
-              <p className="text-xs text-muted-foreground">Valor mínimo: R$ 10,00</p>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Forma de Pagamento</Label>
-              <RadioGroup
-                value={meioPagamento}
-                onValueChange={(v) => setMeioPagamento(v as typeof meioPagamento)}
-                className="grid grid-cols-2 gap-4"
-              >
-                <div className="flex items-center space-x-2 border rounded-lg p-3 cursor-pointer hover:bg-accent">
-                  <RadioGroupItem value="pix" id="pix" />
-                  <Label htmlFor="pix" className="flex items-center gap-2 cursor-pointer">
-                    <QrCode className="h-4 w-4" />
-                    PIX
-                  </Label>
-                </div>
-                <div className="flex items-center space-x-2 border rounded-lg p-3 cursor-pointer hover:bg-accent">
-                  <RadioGroupItem value="cartao_credito" id="cartao_credito" />
-                  <Label htmlFor="cartao_credito" className="flex items-center gap-2 cursor-pointer">
-                    <CreditCard className="h-4 w-4" />
-                    Cartão de Crédito
-                  </Label>
-                </div>
-                <div className="flex items-center space-x-2 border rounded-lg p-3 cursor-pointer hover:bg-accent">
-                  <RadioGroupItem value="cartao_debito" id="cartao_debito" />
-                  <Label htmlFor="cartao_debito" className="flex items-center gap-2 cursor-pointer">
-                    <CreditCard className="h-4 w-4" />
-                    Cartão de Débito
-                  </Label>
-                </div>
-                <div className="flex items-center space-x-2 border rounded-lg p-3 cursor-pointer hover:bg-accent">
-                  <RadioGroupItem value="boleto" id="boleto" />
-                  <Label htmlFor="boleto" className="flex items-center gap-2 cursor-pointer">
-                    <Receipt className="h-4 w-4" />
-                    Boleto
-                  </Label>
-                </div>
-              </RadioGroup>
-            </div>
-
-            <Button 
-              className="w-full" 
-              onClick={handleDeposito}
-              disabled={isProcessing || !valorDeposito || parseFloat(valorDeposito) < 10}
-            >
-              {isProcessing ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Processando...
-                </>
+              {data.entries.length === 0 ? (
+                <p>Nenhuma movimentação até agora.</p>
               ) : (
-                <>
-                  <ArrowUpCircle className="mr-2 h-4 w-4" />
-                  Adicionar R$ {valorDeposito || '0.00'}
-                </>
-              )}
-            </Button>
-          </CardContent>
-        </Card>
-
-        {/* Histórico de Movimentações */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Histórico de Movimentações</CardTitle>
-            <CardDescription>
-              Últimas transações da sua carteira
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {movimentacoes.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                <Wallet className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p>Nenhuma movimentação encontrada</p>
-                <p className="text-sm">Faça seu primeiro depósito para começar!</p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {movimentacoes.map((mov) => (
-                  <div key={mov.id} className="flex items-center justify-between py-3 border-b last:border-0">
-                    <div className="flex items-center gap-3">
-                      {getTipoIcon(mov.tipo)}
+                <ul className="cp-ledger">
+                  {data.entries.map((entry) => (
+                    <li key={entry.id}>
                       <div>
-                        <p className="font-medium">{getTipoLabel(mov.tipo)}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {format(new Date(mov.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
-                        </p>
-                        {mov.descricao && (
-                          <p className="text-xs text-muted-foreground">{mov.descricao}</p>
+                        <strong>{labels[entry.tipo] ?? entry.tipo}</strong>
+                        <small>
+                          {day.format(new Date(entry.created_at))} · {statuses[entry.status] ?? entry.status}
+                        </small>
+                        {entry.referencia_tipo === 'checkout_instalei' &&
+                          entry.status === 'aprovado' &&
+                          entry.valor_creditado < entry.valor && (
+                            <small>Crédito após estorno: {formatCurrency(entry.valor_creditado)}</small>
+                          )}
+                        {entry.status === 'pendente' && checkoutUrl(entry.checkout_url) && (
+                          <a className="ux-link" href={checkoutUrl(entry.checkout_url)}>
+                            Retomar pagamento
+                          </a>
                         )}
                       </div>
-                    </div>
-                    <div className="text-right">
-                      <p className={`font-semibold ${mov.valor > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                        {mov.valor > 0 ? '+' : ''}R$ {Math.abs(mov.valor).toFixed(2)}
-                      </p>
-                      {getStatusBadge(mov.status)}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                      <b>{formatCurrency(entry.valor)}</b>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section className="cp-section">
+              <h2>Adicionar saldo</h2>
+              {gateway.isPending ? (
+                <p role="status">Consultando formas de pagamento…</p>
+              ) : !gateway.data ? (
+                <p>
+                  Depósitos temporariamente indisponíveis.{' '}
+                  <button className="ux-link" onClick={() => void gateway.refetch()}>
+                    Verificar novamente
+                  </button>
+                </p>
+              ) : (
+                <form className="cp-deposit ux-form" onSubmit={deposit}>
+                  <label>
+                    Valor do depósito (R$)
+                    <input
+                      inputMode="decimal"
+                      placeholder="10,00"
+                      required
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                    />
+                  </label>
+                  <button className="ux-primary" disabled={busy}>
+                    {busy ? 'Abrindo pagamento…' : 'Continuar no Mercado Pago'}
+                  </button>
+                  <small>Depósito mínimo de R$ 10,00. Escolha a forma de pagamento no checkout.</small>
+                  {problem && <p role="alert">{problem}</p>}
+                </form>
+              )}
+            </section>
+          </>
+        )}
       </div>
     </CustomerLayout>
   );
-};
-
-export default CustomerWallet;
+}

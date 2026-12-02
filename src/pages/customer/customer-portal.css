@@ -1,0 +1,240 @@
+.cp-stack {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.cp-section,
+.cp-invite,
+.cp-profile {
+  background: white;
+  border: 1px solid var(--ux-line);
+  border-radius: 12px;
+  min-width: 0;
+}
+.cp-section,
+.cp-profile {
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.cp-section h2,
+.cp-invite h2 {
+  font-size: clamp(1.2rem, 2vw, 1.65rem);
+  line-height: 1.14;
+  letter-spacing: -0.035em;
+  font-weight: 700;
+  margin: 0 0 0.8rem;
+  color: var(--brand-ink);
+}
+.cp-section p,
+.cp-invite p {
+  color: var(--brand-muted);
+  line-height: 1.55;
+}
+.cp-section-head,
+.cp-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.cp-section-head h2 {
+  margin: 0;
+}
+.cp-section-head {
+  margin-bottom: 1rem;
+}
+.cp-actions {
+  justify-content: flex-start;
+  margin-top: 1rem;
+}
+.cp-actions .ux-link,
+.cp-section-head .ux-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 42px;
+}
+.cp-balance {
+  padding: clamp(1.25rem, 3vw, 2.1rem);
+  border-radius: 12px;
+  background: var(--brand-blue-dark);
+  border-left: 5px solid var(--brand-yellow);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+.cp-balance strong {
+  display: block;
+  font-size: clamp(2rem, 5vw, 3.55rem);
+  line-height: 1.15;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+.cp-balance span,
+.cp-balance dt {
+  color: #e0e8ff;
+}
+.cp-balance dl,
+.cp-totals {
+  display: flex;
+  gap: clamp(1rem, 3vw, 2.8rem);
+  flex-wrap: wrap;
+  margin: 0;
+}
+.cp-balance dd,
+.cp-totals dd {
+  margin: 0.3rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.cp-balance dt,
+.cp-totals dt,
+.cp-ledger small {
+  font-size: 0.875rem;
+}
+.cp-ledger {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.cp-ledger li {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 1rem 0;
+  border-top: 1px solid var(--ux-line);
+  overflow-wrap: anywhere;
+}
+.cp-ledger li:last-child {
+  padding-bottom: 0;
+}
+.cp-ledger small {
+  display: block;
+  color: var(--brand-muted);
+}
+.cp-ledger b {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.cp-invite {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  overflow: hidden;
+}
+.cp-invite > div {
+  padding: clamp(1.25rem, 3vw, 2.4rem);
+}
+.cp-invite img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  min-height: 12rem;
+  max-height: 28rem;
+}
+.cp-links.ux-form,
+.cp-deposit.ux-form,
+.cp-activate.ux-form,
+.cp-fields.ux-form {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  margin-top: 1rem;
+}
+.cp-activate .ux-primary,
+.cp-deposit .ux-primary {
+  justify-self: start;
+}
+.cp-profile fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 1.5rem;
+  border: 0;
+  border-bottom: 1px solid var(--ux-line);
+}
+.cp-profile legend {
+  padding: 0 0 1rem;
+  font-size: 1.25rem;
+  letter-spacing: -0.025em;
+  color: var(--brand-ink);
+  font-weight: 700;
+}
+.cp-profile input[readonly] {
+  background: var(--brand-wash);
+}
+.cp-profile {
+  row-gap: 1.5rem;
+}
+.cp-fields,
+.cp-links,
+.cp-deposit {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 1.15rem;
+}
+.cp-fields label,
+.cp-links label {
+  min-width: 0;
+}
+.cp-links input,
+.cp-links select,
+.cp-fields input,
+.cp-fields select {
+  width: 100%;
+  min-width: 0;
+}
+.cp-deposit {
+  align-items: end;
+}
+.cp-deposit small,
+.cp-deposit [role='alert'] {
+  grid-column: 1/-1;
+}
+.cp-totals {
+  padding: 0.75rem 0 1.25rem;
+}
+.cp-tabs {
+  height: auto;
+  max-width: 100%;
+  margin-bottom: 0.65rem;
+}
+.cp-tabs button {
+  white-space: normal;
+  min-height: 42px;
+}
+.cp-qr {
+  margin-top: 1rem;
+}
+@media (max-width: 720px) {
+  .cp-invite {
+    grid-template-columns: 1fr;
+  }
+  .cp-invite img {
+    order: -1;
+    min-height: 0;
+    height: 9.5rem;
+  }
+  .cp-fields,
+  .cp-links,
+  .cp-deposit {
+    grid-template-columns: 1fr;
+  }
+  .cp-balance {
+    gap: 1rem;
+  }
+  .cp-balance dl {
+    width: 100%;
+    padding-top: 0.85rem;
+    border-top: 1px solid #778bd9;
+  }
+  .cp-tabs {
+    width: 100%;
+  }
+  .cp-tabs button {
+    flex: 1;
+  }
+}
