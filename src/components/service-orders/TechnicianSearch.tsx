@@ -1,7 +1,9 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { MapPin, History } from 'lucide-react';
+import { MapPin, History, CheckCircle2, Search } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { equipmentTypeLabels, type EquipmentType } from '@/types/equipment';
+import { serviceTypeLabels } from '@/types/technician';
 import { searchText } from '@/lib/equipmentSearch';
 import { servicePoint, summarizeVisits, withinArea, type MapArea } from '@/lib/service-location';
 const ServiceAreaMap = lazy(() => import('@/components/maps/ServiceAreaMap'));
@@ -9,6 +11,7 @@ const ServiceAreaMap = lazy(() => import('@/components/maps/ServiceAreaMap'));
 type Option = {
   id: string;
   nome: string | null;
+  especialidades: string[] | null;
   cidade: string | null;
   estado: string | null;
   latitude: number | null;
@@ -20,11 +23,19 @@ const label = (t: Option) =>
 
 export function TechnicianSearch({ options, client, value, onChange }: Props) {
   const [mode, setMode] = useState<'lista' | 'mapa' | 'anteriores'>('lista');
+  const [search, setSearch] = useState('');
+  const skills = (t: Option) =>
+    (t.especialidades ?? []).map(
+      (s) => equipmentTypeLabels[s as EquipmentType] ?? serviceTypeLabels[s] ?? s,
+    );
+  const filtered = options.filter((t) =>
+    searchText([label(t), ...skills(t)].join(' ')).includes(searchText(search)),
+  );
   return (
     <div className="ux-wide technician-search">
       <div className="tech-search-modes" role="group" aria-label="Onde buscar técnicos">
         <button type="button" aria-pressed={mode === 'lista'} onClick={() => setMode('lista')}>
-          Lista
+          <Search size={16} /> Por nome ou especialidade
         </button>
         <button type="button" aria-pressed={mode === 'mapa'} onClick={() => setMode('mapa')}>
           <MapPin size={16} />
@@ -35,6 +46,40 @@ export function TechnicianSearch({ options, client, value, onChange }: Props) {
           Quem já me atendeu
         </button>
       </div>
+      {mode === 'lista' && (
+        <section className="tech-search-panel" aria-label="Escolher profissional">
+          <label>
+            Nome, cidade ou especialidade
+            <input
+              type="search"
+              placeholder="Ex.: Joinville, DTF ou nome do técnico"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.preventDefault();
+              }}
+            />
+          </label>
+          <ul>
+            {filtered.map((t) => (
+              <li key={t.id}>
+                <button type="button" aria-pressed={value === t.id} onClick={() => onChange(t.id)}>
+                  <span>
+                    <strong>{t.nome || 'Técnico'}</strong>
+                    <small>
+                      {[[t.cidade, t.estado].filter(Boolean).join('/'), skills(t).join(' · ')]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </small>
+                  </span>
+                  {value === t.id && <CheckCircle2 aria-label="Selecionado" size={19} />}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {!filtered.length && <p role="status">Nenhum profissional encontrado com esses dados.</p>}
+        </section>
+      )}
       {mode === 'mapa' && <MappedTechnicians options={options} value={value} onChange={onChange} />}
       {mode === 'anteriores' && (
         <PreviousTechnicians options={options} client={client} value={value} onChange={onChange} />
@@ -105,10 +150,12 @@ function PreviousTechnicians({ options, client, value, onChange }: Props) {
       const rows = [];
       for (let offset = 0; ; offset += 500) {
         const { data, error } = await supabase
-          .from('ordens_servico')
+          .from('rastreio_os')
           .select('tecnico_id,data_conclusao,updated_at,created_at')
           .eq('cliente_id', client)
-          .in('status', ['em_diagnostico', 'em_andamento', 'aguardando_aceite', 'contestada', 'concluida'])
+          .or(
+            'houve_chegada.eq.true,status.in.(em_diagnostico,em_andamento,aguardando_aceite,contestada,concluida)',
+          )
           .order('id')
           .range(offset, offset + 499);
         if (error) throw error;

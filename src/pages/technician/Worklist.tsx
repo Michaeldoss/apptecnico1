@@ -1,5 +1,6 @@
 import { orderTone } from '@/lib/status-tone';
 import VisitFee from '@/components/service-orders/VisitFee';
+import OrderDocuments from '@/components/service-orders/OrderDocuments';
 import OrderQuote from '@/components/service-orders/OrderQuote';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -52,7 +53,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
     const previous = query.data?.find((row) => row.id === id);
     if (!previous || !step) return;
     setFeedbackOrder(id);
-    if (previous.versao_etapa !== editVersion || !availableSteps(previous.status,previous.cotacao === 'aprovado').includes(step)) {
+    if (previous.versao_etapa !== editVersion || !availableSteps(previous.status,previous.cotacao === 'aprovado',previous.financeiro).includes(step)) {
       setEditing('');
       setMessage('O chamado mudou. Confira a etapa atual antes de continuar.');
       return;
@@ -223,9 +224,10 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
                   )}
                 </div>
               )}
+              {selected && o.cliente_id && <OrderDocuments order={o.id} technician/>}
               {(selected || quoteFor===o.id) && o.cliente_id && <VisitFee order={o} technician/>}
               {!selected &&
-                <Link className="ux-link" to={'/tecnico/rastreamento?ordem='+o.id}>Acompanhar etapas</Link>}
+                <Link className="ux-link" to={'/tecnico/servicos?ordem='+o.id}>Abrir atendimento e documentos</Link>}
               {o.status === 'aguardando_aceite' && <p>Entrega enviada. A decisão agora é do cliente.</p>}
               {o.status === 'contestada' && (
                 <p>Confira o motivo no histórico e descreva a correção ao reenviar a entrega.</p>

@@ -109,4 +109,81 @@ test('customer and technician follow the same visit, quotes, returns and settlem
       }
     }
   });
+  await t.test('the contract, custody and two settlement receipts follow the same order end to end',async()=>{
+    await db.exec(`create role service_role;alter table transacoes add column meio_pagamento text,add column data_liberacao timestamptz;
+      insert into tecnicos(id,nome,ativo) values('${p}','Técnico de homologação',true);`);
+    await migrate('contratacao_protegida_os');
+    assert.equal((await as(c,'select count(*)::int n from contratacoes_os where ordem_id=$1',[old]))[0].n,1);
+    const prepare=(id)=>db.query('select * from preparar_cobranca_protegida_os($1,$2)',[id,c]);
+    const createContract=async()=>{
+      const order=await create(), q=randomUUID();
+      await db.query("insert into orcamentos(id,ordem_servico_id,cliente_id,tecnico_id,status,data_validade) values($1,$2,$3,$4,'enviado',now()+interval '1 day')",[q,order,c,p]);
+      await db.query("update orcamentos set status='aprovado',data_aprovacao=now() where id=$1",[q]);
+      return order;
+    };
+    const id=await createContract();
+    await assert.rejects(prepare(id));
+    await db.query("select vincular_recebedor_protegido_os($1,'homologacao','recebedor-teste')",[p]);
+    const [intent]=(await prepare(id)).rows;
+    assert.deepEqual((await prepare(id)).rows,[intent]);assert.equal(Number(intent.valor),620);
+    const confirmHold=(key,ref,amount=620,account='recebedor-teste')=>db.query(
+      "select conciliar_custodia_os($1,'homologacao',$2,$3,$4,'BRL','pix',clock_timestamp())",[key,account,ref,amount]);
+    const settle=(key,ref,leg,value,receipt)=>db.query(
+      "select confirmar_liquidacao_os($1,'homologacao','recebedor-teste',$2,$3,$4,'BRL',$5,clock_timestamp())",[key,ref,leg,value,receipt]);
+    const pending=async key=>(await db.query('select operacao,valor::int from liquidacoes_pendentes_os() where chave=$1 order by operacao',[key])).rows;
+    await assert.rejects(confirmHold(intent.chave,'pay-1',621));
+    await assert.rejects(confirmHold(intent.chave,'pay-1',620,'outra-conta'));
+    assert.equal((await summary(c,id)).financeiro,'aguardando_custodia');
+    await assert.rejects(step(p,id,0,'em_andamento'),/pagamento protegido/);
+    await confirmHold(intent.chave,'pay-1');await confirmHold(intent.chave,'pay-1');
+    assert.deepEqual(await pending(intent.chave),[]);
+    await fee(p,id,'propor',null,'diagnostico',100,'Análise com teste de impressão no local.');
+    const [{id:charge}]=await as(c,'select id from taxas_visita_os where ordem_id=$1',[id]);
+    await fee(c,id,'aprovar',charge);
+    await step(p,id,0,'agendada',null,new Date(Date.now()+86400000).toISOString());await step(p,id,1,'em_deslocamento');
+    await step(p,id,2,'em_diagnostico');await fee(p,id,'registrar',charge,null,null,'Diagnóstico comprovado no local.');
+    await step(p,id,3,'aguardando_pecas','Aguardando uma nova placa.');await step(p,id,4,'encerrada_sem_pecas','A peça foi descontinuada.');
+    assert.deepEqual(await pending(intent.chave),[{operacao:'devolucao',valor:520},{operacao:'repasse',valor:100}]);
+    await assert.rejects(settle(intent.chave,'pay-1','repasse',620,'r1'));
+    await settle(intent.chave,'pay-1','devolucao',520,'d1');await settle(intent.chave,'pay-1','devolucao',520,'d1');
+    assert.deepEqual(await pending(intent.chave),[{operacao:'repasse',valor:100}]);
+    assert.equal((await summary(c,id)).financeiro,'devolucao_com_taxa');
+    await settle(intent.chave,'pay-1','repasse',100,'r1');
+    assert.equal((await summary(c,id)).financeiro,'liquidado_com_taxa');
+    assert.deepEqual(await pending(intent.chave),[]);
+    for(const outcome of ['entregue','cancelado']){
+      const os=await createContract(),[{chave}]=(await prepare(os)).rows,ref='pay-'+outcome;
+      if(outcome==='cancelado'){
+        await step(c,os,0,'cancelada','Cliente cancelou antes da visita.');
+        await confirmHold(chave,ref); // Late notification after cancellation.
+        assert.deepEqual(await pending(chave),[{operacao:'devolucao',valor:620}]);
+        await settle(chave,ref,'devolucao',620,'dev-total');
+        assert.equal((await summary(c,os)).financeiro,'estornado');
+      } else{
+        await confirmHold(chave,ref);await step(p,os,0,'em_diagnostico');await step(p,os,1,'em_andamento');
+        await step(p,os,2,'aguardando_aceite','Serviço concluído e testado.');
+        assert.deepEqual(await pending(chave),[]);await step(c,os,3,'contestada','Solicito ajuste do alinhamento.');
+        assert.deepEqual(await pending(chave),[]);await step(p,os,4,'aguardando_aceite','Realinhamento concluído e verificado.');
+        await step(c,os,5,'concluida');assert.deepEqual(await pending(chave),[{operacao:'repasse',valor:620}]);
+        await settle(chave,ref,'repasse',620,'rep-total');
+        assert.equal((await summary(c,os)).financeiro,'liberado');
+      }
+    }
+    const renewed=await create();
+    await db.query("insert into orcamentos(ordem_servico_id,cliente_id,tecnico_id,status,data_validade) values($1,$2,$3,'enviado',now()-interval '1 day')",[renewed,c,p]);
+    await db.query("insert into orcamentos(ordem_servico_id,cliente_id,tecnico_id,status,data_validade) values($1,$2,$3,'enviado',now()+interval '1 day')",[renewed,c,p]);
+    assert.deepEqual((await db.query('select status from orcamentos where ordem_servico_id=$1 order by status',[renewed])).rows,[{status:'enviado'},{status:'expirado'}]);
+    assert.deepEqual(await as(outside,'select * from contratacoes_os'),[]);
+    assert.equal((await db.query("select has_function_privilege('authenticated','public.liquidacoes_pendentes_os(integer)','execute') as cliente,has_function_privilege('service_role','public.liquidacoes_pendentes_os(integer)','execute') as servidor")).rows[0].cliente,false);
+  });
+  await t.test('service documents are visible to the customer and assigned professional', async()=>{
+    await db.exec(`create schema storage;create table storage.buckets(id text,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+      create table storage.objects(name text,bucket_id text);alter table storage.objects enable row level security;
+      grant usage on schema storage to authenticated;grant select,insert on storage.objects to authenticated;`);
+    await migrate('documentos_privados_os');
+    const id=await create(),file=id+'/relatorio-'+randomUUID()+'.pdf';
+    await as(p,"insert into storage.objects values($1,'documentos-atendimento')",[file]);
+    for(const who of [c,p])assert.deepEqual(await as(who,'select name from storage.objects'),[{name:file}]);
+    assert.deepEqual(await as(outside,'select name from storage.objects'),[]);
+  });
 });

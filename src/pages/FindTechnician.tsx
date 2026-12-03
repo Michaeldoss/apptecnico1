@@ -1,18 +1,18 @@
 import { lazy, Suspense, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useOrderTechnicians } from '@/components/service-orders/OrderTechnician';
 import { MapPin, Search, UserRound } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import PublicLayout from '@/components/layout/PublicLayout';
 import PhotoHeading from '@/components/layout/PhotoHeading';
-import { supabase } from '@/integrations/supabase/client';
 import { equipmentCategories, equipmentTypeLabels, type EquipmentType } from '@/types/equipment';
 import { matchesEquipment, searchText } from '@/lib/equipmentSearch';
-import { brazilianStates, serviceTypeLabels, type Technician } from '@/types/technician';
-const UniversalMap = lazy(() => import('@/components/maps/UniversalMap'));
+import { brazilianStates, serviceTypeLabels } from '@/types/technician';
+import { servicePoint } from '@/lib/service-location';
+const ServiceAreaMap = lazy(() => import('@/components/maps/ServiceAreaMap'));
 export default function FindTechnician() {
   const [params, setParams] = useSearchParams();
-  const [selected, setSelected] = useState<Technician | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   const names = {
     cidade: 'Cidade',
     estado: 'Estado',
@@ -21,18 +21,7 @@ export default function FindTechnician() {
     equipamento: 'Equipamento',
     categoria: 'Categoria',
   };
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['directory', 'public'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('tecnicos_public')
-        .select('id,nome,cidade,estado,especialidades,foto_perfil_url,latitude,longitude,verificado')
-        .eq('ativo', true)
-        .order('nome');
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
+  const { data, isLoading, isError, refetch } = useOrderTechnicians();
   const value = params.get('equipamento') ?? '';
   const equipment = Object.prototype.hasOwnProperty.call(equipmentTypeLabels, value)
     ? (value as EquipmentType)
@@ -77,19 +66,16 @@ export default function FindTechnician() {
     setSelected(null);
     setParams(next);
   };
-  const points = matches.filter(
-    (t) => t.latitude != null && t.longitude != null && (t.latitude !== 0 || t.longitude !== 0),
-  );
-  const markers: Technician[] = points.map((t, i) => ({
-    id: i + 1,
-    name: t.nome || 'Técnico',
-    location: [t.cidade, t.estado].filter(Boolean).join(' · '),
-    specialties: t.especialidades ?? [],
-    description: '',
-    reviewCount: 0,
-    rating: 0,
-    coordinates: [t.latitude!, t.longitude!],
-  }));
+  const markers = matches.flatMap(t => {
+    const point = servicePoint(t.latitude, t.longitude);
+    return point ? [{id:t.id, label:[t.nome || 'Técnico',t.cidade,t.estado].filter(Boolean).join(' · '),point}] : [];
+  });
+  const selectedTech = matches.find(t => t.id === selected);
+  const requestUrl = (id: string, type: string) => {
+    const request = new URLSearchParams({tecnico: id, tipo: type});
+    if (equipment) request.set('equipamento', equipment);
+    return '/cliente/solicitar-servico?' + request;
+  };
   const renderTech = (t: (typeof all)[number]) => (
     <article className="ux-person" key={t.id}>
       <div className="ux-person-name">
@@ -118,13 +104,13 @@ export default function FindTechnician() {
       <div className="ux-inline">
         <Link
           className="ux-primary"
-          to={'/cliente/solicitar-servico?tipo=orcamento&tecnico=' + encodeURIComponent(t.id)}
+          to={requestUrl(t.id, 'orcamento')}
         >
           Pedir orçamento
         </Link>
         <Link
           className="ux-link"
-          to={'/cliente/solicitar-servico?tipo=visita&tecnico=' + encodeURIComponent(t.id)}
+          to={requestUrl(t.id, 'visita')}
         >
           Solicitar visita
         </Link>
@@ -257,14 +243,9 @@ export default function FindTechnician() {
               {markers.length ? (
                 <>
                   <Suspense fallback={<p>Carregando mapa…</p>}>
-                    <UniversalMap
-                      technicians={markers}
-                      selectedTechnician={selected}
-                      setSelectedTechnician={setSelected}
-                      height="400px"
-                    />
+                    <ServiceAreaMap pins={markers} selected={selected ?? undefined} onSelect={setSelected}/>
                   </Suspense>
-                  {selected && points[selected.id - 1] && renderTech(points[selected.id - 1])}
+                  {selectedTech && renderTech(selectedTech)}
                 </>
               ) : (
                 <p className="ux-empty">Nenhum técnico desta busca informou a posição no mapa.</p>

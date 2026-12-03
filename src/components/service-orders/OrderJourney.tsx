@@ -12,14 +12,7 @@ import './order-journey.css';
 
 export type TrackedOrder = Database['public']['Views']['rastreio_os']['Row'];
 const phases = [[Send,'Pedido'],[FileCheck2,'Orçamento'],[MapPin,'Visita'],[Wrench,'Manutenção'],[Check,'Encerramento']] as const;
-const moneyLabels: Record<string,string> = {
-  sem_pagamento:'Sem pagamento registrado pelo site', pendente:'Aguardando pagamento', pago:'Pagamento registrado · aguardando conciliação',
-  retido:'Pagamento retido até a decisão do atendimento', revisao:'Pagamento em análise',
-  repasse:'Repasse ao técnico autorizado · aguardando processamento',
-  devolucao_com_taxa:'Divisão autorizada · aguardando processamento', liquidado_com_taxa:'Liquidação da taxa confirmada',
-  devolucao:'Devolução ao cliente autorizada · aguardando processamento',
-  liberado:'Pagamento liberado ao técnico', estornado:'Devolução confirmada', cancelado:'Cobrança cancelada', falhado:'Pagamento não confirmado',
-};
+import { moneyLabels } from '@/lib/service-payments';
 const when=(v:string)=>new Date(v).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
 export function JourneyHistory({id,role,version,quote}:{id:string;role:TrackingRole;version:number;quote?:string|null}) {
   const {user}=useAuth();
@@ -57,7 +50,7 @@ export default function OrderJourney({order:o,role,expanded=false,links=true}:{o
     {visit && <p className="oj-line" data-tone="active"><CalendarClock size={16}/>{when(o.data_agendada!)}</p>}
     {quoteAction && phase!==1 && <p className="oj-line" data-tone="attention"><FileCheck2 size={16}/>{tech?'Orçamento enviado · aguardando o cliente':'Você tem um orçamento para revisar.'}</p>}
     {o.cotacao==='aprovado' && <p className="oj-line" data-tone="success"><FileCheck2 size={16}/>{phase===1?'Valor aprovado':'Orçamento aprovado'}{o.valor_total!=null?' · '+formatCurrency(o.valor_total):''}</p>}
-    <p className="oj-line oj-money" data-tone={statusTone(o.financeiro)}><CreditCard size={16}/><span>{moneyLabels[o.financeiro] ?? 'Consulte o pagamento'}{o.valor_retido!=null?' · '+formatCurrency(o.valor_retido):''}</span></p>
+    <p className="oj-line oj-money" data-tone={statusTone(o.financeiro)}><CreditCard size={16}/><span>{o.financeiro === 'sem_pagamento' && o.cotacao === 'aprovado' ? 'Orçamento aceito · nenhuma cobrança pelo site' : moneyLabels[o.financeiro] ?? 'Consulte o pagamento'}{o.valor_retido!=null?' · '+formatCurrency(o.valor_retido):''}</span></p>
     {o.taxa_decisao==='pendente' && !terminal && <p className="oj-line" data-tone="attention"><FileCheck2 size={16}/>{tech?'Taxa enviada para aceite separado':'Taxa de visita ou diagnóstico aguardando seu aceite'}</p>}
     </div>
     {o.valor_cliente!=null && o.valor_tecnico!=null && <p className="oj-breakdown">Cliente <strong>{formatCurrency(o.valor_cliente)}</strong> · Técnico <strong>{formatCurrency(o.valor_tecnico)}</strong></p>}

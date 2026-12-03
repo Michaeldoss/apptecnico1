@@ -1,0 +1,16 @@
+export const moneyLabels: Record<string, string> = {
+  aguardando_custodia: 'Aguardando confirmação do pagamento protegido',
+  sem_pagamento: 'Sem pagamento registrado pelo site',
+  pendente: 'Aguardando pagamento',
+  pago: 'Pagamento registrado · aguardando conciliação',
+  retido: 'Pagamento retido até a decisão do atendimento',
+  revisao: 'Pagamento em análise',
+  repasse: 'Repasse ao técnico autorizado · aguardando processamento',
+  devolucao_com_taxa: 'Divisão autorizada · aguardando processamento',
+  liquidado_com_taxa: 'Liquidação da taxa confirmada',
+  devolucao: 'Devolução ao cliente autorizada · aguardando processamento',
+  liberado: 'Pagamento liberado ao técnico',
+  estornado: 'Devolução confirmada',
+  cancelado: 'Cobrança cancelada',
+  falhado: 'Pagamento não confirmado',
+};

@@ -5,25 +5,27 @@ import { supabase } from '@/integrations/supabase/client';
 
 export const chooseLater = 'depois';
 
+export async function loadOrderTechnicians() {
+  const rows = [];
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await supabase
+      .from('tecnicos_public')
+      .select('id,nome,cidade,estado,latitude,longitude,especialidades,foto_perfil_url,verificado')
+      .eq('ativo', true)
+      .order('nome')
+      .order('id')
+      .range(offset, offset + 499);
+    if (error) throw error;
+    rows.push(...data);
+    if (data.length < 500) return rows;
+  }
+}
+
 export function useOrderTechnicians() {
   return useQuery({
     queryKey: ['order-technician-options'],
     staleTime: 30000,
-    queryFn: async () => {
-      const rows = [];
-      for (let offset = 0; ; offset += 500) {
-        const { data, error } = await supabase
-          .from('tecnicos_public')
-          .select('id,nome,cidade,estado,latitude,longitude')
-          .eq('ativo', true)
-          .order('nome')
-          .order('id')
-          .range(offset, offset + 499);
-        if (error) throw error;
-        rows.push(...data);
-        if (data.length < 500) return rows;
-      }
-    },
+    queryFn: loadOrderTechnicians,
   });
 }
 
@@ -46,22 +48,16 @@ export function TechnicianSelect({ directory, client, value, onChange, allowLate
       {directory.isSuccess && (
         <TechnicianSearch options={options} client={client} value={value} onChange={onChange} />
       )}
-      <label className="ux-wide">
-        Técnico responsável
-        <select name="technician" required value={value} onChange={(e) => onChange(e.target.value)}>
-          <option value="" disabled>
-            Selecione um técnico
-          </option>
-          {options.map((t) => (
-            <option key={t.id} value={t.id}>
-              {[t.nome || 'Técnico', [t.cidade, t.estado].filter(Boolean).join('/')]
-                .filter(Boolean)
-                .join(' · ')}
-            </option>
-          ))}
-          {allowLater && <option value={chooseLater}>Escolher depois</option>}
-        </select>
-      </label>
+      {allowLater && (
+        <label className="tech-later ux-wide">
+          <input
+            type="checkbox"
+            checked={value === chooseLater}
+            onChange={(e) => onChange(e.target.checked ? chooseLater : '')}
+          />
+          Escolher o técnico depois
+        </label>
+      )}
       {directory.isError ? (
         <p role="alert" className="ux-wide">
           Não foi possível carregar os técnicos.{' '}
@@ -128,7 +124,12 @@ export function AssignOrderTechnician({ orderId, client }: { orderId: string; cl
       <h3>Escolher técnico para este chamado</h3>
       <p>Seu pedido está salvo. Escolha quem vai recebê-lo no painel de atendimentos.</p>
       <form className="ux-form" onSubmit={submit}>
-        <TechnicianSelect directory={directory} client={client} value={selection} onChange={setSelection} />
+        <TechnicianSelect
+          directory={directory}
+          client={client}
+          value={selection}
+          onChange={setSelection}
+        />
         <div className="ux-inline ux-wide">
           <button
             className="ux-primary"

@@ -6,6 +6,8 @@ import {
   chooseLater,
   useOrderTechnicians,
 } from '@/components/service-orders/OrderTechnician';
+import OrderDocuments from '@/components/service-orders/OrderDocuments';
+import OrderFinance from '@/components/service-orders/OrderFinance';
 import OrderConversation from '@/components/service-orders/OrderConversation';
 import { CustomerAcceptance, CustomerCancellation } from '@/components/service-orders/OrderProgress';
 import { useTrackedOrders } from '@/hooks/useTrackedOrders';
@@ -269,7 +271,7 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
   const isMoney = view === 'payments' || view === 'payment';
   const money = useQuery({
     queryKey: ['customer-transactions', user?.id],
-    enabled: isMoney && !!user,
+    enabled: view === 'payment' && !!user,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('transacoes')
@@ -290,8 +292,8 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
   const key = id;
   const order = orders.data?.find((o) => o.id === key);
   const selectedPayment = money.data?.filter((t) => !id || t.id === id || t.servico_id === id) ?? [];
-  const loading = isMoney ? money.isLoading : orders.isLoading;
-  const failed = isMoney ? money.isError : orders.isError;
+  const loading = view === 'payment' ? money.isLoading : orders.isLoading;
+  const failed = view === 'payment' ? money.isError : orders.isError;
   return (
     <CustomerLayout
       title={titles[view]}
@@ -308,10 +310,12 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
       ) : failed ? (
         <div className="ux-empty" role="alert">
           Não foi possível consultar os dados.{' '}
-          <button className="ux-link" onClick={() => void (isMoney ? money : orders).refetch()}>
+          <button className="ux-link" onClick={() => void (view === 'payment' ? money : orders).refetch()}>
             Tentar novamente
           </button>
         </div>
+      ) : view === 'payments' ? (
+        <OrderFinance orders={orders.data ?? []}/>
       ) : isMoney ? (
         <div className="ux-records">
           {selectedPayment.length ? (
@@ -326,11 +330,7 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
                   </p>
                 </div>
                 <strong>{amount(t.valor_total)}</strong>
-                {view === 'payments' && (
-                  <Link className="ux-link" to={'/cliente/pagamentos/' + t.id}>
-                    Ver pagamento
-                  </Link>
-                )}
+                <Link className="ux-link" to={'/cliente/servicos/' + t.servico_id}>Abrir atendimento</Link>
               </article>
             ))
           ) : (
@@ -343,6 +343,7 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
             <>
               <OrderJourney order={order} role="cliente" links={false}/>
               {order.tecnico_id && <VisitFee key={order.id} order={order}/>}
+              {order.tecnico_id && <OrderDocuments key={'docs-' + order.id} order={order.id}/>}
               {order.status === 'aguardando_aceite' && user && (
                 <CustomerAcceptance
                   key={order.id + '-' + order.versao_etapa}

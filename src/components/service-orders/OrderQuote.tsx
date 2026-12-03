@@ -23,7 +23,10 @@ export default function OrderQuote({ orderId, client, technician, issuer = false
         .in('status', ['enviado', 'aprovado', 'rejeitado', 'expirado'])
         .order('created_at', { ascending: false });
       if (error) throw error;
-      return data;
+      return data.map(item => ({
+        ...item,
+        status: item.status === 'enviado' && item.data_validade && Date.parse(item.data_validade) <= Date.now() ? 'expirado' : item.status,
+      }));
     },
   });
   async function send(e: FormEvent<HTMLFormElement>) {
@@ -31,6 +34,8 @@ export default function OrderQuote({ orderId, client, technician, issuer = false
     if (busy) return;
     const form = e.currentTarget,
       fields = new FormData(form);
+    const deadline = String(fields.get('deadline') || '');
+    if (deadline && Date.parse(deadline) <= Date.now()) {setNotice('Escolha uma validade futura.'); return;}
     const description = String(fields.get('scope') ?? '').trim();
     const labor = Math.round(Number(fields.get('labor')) * 100),
       parts = Math.round(Number(fields.get('parts')) * 100);
@@ -55,6 +60,7 @@ export default function OrderQuote({ orderId, client, technician, issuer = false
           titulo: 'Proposta de atendimento',
           descricao: description,
           status: 'enviado',
+          ...(deadline ? { data_validade: new Date(deadline).toISOString() } : {}),
           valor_visita: labor / 100,
           valor_total_pecas: parts / 100,
           valor_subtotal: (labor + parts) / 100,
@@ -128,7 +134,7 @@ export default function OrderQuote({ orderId, client, technician, issuer = false
                 (!item.data_validade || Date.parse(item.data_validade) > Date.now()) && (
                   <>
                     <p>
-                      Ao aprovar, você aceita o serviço e o valor acima. Uma taxa de visita ou diagnóstico exige seu aceite separado. O pagamento é combinado separadamente.
+                      Ao aprovar, você contrata o serviço pelo valor acima. Nenhum valor será debitado neste aceite. A cobrança protegida pelo site ainda está indisponível. Uma taxa de visita ou diagnóstico precisa do seu aceite separado.
                     </p>
                     <div className="ux-inline">
                       <button
@@ -164,6 +170,7 @@ export default function OrderQuote({ orderId, client, technician, issuer = false
                 Total das peças (R$)
                 <input name="parts" type="number" min="0" step=".01" required defaultValue="0" />
               </label>
+              <label>Validade da proposta (opcional)<input type="datetime-local" name="deadline" /></label>
               <button disabled={busy} className="ux-primary">
                 Enviar orçamento para aprovação
               </button>

@@ -38,9 +38,9 @@ const technicianSteps: Partial<Record<OrderStatus, OrderStatus[]>> = {
   retorno_agendado: ['em_deslocamento','em_diagnostico','retorno_agendado','aguardando_pecas','nao_concluido','em_espera','cancelada'],
   contestada: ['retorno_agendado','em_andamento','aguardando_aceite','aguardando_pecas','nao_concluido','encerrada_sem_pecas','cancelada'],
 };
-export function availableSteps(status: string | null, approved: boolean) {
+export function availableSteps(status: string | null, approved: boolean, financial?: string) {
   return (technicianSteps[status as OrderStatus] ?? []).filter(
-    (step) => step !== 'em_andamento' || approved,
+    (step) => !['em_andamento','aguardando_aceite'].includes(step) || (approved && financial !== 'aguardando_custodia'),
   );
 }
 const stepLabels: Partial<Record<OrderStatus, string>> = {
@@ -66,8 +66,8 @@ export function stepAction(step: OrderStatus, current: string | null) {
 
 const interruptions = new Set<OrderStatus>(['em_espera','aguardando_pecas','nao_concluido','encerrada_sem_pecas','cancelada']);
 
-export function technicianActions(order: { status: string | null; cotacao: string | null; etapa_anterior: string | null }) {
-  const allowed = availableSteps(order.status, order.cotacao === 'aprovado');
+export function technicianActions(order: { status: string | null; cotacao: string | null; etapa_anterior: string | null; financeiro?:string }) {
+  const allowed = availableSteps(order.status, order.cotacao === 'aprovado', order.financeiro);
   const normal = allowed.filter(step => !interruptions.has(step));
   const resume = order.status === 'em_espera' ? normal.find(step => step === order.etapa_anterior) : undefined;
   const preferred = resume ?? normal[0];
