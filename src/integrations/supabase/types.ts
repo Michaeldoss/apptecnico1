@@ -1571,6 +1571,7 @@ export type Database = {
       }
     }
     Functions: {
+      atribuir_tecnico_os: { Args: { p_ordem: string; p_tecnico: string }; Returns: undefined }
       registrar_etapa_os: {
         Args: { p_ordem: string; p_versao: number; p_etapa: string; p_relato?: string; p_visita?: string }
         Returns: number

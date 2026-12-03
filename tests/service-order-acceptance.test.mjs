@@ -15,6 +15,7 @@ const fixture = `
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
   grant usage on schema auth to authenticated;
+  create table public.tecnicos (id uuid primary key,nome text,ativo boolean);
   create table public.clientes (id uuid primary key,nome text,telefone text);
   create table public.ordens_servico (
     id uuid primary key,cliente_id uuid,tecnico_id uuid,status text,data_agendada timestamptz,
@@ -23,6 +24,8 @@ const fixture = `
   alter table public.ordens_servico enable row level security;
   create policy participants on public.ordens_servico for select to authenticated
     using(auth.uid() in (cliente_id,tecnico_id));
+  create policy opens on public.ordens_servico for insert to authenticated with check (cliente_id=auth.uid() and status='aberta');
+  grant insert(id,cliente_id,tecnico_id,status) on public.ordens_servico to authenticated;
   grant select,update(status,data_agendada) on public.ordens_servico to authenticated;
   create function public.validate_visit_change() returns trigger language plpgsql as $$begin return new;end$$;
   create trigger os_check_visit before update of status,data_agendada on public.ordens_servico
@@ -43,6 +46,11 @@ test('service orders require quote approval and a separate customer acceptance',
   t.after(() => db.close());
   await db.exec(fixture);
   await db.exec(await readFile(migration, 'utf8'));
+  const assignment = new URL(
+    '../supabase/migrations/20261203111133_assign_order_technician.sql',
+    import.meta.url,
+  );
+  await db.exec(await readFile(assignment, 'utf8'));
   const client = randomUUID(),
     tech = randomUUID(),
     other = randomUUID();
@@ -72,6 +80,46 @@ test('service orders require quote approval and a separate customer acceptance',
     ]);
   const current = async (id) => (await db.query('select * from ordens_servico where id=$1', [id])).rows[0];
 
+  await t.test('the customer can forward an open order exactly once, keeping its protocol', async () => {
+    const id = randomUUID(),
+      second = randomUUID(),
+      inactive = randomUUID();
+    await db.query(
+      "insert into tecnicos values ($1,'Técnico A',true),($2,'Técnico B',true),($3,'Inativo',false)",
+      [tech, second, inactive],
+    );
+    const create = (id, technician) =>
+      as(client, "insert into ordens_servico(id,cliente_id,tecnico_id,status) values ($1,$2,$3,'aberta')", [
+        id,
+        client,
+        technician,
+      ]);
+    const assign = (actor, technician) => as(actor, 'select atribuir_tecnico_os($1,$2)', [id, technician]);
+    await create(id, null);
+    await assert.rejects(assign(other, tech), /indisponível/);
+    await assert.rejects(assign(client, inactive), /indisponível/);
+    await assert.rejects(assign(client, client), /outro profissional/);
+    assert.equal((await current(id)).tecnico_id, null);
+    const results = await Promise.allSettled([assign(client, tech), assign(client, second)]);
+    assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
+    const assigned = (await current(id)).tecnico_id;
+    await assign(client, assigned);
+    const visible = await as(assigned, 'select id from ordens_servico where id=$1', [id]);
+    assert.equal(visible.rows[0].id, id);
+    const history = await as(client, 'select versao,situacao from etapas_ordem_servico where ordem_id=$1', [
+      id,
+    ]);
+    assert.deepEqual(history.rows, [{ versao: 1, situacao: 'tecnico_atribuido' }]);
+    const direct = randomUUID();
+    await create(direct, tech);
+    const directHistory = await as(
+      client,
+      'select versao,situacao from etapas_ordem_servico where ordem_id=$1',
+      [direct],
+    );
+    assert.deepEqual(directHistory.rows, [{ versao: 0, situacao: 'tecnico_atribuido' }]);
+    await assert.rejects(create(randomUUID(), client), (e) => e.code === '42501');
+  });
   await t.test('a missing, pending or rejected quote blocks maintenance and early delivery', async () => {
     for (const status of [null, 'enviado', 'rejeitado']) {
       const id = await order();

@@ -30,7 +30,11 @@ export function OrderHistory({ id, version }: { id: string; version: number }) {
       <ol className="space-y-3">
         {q.data.map((e) => (
           <li key={e.versao} className="border-l-2 pl-3">
-            <strong>{orderStatusLabel(e.situacao)}</strong>
+            <strong>
+              {e.situacao === 'tecnico_atribuido'
+                ? 'Chamado encaminhado ao técnico'
+                : orderStatusLabel(e.situacao)}
+            </strong>
             <p>
               {e.autor_tipo === 'cliente' ? 'Cliente' : 'Técnico'} ·{' '}
               {new Date(e.registrado_em).toLocaleString('pt-BR')}

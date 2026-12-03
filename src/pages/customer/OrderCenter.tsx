@@ -1,3 +1,10 @@
+import {
+  AssignedTechnician,
+  AssignOrderTechnician,
+  TechnicianSelect,
+  chooseLater,
+  useOrderTechnicians,
+} from '@/components/service-orders/OrderTechnician';
 import { CustomerAcceptance, OrderHistory } from '@/components/service-orders/OrderProgress';
 import { orderStatuses, quoteClosed } from '@/lib/service-workflow';
 import OrderQuote from '@/components/service-orders/OrderQuote';
@@ -11,7 +18,6 @@ import CustomerLayout from '@/components/layout/CustomerLayout';
 import { equipmentTypeLabels, type EquipmentType } from '@/types/equipment';
 import { serviceTypeLabels } from '@/types/technician';
 
-const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const statusName: Record<string, string> = {
   ...orderStatuses,
   pendente: 'Pendente',
@@ -25,6 +31,10 @@ const date = (raw: string | null) => (raw ? new Date(raw).toLocaleDateString('pt
 const amount = (v: number | null) =>
   v === null ? 'A combinar' : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const nice = (s: string | null) => statusName[s ?? ''] ?? (s || 'Não informado').replace(/_/g, ' ');
+const needsTechnician = (order: { status: string | null; tecnico_id: string | null }) =>
+  order.status === 'aberta' && !order.tecnico_id;
+const customerOrderStatus = (order: { status: string | null; tecnico_id: string | null }) =>
+  needsTechnician(order) ? 'Aguardando escolha do técnico' : nice(order.status);
 export function useCustomerOrders() {
   const { user } = useAuth();
   return useQuery({
@@ -52,22 +62,11 @@ export function OrderRequest() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [draftId] = useState(() => crypto.randomUUID());
-  const tech = params.get('tecnico') ?? '';
+  const directory = useOrderTechnicians();
+  const [changedTech, setChangedTech] = useState<string | null>(null);
+  const choice = changedTech ?? params.get('tecnico') ?? '';
+  const provider = directory.data?.find((t) => t.id === choice && t.id !== user?.id);
   const requested = params.get('equipamento') ?? params.get('equipment') ?? '';
-  const { data: provider } = useQuery({
-    queryKey: ['public-provider-for-order', tech],
-    enabled: uuid.test(tech),
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('tecnicos_public')
-        .select('id,nome')
-        .eq('ativo', true)
-        .eq('id', tech)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
   const { data: machines } = useQuery({
     queryKey: ['request-machines', user?.id],
     enabled: !!user,
@@ -101,10 +100,8 @@ export function OrderRequest() {
       );
       return;
     }
-    if (tech && (!uuid.test(tech) || !provider)) {
-      setProblem(
-        'O técnico selecionado está indisponível. Volte à busca para escolher outro profissional.',
-      );
+    if (choice !== chooseLater && !provider) {
+      setProblem('Selecione um técnico ou escolha “Escolher depois” para salvar o chamado.');
       return;
     }
     const machine = String(f.get('machine') ?? '').trim(),
@@ -124,7 +121,7 @@ export function OrderRequest() {
       const { error } = await supabase.from('ordens_servico').insert({
         id: draftId,
         cliente_id: user.id,
-        tecnico_id: tech || null,
+        tecnico_id: provider?.id ?? null,
         categoria: String(f.get('category')),
         titulo: subject,
         descricao: details,
@@ -160,11 +157,6 @@ export function OrderRequest() {
       subtitle="Conte o que aconteceu para registrar sua ordem de serviço."
     >
       <form className="ux-form ux-order-form" onSubmit={submit}>
-        {tech && (
-          <p className="ux-notice">
-            {provider ? 'Técnico selecionado: ' + provider.nome : 'Verificando o técnico selecionado…'}
-          </p>
-        )}
         <label>
           Tipo de atendimento
           <select
@@ -236,6 +228,29 @@ export function OrderRequest() {
           Data de preferência <small>opcional</small>
           <input name="day" type="date" />
         </label>
+        <TechnicianSelect
+          directory={directory}
+          client={user?.id ?? ''}
+          value={provider?.id ?? (choice === chooseLater ? chooseLater : '')}
+          onChange={setChangedTech}
+          allowLater
+        />
+        {provider && (
+          <p className="ux-wide">
+            Técnico selecionado: {provider.nome || 'Técnico'}. O pedido aparecerá no painel desse
+            profissional.
+          </p>
+        )}
+        {choice === chooseLater && (
+          <p className="ux-wide">
+            O pedido ficará salvo. Você poderá escolher o técnico nos detalhes, usando o mesmo protocolo.
+          </p>
+        )}
+        {choice && choice !== chooseLater && !provider && directory.isSuccess && (
+          <p role="status" className="ux-wide">
+            O técnico selecionado está indisponível. Escolha outro profissional.
+          </p>
+        )}
         {problem && (
           <p role="alert" className="ux-wide">
             {problem}
@@ -243,7 +258,11 @@ export function OrderRequest() {
         )}
         <div className="ux-inline ux-wide">
           <button className="ux-primary" disabled={busy}>
-            {busy ? 'Registrando…' : 'Registrar pedido'}
+            {busy
+              ? 'Registrando…'
+              : choice === chooseLater
+                ? 'Salvar para escolher depois'
+                : 'Encaminhar pedido'}
           </button>
           <Link className="ux-link" to="/cliente/servicos">
             Meus serviços
@@ -336,10 +355,21 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
         <div className="ux-order-sheet">
           {order ? (
             <>
-              <span className="ux-status">{nice(order.status)}</span>
+              <span className="ux-status">{customerOrderStatus(order)}</span>
               <h2>{order.titulo}</h2>
               <p className="whitespace-pre-line">{order.descricao}</p>
+              {needsTechnician(order) && user && (
+                <AssignOrderTechnician key={order.id} orderId={order.id} client={user.id} />
+              )}
               <dl>
+                {order.tecnico_id && (
+                  <>
+                    <dt>Técnico responsável</dt>
+                    <dd>
+                      <AssignedTechnician id={order.tecnico_id} />
+                    </dd>
+                  </>
+                )}
                 <dt>Local do serviço</dt>
                 <dd>{order.endereco_servico || 'A combinar'}</dd>
                 <dt>Agendamento</dt>
@@ -353,7 +383,9 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
                 <dt>Protocolo</dt>
                 <dd>{order.id}</dd>
               </dl>
-              {order.versao_etapa > 0 && <OrderHistory id={order.id} version={order.versao_etapa} />}
+              {(order.versao_etapa > 0 || order.tecnico_id) && (
+                <OrderHistory id={order.id} version={order.versao_etapa} />
+              )}
               {order.status === 'aguardando_aceite' && user && (
                 <CustomerAcceptance
                   key={order.id + '-' + order.versao_etapa}
@@ -406,14 +438,18 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
                 <article key={o.id}>
                   <ClipboardList size={22} />
                   <div>
-                    <span className="ux-status">{nice(o.status)}</span>
+                    <span className="ux-status">{customerOrderStatus(o)}</span>
                     <h2>{o.titulo}</h2>
                     <p>
                       {date(o.created_at)} · {o.endereco_servico || 'Local a combinar'}
                     </p>
                   </div>
                   <Link className="ux-link" to={'/cliente/servicos/' + o.id}>
-                    {o.status === 'aguardando_aceite' ? 'Conferir entrega' : 'Ver atendimento'}
+                    {needsTechnician(o)
+                      ? 'Escolher técnico'
+                      : o.status === 'aguardando_aceite'
+                        ? 'Conferir entrega'
+                        : 'Ver atendimento'}
                   </Link>
                 </article>
               ))}
