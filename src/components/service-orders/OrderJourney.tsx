@@ -45,7 +45,7 @@ export default function OrderJourney({order:o,role,expanded=false,links=true}:{o
   const terminal=['concluida','cancelada','encerrada_sem_pecas'].includes(o.status??'');
   const visit=o.data_agendada && ['agendada','retorno_agendado','em_deslocamento'].includes(o.status??'');
   const quoteAction=o.cotacao==='enviado' && !terminal;
-  const action=tech ? (terminal?'Ver atendimento':!o.cotacao && o.status==='aberta'?'Preparar orçamento':'Atualizar atendimento')
+  const action=tech ? (terminal?'Ver atendimento':!o.cotacao && o.status==='aberta'?'Preparar orçamento':o.status==='aguardando_aceite'?'Ver atendimento':'Ver próxima etapa')
     : (!o.tecnico_id && !terminal?'Escolher técnico':o.taxa_decisao==='pendente' && !terminal?'Conferir taxa':o.status==='aguardando_aceite'?'Conferir entrega':quoteAction?'Revisar orçamento':'Ver atendimento');
   const url=tech?'/tecnico/servicos?ordem='+o.id+(action==='Preparar orçamento'?'&acao=orcamento':''):'/cliente/servicos/'+o.id;
   return <section className="oj-card" aria-label={'Rastreamento de '+o.titulo}>

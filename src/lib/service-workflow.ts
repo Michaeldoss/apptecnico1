@@ -43,19 +43,42 @@ export function availableSteps(status: string | null, approved: boolean) {
     (step) => step !== 'em_andamento' || approved,
   );
 }
-export const stepAction: Partial<Record<OrderStatus, string>> = {
+const stepLabels: Partial<Record<OrderStatus, string>> = {
   agendada: 'Agendar visita',
-  em_deslocamento: 'Registrar saída para o local',
-  em_diagnostico: 'Registrar chegada e diagnóstico',
-  em_andamento: 'Iniciar manutenção aprovada',
-  aguardando_aceite: 'Entregar serviço para aceite',
-  em_espera: 'Colocar em espera',
-  aguardando_pecas: 'Aguardar peça para continuar',
-  nao_concluido: 'Registrar serviço não concluído',
-  retorno_agendado: 'Marcar visita de retorno',
+  em_deslocamento: 'Estou a caminho',
+  em_diagnostico: 'Cheguei ao local',
+  em_andamento: 'Iniciar manutenção',
+  aguardando_aceite: 'Concluí a manutenção',
+  em_espera: 'Pausar atendimento',
+  aguardando_pecas: 'Aguardar uma peça',
+  nao_concluido: 'Não consegui concluir',
+  retorno_agendado: 'Marcar retorno',
   encerrada_sem_pecas: 'Encerrar por falta de peças',
   cancelada: 'Cancelar atendimento',
 };
+
+export function stepAction(step: OrderStatus, current: string | null) {
+  if (schedulesVisit(step) && current === step) return step === 'agendada' ? 'Remarcar visita' : 'Remarcar retorno';
+  if (step === 'em_andamento' && ['aguardando_pecas','nao_concluido','contestada','em_espera'].includes(current ?? '')) return 'Retomar manutenção';
+  if (step === 'aguardando_aceite' && current === 'contestada') return 'Enviar correção ao cliente';
+  return stepLabels[step] ?? orderStatusLabel(step);
+}
+
+const interruptions = new Set<OrderStatus>(['em_espera','aguardando_pecas','nao_concluido','encerrada_sem_pecas','cancelada']);
+
+export function technicianActions(order: { status: string | null; cotacao: string | null; etapa_anterior: string | null }) {
+  const allowed = availableSteps(order.status, order.cotacao === 'aprovado');
+  const normal = allowed.filter(step => !interruptions.has(step));
+  const resume = order.status === 'em_espera' ? normal.find(step => step === order.etapa_anterior) : undefined;
+  const preferred = resume ?? normal[0];
+  const quoteFirst = order.cotacao !== 'aprovado' && ['aberta','em_negociacao','em_diagnostico'].includes(order.status ?? '');
+  return {
+    quoteFirst,
+    primary: quoteFirst ? undefined : preferred,
+    other: quoteFirst ? normal : normal.filter(step => step !== preferred),
+    interruptions: allowed.filter(step => interruptions.has(step)),
+  };
+}
 export const requiresReport = (step: string) => ['aguardando_aceite','contestada','em_espera','aguardando_pecas','nao_concluido','encerrada_sem_pecas','cancelada'].includes(step);
 export const schedulesVisit = (step: string) => ['agendada','retorno_agendado'].includes(step);
 export const canCancel = (status: string | null) => (technicianSteps[status as OrderStatus] ?? []).includes('cancelada');

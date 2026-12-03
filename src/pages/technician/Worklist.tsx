@@ -1,7 +1,7 @@
 import { orderTone } from '@/lib/status-tone';
 import VisitFee from '@/components/service-orders/VisitFee';
 import OrderQuote from '@/components/service-orders/OrderQuote';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTrackedOrders } from '@/hooks/useTrackedOrders';
 import { useAuth } from '@/context/AuthContext';
@@ -10,6 +10,7 @@ import TechnicianLayout from '@/components/layout/TechnicianLayout';
 
 import { trackingState } from '@/lib/tracking-state';
 import OrderJourney from '@/components/service-orders/OrderJourney';
+import TechnicianActions from '@/components/service-orders/TechnicianActions';
 import {
   availableSteps,
   requiresReport, schedulesVisit,
@@ -28,11 +29,14 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
   const [term, setTerm] = useState('');
   const [quoteFor, setQuoteFor] = useState(params.get('acao')==='orcamento' ? selected ?? '' : '');
   const [editing, setEditing] = useState('');
+  const formTitle = useRef<HTMLHeadingElement>(null);
+  const [feedbackOrder, setFeedbackOrder] = useState('');
   const [editVersion, setEditVersion] = useState(0);
   const [step, setStep] = useState<OrderStatus | ''>('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const query = useTrackedOrders('tecnico');
+  useEffect(() => { if (editing && step) formTitle.current?.focus(); }, [editing, step]);
   const rows = (query.data ?? []).filter(
     (o) =>
       (!selected || o.id === selected) &&
@@ -47,6 +51,12 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
     const date = String(f.get('visit') ?? '');
     const previous = query.data?.find((row) => row.id === id);
     if (!previous || !step) return;
+    setFeedbackOrder(id);
+    if (previous.versao_etapa !== editVersion || !availableSteps(previous.status,previous.cotacao === 'aprovado').includes(step)) {
+      setEditing('');
+      setMessage('O chamado mudou. Confira a etapa atual antes de continuar.');
+      return;
+    }
     setBusy(true);
     setMessage('');
     try {
@@ -98,11 +108,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
           placeholder="Assunto, local ou situação"
         />
       </label>
-      {message && (
-        <p role="status" className="ux-notice">
-          {message}
-        </p>
-      )}
+      {message && !rows.some(row => row.id === feedbackOrder) && <p role="status" className="ux-notice">{message}</p>}
       <div className="ux-records">
         {query.isLoading ? (
           <p role="status">Consultando atendimentos…</p>
@@ -128,67 +134,23 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
                   <p className="whitespace-pre-line">{o.descricao}</p>
                 </details>
               </div>
-              {o.cliente_id && <Link className="ux-secondary" to={'/tecnico/mensagens?ordem=' + o.id}>Conversa do chamado</Link>}
-              {o.cliente_id && user && (
-                <div>
-                  <button
-                    className="ux-link"
-                    aria-expanded={quoteFor === o.id}
-                    onClick={() => setQuoteFor(quoteFor === o.id ? '' : o.id)}
-                  >
-                    Orçamento
-                  </button>
-                  {quoteFor === o.id && (
-                    <OrderQuote
-                      orderId={o.id}
-                      client={o.cliente_id}
-                      technician={user.id}
-                      issuer
-                      closed={quoteClosed(o.status)}
-                    />
-                  )}
-                </div>
-              )}
-              {(selected || quoteFor===o.id) && o.cliente_id && <VisitFee order={o} technician/>}
-              {!selected &&
-                <Link className="ux-link" to={'/tecnico/rastreamento?ordem='+o.id}>Acompanhar etapas</Link>}
-              {o.status === 'aguardando_aceite' && <p>Entrega enviada. A decisão agora é do cliente.</p>}
-              {o.status === 'contestada' && (
-                <p>Confira o motivo no histórico e descreva a correção ao reenviar a entrega.</p>
-              )}
-              {availableSteps(o.status, (o.cotacao==='aprovado')).length > 0 && (
-                <button
-                  className="ux-secondary"
-                  onClick={() => {
-                    setEditing(o.id);
-                    setEditVersion(o.versao_etapa);
-                    setStep('');
-                    setMessage('');
-                  }}
-                >
-                  Atualizar atendimento
-                </button>
-              )}
-              {editing === o.id && (
-                <form className="ux-form ux-work-update" onSubmit={(e) => void update(e, o.id)}>
-                  <label>
-                    Situação
-                    <select
-                      name="status"
-                      value={step}
-                      required
-                      onChange={(e) => setStep(e.target.value as OrderStatus)}
-                    >
-                      <option value="">Selecione a ação</option>
-                      {availableSteps(o.status, (o.cotacao==='aprovado')).map((k) => (
-                        <option key={k} value={k}>
-                          {k === 'aguardando_aceite' && o.status === 'contestada'
-                            ? 'Reenviar serviço corrigido'
-                            : stepAction[k]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+              {editing !== o.id && <TechnicianActions order={o} disabled={busy}
+                onChoose={next => {
+                  setStep(next);
+                  setEditing(o.id);
+                  setEditVersion(o.versao_etapa);
+                  setMessage('');
+                }}
+                onQuote={() => {
+                  setQuoteFor(o.id);
+                  requestAnimationFrame(() => document.getElementById('orcamento-' + o.id)?.focus());
+                }}
+              />}
+              {editing === o.id && step && (
+                <form className="ux-form ux-work-update tech-confirm" aria-labelledby={'etapa-' + o.id} onSubmit={(e) => void update(e, o.id)}>
+                  <h3 ref={formTitle} id={'etapa-' + o.id} tabIndex={-1}>{stepAction(step, o.status)}</h3>
+                  {step === 'aguardando_aceite' && <p>Envie o relato ao cliente. Ele poderá confirmar o serviço ou pedir uma correção.</p>}
+                  {step === 'encerrada_sem_pecas' && <p>O chamado será encerrado. Para continuar quando a peça chegar, escolha “Aguardar uma peça”.</p>}
                   {schedulesVisit(step) && (
                     <label>
                       {step==='retorno_agendado'?'Data e hora do retorno':'Data e hora da visita'}
@@ -228,13 +190,45 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
                   )}
                   <div className="ux-inline">
                     <button className="ux-primary" disabled={busy || !step}>
-                      Salvar
+                      {step === 'aguardando_aceite' ? 'Enviar para confirmação do cliente' : 'Confirmar etapa'}
                     </button>
-                    <button className="ux-link" type="button" onClick={() => setEditing('')}>
-                      Cancelar edição
+                    <button className="ux-link" type="button" disabled={busy} onClick={() => {
+                      setEditing('');
+                      requestAnimationFrame(() => document.getElementById('acoes-' + o.id)?.focus());
+                    }}>
+                      Voltar
                     </button>
                   </div>
                 </form>
+              )}
+              {message && feedbackOrder === o.id && <p role="status" className="ux-notice">{message}</p>}
+              {o.cliente_id && <Link className="ux-secondary" to={'/tecnico/mensagens?ordem=' + o.id}>Conversa do chamado</Link>}
+              {o.cliente_id && user && (
+                <div id={'orcamento-' + o.id} tabIndex={-1}>
+                  <button
+                    className="ux-link"
+                    aria-expanded={quoteFor === o.id}
+                    onClick={() => setQuoteFor(quoteFor === o.id ? '' : o.id)}
+                  >
+                    Orçamento
+                  </button>
+                  {quoteFor === o.id && (
+                    <OrderQuote
+                      orderId={o.id}
+                      client={o.cliente_id}
+                      technician={user.id}
+                      issuer
+                      closed={quoteClosed(o.status)}
+                    />
+                  )}
+                </div>
+              )}
+              {(selected || quoteFor===o.id) && o.cliente_id && <VisitFee order={o} technician/>}
+              {!selected &&
+                <Link className="ux-link" to={'/tecnico/rastreamento?ordem='+o.id}>Acompanhar etapas</Link>}
+              {o.status === 'aguardando_aceite' && <p>Entrega enviada. A decisão agora é do cliente.</p>}
+              {o.status === 'contestada' && (
+                <p>Confira o motivo no histórico e descreva a correção ao reenviar a entrega.</p>
               )}
             </article>
           ))
