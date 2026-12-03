@@ -1,14 +1,19 @@
 import { supabase } from '@/integrations/supabase/client';
 
 export const orderStatuses = {
-  aberta: 'Aberta',
-  agendada: 'Agendada',
+  aberta: 'Solicitação aberta',
+  em_espera: 'Atendimento em espera',
+  aguardando_pecas: 'Aguardando peças',
+  nao_concluido: 'Serviço não concluído',
+  retorno_agendado: 'Retorno agendado',
+  encerrada_sem_pecas: 'Encerrado por falta de peças',
+  agendada: 'Visita agendada',
   em_deslocamento: 'Em deslocamento',
-  em_diagnostico: 'No local · diagnóstico',
+  em_diagnostico: 'Chegada registrada · diagnóstico',
   em_andamento: 'Em manutenção',
   aguardando_aceite: 'Aguardando aceite do cliente',
   contestada: 'Contestada pelo cliente',
-  concluida: 'Concluída',
+  concluida: 'Conclusão confirmada',
   cancelada: 'Cancelada',
   em_negociacao: 'Em negociação',
 } as const;
@@ -16,17 +21,22 @@ export type OrderStatus = keyof typeof orderStatuses;
 export const orderStatusLabel = (status: string | null) =>
   orderStatuses[status as OrderStatus] ?? status?.replace(/_/g, ' ') ?? 'Não informado';
 export const visitActive = (status: string | null) =>
-  ['agendada', 'em_deslocamento', 'em_diagnostico', 'em_andamento'].includes(status ?? '');
+  ['agendada', 'retorno_agendado', 'em_deslocamento', 'em_diagnostico', 'em_andamento'].includes(status ?? '');
 export const quoteClosed = (status: string | null) =>
-  ['aguardando_aceite', 'contestada', 'concluida', 'cancelada'].includes(status ?? '');
+  ['aguardando_aceite', 'contestada', 'concluida', 'cancelada', 'encerrada_sem_pecas'].includes(status ?? '');
 
 const technicianSteps: Partial<Record<OrderStatus, OrderStatus[]>> = {
-  aberta: ['agendada', 'em_deslocamento', 'em_diagnostico', 'em_andamento', 'cancelada'],
-  agendada: ['agendada', 'em_deslocamento', 'em_diagnostico', 'em_andamento', 'cancelada'],
-  em_deslocamento: ['em_diagnostico', 'cancelada'],
-  em_diagnostico: ['em_andamento', 'cancelada'],
-  em_andamento: ['aguardando_aceite', 'cancelada'],
-  contestada: ['aguardando_aceite'],
+  aberta: ['agendada','em_deslocamento','em_diagnostico','em_andamento','em_espera','cancelada'],
+  em_negociacao: ['agendada','em_diagnostico','em_espera','cancelada'],
+  agendada: ['em_deslocamento','em_diagnostico','em_andamento','agendada','em_espera','cancelada'],
+  em_deslocamento: ['em_diagnostico','nao_concluido','em_espera','cancelada'],
+  em_diagnostico: ['em_andamento','aguardando_pecas','nao_concluido','em_espera','encerrada_sem_pecas','cancelada'],
+  em_andamento: ['aguardando_aceite','aguardando_pecas','nao_concluido','em_espera','encerrada_sem_pecas','cancelada'],
+  em_espera: ['agendada','em_deslocamento','em_diagnostico','em_andamento','aguardando_pecas','nao_concluido','cancelada'],
+  aguardando_pecas: ['retorno_agendado','em_andamento','encerrada_sem_pecas','cancelada'],
+  nao_concluido: ['retorno_agendado','em_andamento','aguardando_pecas','encerrada_sem_pecas','cancelada'],
+  retorno_agendado: ['em_deslocamento','em_diagnostico','retorno_agendado','aguardando_pecas','nao_concluido','em_espera','cancelada'],
+  contestada: ['retorno_agendado','em_andamento','aguardando_aceite','aguardando_pecas','nao_concluido','encerrada_sem_pecas','cancelada'],
 };
 export function availableSteps(status: string | null, approved: boolean) {
   return (technicianSteps[status as OrderStatus] ?? []).filter(
@@ -39,8 +49,16 @@ export const stepAction: Partial<Record<OrderStatus, string>> = {
   em_diagnostico: 'Registrar chegada e diagnóstico',
   em_andamento: 'Iniciar manutenção aprovada',
   aguardando_aceite: 'Entregar serviço para aceite',
+  em_espera: 'Colocar em espera',
+  aguardando_pecas: 'Aguardar peça para continuar',
+  nao_concluido: 'Registrar serviço não concluído',
+  retorno_agendado: 'Marcar visita de retorno',
+  encerrada_sem_pecas: 'Encerrar por falta de peças',
   cancelada: 'Cancelar atendimento',
 };
+export const requiresReport = (step: string) => ['aguardando_aceite','contestada','em_espera','aguardando_pecas','nao_concluido','encerrada_sem_pecas','cancelada'].includes(step);
+export const schedulesVisit = (step: string) => ['agendada','retorno_agendado'].includes(step);
+export const canCancel = (status: string | null) => (technicianSteps[status as OrderStatus] ?? []).includes('cancelada');
 export async function recordStep(
   order: string,
   version: number,

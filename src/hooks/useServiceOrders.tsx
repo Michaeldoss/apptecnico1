@@ -3,6 +3,7 @@ import { ServiceOrder, ServiceOrderStatus } from '@/types/service-order';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from 'sonner';
+import { trackingState } from '@/lib/tracking-state';
 
 export const useServiceOrders = () => {
   const [serviceOrders, setServiceOrders] = useState<ServiceOrder[]>([]);
@@ -23,7 +24,7 @@ export const useServiceOrders = () => {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('ordens_servico')
+        .from('rastreio_os')
         .select('*')
         .eq('tecnico_id', user.id)
         .order('created_at', { ascending: false });
@@ -38,6 +39,7 @@ export const useServiceOrders = () => {
         id: order.id,
         number: `OS-${order.id.slice(0, 8)}`,
         status: order.status || 'aberta',
+        trackingLabel: trackingState(order, 'tecnico').label,
         createdAt: order.created_at,
         updatedAt: order.updated_at,
         completedAt: order.data_conclusao,

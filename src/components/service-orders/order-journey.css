@@ -1,0 +1,27 @@
+.oj-card{padding:clamp(16px,2.3vw,30px);border:1px solid #dce5ee;background:#fff;border-radius:20px;box-shadow:0 8px 28px #142e5010;color:#172940;min-width:0;}
+.oj-top,.oj-card footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+.oj-top h2{font-size:clamp(1.15rem,2.4vw,1.55rem);margin:0 0 4px;overflow-wrap:anywhere;}
+.oj-top small,.oj-events small{color:#586779;}
+.oj-status{display:inline-flex;gap:6px;align-items:center;background:#eaf1ff;color:#203e92;font-size:.84rem;font-weight:700;padding:7px 12px;border-radius:24px;}
+.oj-terminal{background:#f9eee8;color:#7a4427;}
+.oj-done{background:#e7f5ed;color:#206241;}
+.oj-phases{display:flex;gap:4px;margin:20px 0;padding:0;list-style:none;}
+.oj-phases li{flex:1;min-width:0;border-top:3px solid #dce3eb;display:flex;align-items:center;gap:6px;color:#556578;font-size:.78rem;padding-top:8px;}
+.oj-phases [aria-current=step]{border-color:#244dce;color:#1c44a4;font-weight:700;}
+.oj-next{background:#f1f5fc;padding:12px 15px;border-radius:12px;margin:0 0 12px;}
+.oj-next strong{display:block;font-size:.75rem;color:#244182;}
+.oj-line{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:.9rem;}
+.oj-line svg{flex-shrink:0;color:#496881;}
+.oj-card footer{margin-top:17px;border-top:1px solid #ebeff5;padding-top:12px;}
+.oj-card footer button{display:inline-flex;align-items:center;gap:5px;font-weight:650;color:#254e86;}
+.oj-flip{transform:rotate(180deg);}
+.oj-events{list-style:none;padding:0;margin:18px 0 0;}
+.oj-events li{position:relative;display:flex;gap:12px;padding:0 0 15px;}
+.oj-events li:not(:last-child):before{content:"";position:absolute;left:5px;top:10px;bottom:0;border-left:2px solid #d8e4f4;}
+.oj-events i{min-width:12px;width:12px;height:12px;margin-top:5px;border:3px solid #7f9fce;border-radius:100%;background:white;z-index:1;}
+.oj-events strong,.oj-events small,.oj-events span{display:block;}
+.oj-events p{margin:3px 0;white-space:pre-wrap;overflow-wrap:anywhere;}
+.oj-card+ .oj-card{margin-top:16px;}
+@media(max-width:600px){.oj-phases li{flex-direction:column;gap:3px;font-size:.63rem;text-align:center;}.oj-top{align-items:flex-start;}.oj-status{font-size:.78rem;}.oj-card footer a,.oj-card footer button{padding-block:7px;}}
+.ux-records .oj-work-detail{display:grid;align-items:start;grid-template-columns:minmax(0,1fr);}.oj-work-detail>.ux-link,.oj-work-detail>button,.oj-work-detail>a{justify-self:start;}
+.oj-fee{margin:15px 0;padding:16px;border:1px solid #dce4ef;border-radius:14px;background:#fafbfd;} .oj-fee h3{margin:0 0 8px;} .oj-fee p{margin:6px 0 10px;} .oj-breakdown{font-size:.88rem;color:#35465e;padding-left:24px;}

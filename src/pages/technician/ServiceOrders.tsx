@@ -203,7 +203,7 @@ const TechnicianServiceOrders = () => {
                       </TableCell>
                       <TableCell>
                         <Badge className={getStatusColor(order.status)}>
-                          {orderStatusLabel(order.status)}
+                          {order.trackingLabel ?? orderStatusLabel(order.status)}
                         </Badge>
                       </TableCell>
                       <TableCell>

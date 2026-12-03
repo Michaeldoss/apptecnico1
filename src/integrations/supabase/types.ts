@@ -16,6 +16,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      taxas_visita_os: {
+        Row: {id:string; ordem_id:string; tecnico_id:string; cliente_id:string; tipo:string; valor:number; descricao:string; decisao:string; proposta_em:string; decidida_em:string|null; realizada_em:string|null; comprovacao:string|null}
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       avisos_os: {
         Row: { id: string; destinatario: string; papel: string; ordem_id: string; evento: string; origem: string; titulo: string; mensagem_id: string | null; criado_em: string; lido_em: string | null }
         Insert: never
@@ -1549,6 +1555,14 @@ export type Database = {
       }
     }
     Views: {
+      rastreio_os: {
+        Row: Pick<Database["public"]["Tables"]["ordens_servico"]["Row"], "id" | "cliente_id" | "tecnico_id" | "titulo" | "descricao" | "status" | "endereco_servico" | "data_agendada" | "created_at" | "valor_total" | "categoria" | "avaliacao" | "versao_etapa" | "aceite_final_em" | "updated_at" | "data_conclusao" | "valor_servico"> & { etapa_anterior:string | null; cotacao: string | null; financeiro: string; valor_retido: number | null; valor_tecnico:number|null; valor_cliente:number|null; taxa_decisao:string|null; houve_chegada:boolean }
+        Relationships: []
+      }
+      rastreio_eventos_os: {
+        Row: { ordem_id: string; evento: string; autor: string; relato: string | null; registrado_em: string | null; ordenacao: string | null; visita_em: string | null; chave: string }
+        Relationships: []
+      }
       historico_chat_os: {
         Row: { id: string; ordem_id: string; tecnico_id: string; autor_id: string; criada_em: string; texto: string; tem_foto: boolean; tem_audio: boolean; lida_em: string | null }
         Relationships: []
@@ -1597,6 +1611,7 @@ export type Database = {
       }
     }
     Functions: {
+      taxa_avulsa_os: {Args:{p_ordem:string;p_acao:string;p_taxa?:string;p_tipo?:string;p_valor?:number;p_descricao?:string};Returns:undefined}
       ler_aviso_os: { Args: { p_id: string }; Returns: undefined }
       preferencia_avisos_wa: { Args: { p_acao: string }; Returns: Json }
       atribuir_tecnico_os: { Args: { p_ordem: string; p_tecnico: string }; Returns: undefined }

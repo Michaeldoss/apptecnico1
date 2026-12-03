@@ -1,4 +1,5 @@
-import { OrderHistory } from '@/components/service-orders/OrderProgress';
+import { JourneyHistory } from '@/components/service-orders/OrderJourney';
+import { Link } from 'react-router-dom';
 import { orderStatusLabel } from '@/lib/service-workflow';
 
 import React from 'react';
@@ -61,7 +62,7 @@ const ServiceOrderView: React.FC<ServiceOrderViewProps> = ({
               <h2 className="text-2xl font-bold">{order.number}</h2>
               <div className="flex items-center gap-2 mt-1">
                 <Badge className={getStatusColor(order.status)}>
-                  {orderStatusLabel(order.status)}
+                  {order.trackingLabel ?? orderStatusLabel(order.status)}
                 </Badge>
                 <span className="text-sm text-muted-foreground">
                   Criada em {new Date(order.createdAt).toLocaleDateString('pt-BR')}
@@ -261,7 +262,8 @@ const ServiceOrderView: React.FC<ServiceOrderViewProps> = ({
           <CardContent>
             {order.acceptedAt ? <p>Conclusão confirmada pelo cliente em {new Date(order.acceptedAt).toLocaleString('pt-BR')}.</p>
               : <p>{order.status==='aguardando_aceite' ? 'Aguardando a conferência do cliente.' : order.status==='contestada' ? 'O cliente contestou a entrega.' : 'Sem aceite final registrado.'}</p>}
-            {!!order.stageVersion && <OrderHistory id={order.id} version={order.stageVersion}/>}
+            <Link className="ux-link" to={'/tecnico/rastreamento?ordem='+order.id}>Ver rastreamento e pagamento</Link>
+            <JourneyHistory id={order.id} version={order.stageVersion ?? 0} role="tecnico"/>
           </CardContent>
         </Card>
       </div>

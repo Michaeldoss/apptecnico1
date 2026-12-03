@@ -1,0 +1,112 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {readFile,readdir} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+import {fixture} from './fixtures/service-order-schema.mjs';
+
+test('customer and technician follow the same visit, quotes, returns and settlement decision',async t=>{
+  const db=new PGlite();t.after(()=>db.close());
+  const dir=new URL('../supabase/migrations/',import.meta.url);
+  async function migrate(name){const f=(await readdir(dir)).find(f=>f.endsWith('_'+name+'.sql'));await db.exec(await readFile(new URL(f,dir),'utf8'));}
+  await db.exec(fixture);
+  await migrate('service_order_acceptance');await migrate('assign_order_technician');
+  await db.exec(`
+    alter table ordens_servico add column updated_at timestamptz,add column valor_servico numeric,add column titulo text,add column descricao text,add column endereco_servico text,add column categoria text,add column avaliacao integer,add column created_at timestamptz default now();
+    alter table orcamentos add column valor_total numeric default 620,add column id uuid primary key default gen_random_uuid(),add column created_at timestamptz default now(),add column updated_at timestamptz default now(),add column data_validade timestamptz;
+    alter table transacoes add column created_at timestamptz default now(),add constraint transacoes_status_check check(status in ('retido','liberado','pago','pendente','falhado','cancelado'));
+    create table mensagens_os(id uuid primary key,ordem_id uuid,autor_id uuid);
+    create table leituras_mensagens_os(mensagem_id uuid,lida_em timestamptz);
+    alter table transacoes enable row level security;alter table orcamentos enable row level security;
+    create policy participantes_orc on orcamentos for select to authenticated using(auth.uid() in(cliente_id,tecnico_id) and status<>'rascunho');
+    create policy participantes_pag on transacoes for select to authenticated using(auth.uid() in(cliente_id,tecnico_id));
+    grant select on transacoes,orcamentos to authenticated;
+  `);
+  await migrate('avisos_do_atendimento');
+  const c=randomUUID(),p=randomUUID(),outside=randomUUID();
+  async function create(){const id=randomUUID();await db.query("insert into ordens_servico(id,cliente_id,tecnico_id,status,valor_total,titulo) values($1,$2,$3,'aberta',620,'Troca de cabeça')",[id,c,p]);return id;}
+  const old=await create();
+  await db.query("insert into orcamentos(ordem_servico_id,cliente_id,tecnico_id,status,data_aprovacao) values($1,$2,$3,'aprovado',now())",[old,c,p]);
+  await migrate('rastreamento_compartilhado_os');
+  await migrate('taxa_avulsa_do_atendimento');
+  const as=(actor,sql,args=[])=>db.transaction(async tx=>{await tx.exec('set local role authenticated');await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[actor]);return (await tx.query(sql,args)).rows;});
+  const step=(who,id,v,s,n=null,d=null)=>as(who,'select registrar_etapa_os($1,$2,$3,$4,$5)',[id,v,s,n,d]);
+  const summary=async(who,id)=>(await as(who,'select cotacao,financeiro,status from rastreio_os where id=$1',[id]))[0];
+  const fee=(user,id,action,tx=null,type=null,value=null,note=null)=>as(user,'select taxa_avulsa_os($1,$2,$3,$4,$5,$6)',[id,action,tx,type,value,note]);
+  const historic=(who,id)=>as(who,'select evento,autor,visita_em from rastreio_eventos_os where ordem_id=$1 order by ordenacao,chave',[id]);
+  let seq=11000;
+  const retain=async id=>{const trans=randomUUID();await db.query("insert into transacoes(id,servico_id,cliente_id,tecnico_id,valor_total,status,mercadopago_payment_id,data_pagamento) values($1,$2,$3,$4,620,'retido',$5,now())",[trans,id,c,p,String(++seq)]);return trans;};
+  await t.test('historical acceptance is visible to both roles while the visit is still open',async()=>{
+    for(const who of [c,p]){
+      assert.deepEqual(await summary(who,old),{cotacao:'aprovado',financeiro:'sem_pagamento',status:'aberta'});
+      assert.deepEqual((await historic(who,old)).map(x=>x.evento),['abertura','orcamento_enviado','orcamento_aprovado']);
+    }
+    assert.equal(await summary(outside,old),undefined);assert.deepEqual(await historic(outside,old),[]);
+  });
+  await t.test('missing part, a return, delivery and mutual acceptance preserve the timeline and release only once',async()=>{
+    const tx=await retain(old);const note='Aguardando reposição da cabeça.';
+    await assert.rejects(step(c,old,0,'em_diagnostico'));
+    await step(p,old,0,'em_espera',note);await step(p,old,1,'em_deslocamento');
+    await step(p,old,2,'em_diagnostico');await step(p,old,3,'nao_concluido',note);
+    await step(p,old,4,'aguardando_pecas',note);
+    assert.equal((await summary(c,old)).financeiro,'retido');
+    const tomorrow=new Date(Date.now()+86400000).toISOString();
+    await step(p,old,5,'retorno_agendado',null,tomorrow);
+    assert.ok((await historic(p,old)).some(x=>x.evento==='retorno_agendado'&&x.visita_em));
+    await assert.rejects(step(p,old,5,'em_deslocamento'));
+    await step(p,old,6,'em_deslocamento');await step(p,old,7,'em_diagnostico');
+    await step(p,old,8,'em_andamento');await step(p,old,9,'aguardando_aceite','Manutenção concluída e testada.');
+    await assert.rejects(db.query("update transacoes set status='liberado' where id=$1",[tx]));
+    await step(c,old,10,'contestada','O teste ainda apresentou falha.');
+    assert.equal((await summary(c,old)).financeiro,'retido');
+    await step(p,old,11,'aguardando_aceite','Nova conferência e correção registradas.');await step(c,old,12,'concluida');
+    assert.equal((await summary(p,old)).financeiro,'repasse');
+    await db.query("update transacoes set status='liberado',repasse_provedor_id='teste-repasse',repasse_confirmado_em=now() where id=$1",[tx]);
+    assert.equal((await summary(c,old)).financeiro,'liberado');
+    assert.deepEqual(await as(outside,'select * from instrucoes_liquidacao_os'),[]);
+  });
+  await t.test('cancellation before arrival authorizes a refund only on a verified retained transaction',async()=>{
+    const id=await create();await assert.rejects(step(c,id,0,'cancelada',''));
+    await step(c,id,0,'cancelada','Cliente desistiu antes da visita.');
+    assert.equal((await summary(c,id)).financeiro,'sem_pagamento');
+    const tx=await retain(id);assert.equal((await summary(c,id)).financeiro,'devolucao');
+    await assert.rejects(db.query("update transacoes set status='estornado' where id=$1",[tx]));
+    await db.query("update transacoes set status='estornado',estorno_provedor_id='teste-devolucao',estorno_confirmado_em=now() where id=$1",[tx]);
+    assert.equal((await summary(c,id)).financeiro,'estornado');
+    await assert.rejects(step(p,id,1,'em_diagnostico'));
+    await assert.rejects(db.query("update transacoes set status='liberado' where id=$1",[tx]));
+  });
+  await t.test('closing an interrupted service with no part never releases the full payment to the technician',async()=>{
+    const id=await create();await retain(id);
+    await step(p,id,0,'em_diagnostico');await step(p,id,1,'aguardando_pecas','Reposição aguardada da fábrica.');
+    await step(p,id,2,'encerrada_sem_pecas','Peça descontinuada pelo fabricante.');
+    assert.equal((await summary(c,id)).financeiro,'devolucao');
+    await assert.rejects(db.query("update transacoes set status='liberado' where servico_id=$1",[id]));
+    await assert.rejects(db.query("insert into orcamentos(ordem_servico_id,cliente_id,tecnico_id,status) values($1,$2,$3,'enviado')",[id,c,p]));
+  });
+  await t.test('only an individually accepted and performed fee may be retained on a no-parts closure',async()=>{
+    for(const [kind,decision,performed,expected] of [
+      ['visita','aprovar',true,100],['diagnostico','aprovar',true,100],['diagnostico','aprovar',false,0],
+      ['visita','recusar',true,0],['diagnostico',null,true,0],
+    ]) {
+      const id=await create(), payment=await retain(id);
+      await fee(p,id,'propor',null,kind,100,'Análise no local e teste de impressão.');
+      const [{id:proposal}]=await as(c,'select id from taxas_visita_os where ordem_id=$1',[id]);
+      await assert.rejects(fee(p,id,'aprovar',proposal));
+      await assert.rejects(fee(outside,id,'aprovar',proposal));
+      if(decision) await fee(c,id,decision,proposal);
+      await step(p,id,0,'em_diagnostico');
+      if(kind==='diagnostico' && decision==='aprovar' && performed)
+        await fee(p,id,'registrar',proposal,null,null,'Diagnóstico realizado no local.');
+      await step(p,id,1,'encerrada_sem_pecas','Reposição indisponível para este modelo.');
+      const [split]=await as(c,'select financeiro,valor_cliente::int,valor_tecnico::int from rastreio_os where id=$1',[id]);
+      assert.deepEqual(split,{financeiro:expected?'devolucao_com_taxa':'devolucao',valor_cliente:620-expected,valor_tecnico:expected});
+      await assert.rejects(fee(c,id,'aprovar',proposal));
+      if(expected){
+        await assert.rejects(db.query("update transacoes set status='liquidado_com_taxa' where id=$1",[payment]));
+        await db.query("update transacoes set status='liquidado_com_taxa',estorno_provedor_id=$2,repasse_provedor_id=$3,estorno_confirmado_em=now(),repasse_confirmado_em=now() where id=$1",[payment,'refund-'+payment,'repasse-'+payment]);
+        assert.equal((await summary(c,id)).financeiro,'liquidado_com_taxa');
+      }
+    }
+  });
+});

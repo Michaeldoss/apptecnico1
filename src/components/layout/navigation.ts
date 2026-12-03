@@ -136,6 +136,7 @@ export const areas: Record<Area, { label: string; home: string; profile: string;
           item('Chamados', '/tecnico/servicos', Wrench),
           item('Ordens de serviço', '/tecnico/ordens-servico', ClipboardList, '/tecnico/service-orders'),
           item('Agenda', '/tecnico/agenda', CalendarDays, '/tecnico/schedule'),
+          item('Rastreamento', '/tecnico/rastreamento', MapPin),
           item('Avisos', '/tecnico/avisos', Bell),
           item('Mensagens', '/tecnico/mensagens', MessageSquare, '/tecnico/chat'),
         ],

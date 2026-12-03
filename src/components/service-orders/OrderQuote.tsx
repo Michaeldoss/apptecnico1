@@ -62,7 +62,9 @@ export default function OrderQuote({ orderId, client, technician, issuer = false
     } catch {
       setNotice('Não foi possível enviar. Confira se já existe uma proposta para este chamado.');
     } finally {
-      await q.refetch();
+      await Promise.all([q.refetch(),cache.invalidateQueries({queryKey:['customer-orders',client]}),
+        cache.invalidateQueries({queryKey:['technician-assigned-orders',technician]}),
+        cache.invalidateQueries({queryKey:['rastreio-historico']})]);
       setBusy(false);
     }
   }
@@ -84,11 +86,12 @@ export default function OrderQuote({ orderId, client, technician, issuer = false
           ? 'Orçamento aprovado. O técnico tem um aviso no painel com o seu aceite.'
           : 'Orçamento recusado. O técnico tem um aviso no painel com a sua decisão.',
       );
-      await cache.invalidateQueries({ queryKey: ['customer-orders', client] });
     } catch {
       setNotice('Não foi possível registrar a decisão. Confira a situação atual da proposta.');
     } finally {
-      await q.refetch();
+      await Promise.all([q.refetch(),cache.invalidateQueries({queryKey:['customer-orders',client]}),
+        cache.invalidateQueries({queryKey:['technician-assigned-orders',technician]}),
+        cache.invalidateQueries({queryKey:['rastreio-historico']})]);
       setBusy(false);
     }
   }
@@ -121,8 +124,7 @@ export default function OrderQuote({ orderId, client, technician, issuer = false
                 (!item.data_validade || Date.parse(item.data_validade) > Date.now()) && (
                   <>
                     <p>
-                      Ao aprovar, você aceita o serviço e o valor acima. O pagamento é combinado
-                      separadamente.
+                      Ao aprovar, você aceita o serviço e o valor acima. Uma taxa de visita ou diagnóstico exige seu aceite separado. O pagamento é combinado separadamente.
                     </p>
                     <div className="ux-inline">
                       <button
@@ -151,7 +153,7 @@ export default function OrderQuote({ orderId, client, technician, issuer = false
                 <textarea required name="scope" minLength={10} maxLength={4000} />
               </label>
               <label>
-                Serviço e deslocamento (R$)
+                Serviço e deslocamento, incluindo eventual taxa (R$)
                 <input name="labor" type="number" min="0" step=".01" required />
               </label>
               <label>

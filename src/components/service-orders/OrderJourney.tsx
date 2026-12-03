@@ -1,0 +1,63 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { CalendarClock, Check, ChevronDown, CircleDot, CreditCard, FileCheck2, MapPin, Send, Wrench } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/context/AuthContext';
+import type { Database } from '@/integrations/supabase/types';
+import { eventLabel, trackingState, type TrackingRole } from '@/lib/tracking-state';
+import { formatCurrency } from '@/lib/format';
+import './order-journey.css';
+
+export type TrackedOrder = Database['public']['Views']['rastreio_os']['Row'];
+const phases = [[Send,'Pedido'],[FileCheck2,'Orçamento'],[MapPin,'Visita'],[Wrench,'Manutenção'],[Check,'Encerramento']] as const;
+const moneyLabels: Record<string,string> = {
+  sem_pagamento:'Sem pagamento registrado pelo site', pendente:'Aguardando pagamento', pago:'Pagamento registrado · aguardando conciliação',
+  retido:'Pagamento retido até a decisão do atendimento', revisao:'Pagamento em análise',
+  repasse:'Repasse ao técnico autorizado · aguardando processamento',
+  devolucao_com_taxa:'Divisão autorizada · aguardando processamento', liquidado_com_taxa:'Liquidação da taxa confirmada',
+  devolucao:'Devolução ao cliente autorizada · aguardando processamento',
+  liberado:'Pagamento liberado ao técnico', estornado:'Devolução confirmada', cancelado:'Cobrança cancelada', falhado:'Pagamento não confirmado',
+};
+const when=(v:string)=>new Date(v).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+export function JourneyHistory({id,role,version,quote}:{id:string;role:TrackingRole;version:number;quote?:string|null}) {
+  const {user}=useAuth();
+  const q=useQuery({enabled:!!user,queryKey:['rastreio-historico',user?.id,role,id,version,quote],refetchInterval:15000,queryFn:async()=>{
+    const r=await supabase.from('rastreio_eventos_os').select('evento,autor,relato,registrado_em,visita_em,chave').eq('ordem_id',id).order('ordenacao').order('chave');
+    if(r.error) throw r.error;
+    return r.data;
+  }});
+  if(q.isPending) return <p role="status">Buscando registros…</p>;
+  if(q.isError) return <p role="alert">Não foi possível consultar o histórico. <button className="ux-link" onClick={()=>void q.refetch()}>Tentar novamente</button></p>;
+  return <ol className="oj-events">{q.data.map(e=><li key={e.chave}>
+    <i aria-hidden="true"/><div><strong>{eventLabel(e.evento,role)}</strong>
+    <small>{e.autor==='cliente'?'Cliente':e.autor==='tecnico'?'Técnico':'Instalei'}{e.registrado_em?' · '+when(e.registrado_em):' · horário não registrado'}</small>
+    {e.visita_em && <span>Visita marcada para {when(e.visita_em)}</span>}
+    {e.relato && <p>{e.relato}</p>}</div></li>)}</ol>;
+}
+export default function OrderJourney({order:o,role,expanded=false,links=true}:{order:TrackedOrder;role:TrackingRole;expanded?:boolean;links?:boolean}) {
+  const [open,setOpen]=useState(expanded);
+  const {phase,label,hint}=trackingState(o,role);
+  const tech=role==='tecnico';
+  const terminal=['concluida','cancelada','encerrada_sem_pecas'].includes(o.status??'');
+  const visit=o.data_agendada && ['agendada','retorno_agendado','em_deslocamento'].includes(o.status??'');
+  const quoteAction=o.cotacao==='enviado' && !terminal;
+  const action=tech ? (terminal?'Ver atendimento':!o.cotacao && o.status==='aberta'?'Preparar orçamento':'Atualizar atendimento')
+    : (!o.tecnico_id && !terminal?'Escolher técnico':o.taxa_decisao==='pendente' && !terminal?'Conferir taxa':o.status==='aguardando_aceite'?'Conferir entrega':quoteAction?'Revisar orçamento':'Ver atendimento');
+  const url=tech?'/tecnico/servicos?ordem='+o.id+(action==='Preparar orçamento'?'&acao=orcamento':''):'/cliente/servicos/'+o.id;
+  return <section className="oj-card" aria-label={'Rastreamento de '+o.titulo}>
+    <header className="oj-top"><div><h2>{o.titulo || 'Atendimento'}</h2><small>{o.endereco_servico || 'Local a combinar'}{o.created_at?' · '+new Date(o.created_at).toLocaleDateString('pt-BR'):''}</small></div>
+    <span className={'oj-status '+(o.status==='concluida'?'oj-done':terminal?'oj-terminal':'')}><CircleDot size={14}/>{label}</span></header>
+    <ol className="oj-phases" aria-label="Fases do chamado">{phases.map(([Icon,title],i)=><li key={title} aria-current={i===phase?'step':undefined}><Icon size={16}/><span>{title}</span></li>)}</ol>
+    <p className="oj-next"><strong>{terminal?'Encerramento':'Próximo passo'}</strong> {hint}</p>
+    {visit && <p className="oj-line"><CalendarClock size={16}/>{when(o.data_agendada!)}</p>}
+    {quoteAction && phase!==1 && <p className="oj-line"><FileCheck2 size={16}/>{tech?'Orçamento enviado · aguardando o cliente':'Você tem um orçamento para revisar.'}</p>}
+    {o.cotacao==='aprovado' && <p className="oj-line"><FileCheck2 size={16}/>{phase===1?'Valor aprovado':'Orçamento aprovado'}{o.valor_total!=null?' · '+formatCurrency(o.valor_total):''}</p>}
+    <p className="oj-line oj-money"><CreditCard size={16}/><span>{moneyLabels[o.financeiro] ?? 'Consulte o pagamento'}{o.valor_retido!=null?' · '+formatCurrency(o.valor_retido):''}</span></p>
+    {o.taxa_decisao==='pendente' && !terminal && <p className="oj-line"><FileCheck2 size={16}/>{tech?'Taxa enviada para aceite separado':'Taxa de visita ou diagnóstico aguardando seu aceite'}</p>}
+    {o.valor_cliente!=null && o.valor_tecnico!=null && <p className="oj-breakdown">Cliente <strong>{formatCurrency(o.valor_cliente)}</strong> · Técnico <strong>{formatCurrency(o.valor_tecnico)}</strong></p>}
+    <footer><button type="button" aria-expanded={open} onClick={()=>setOpen(!open)}><ChevronDown size={16} className={open?'oj-flip':''}/>{open?'Ocultar histórico':'Ver histórico'}</button>
+    {links && <Link className="ux-link" to={url}>{action}</Link>}</footer>
+    {open && <JourneyHistory id={o.id} version={o.versao_etapa} quote={o.cotacao} role={role}/>}
+  </section>;
+}

@@ -1,15 +1,17 @@
+import VisitFee from '@/components/service-orders/VisitFee';
 import OrderQuote from '@/components/service-orders/OrderQuote';
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useTrackedOrders } from '@/hooks/useTrackedOrders';
 import { useAuth } from '@/context/AuthContext';
 import TechnicianLayout from '@/components/layout/TechnicianLayout';
-import { supabase } from '@/integrations/supabase/client';
 
-import { OrderHistory } from '@/components/service-orders/OrderProgress';
+
+import { trackingState } from '@/lib/tracking-state';
+import OrderJourney from '@/components/service-orders/OrderJourney';
 import {
   availableSteps,
-  orderStatusLabel,
+  requiresReport, schedulesVisit,
   quoteClosed,
   recordStep,
   stepAction,
@@ -23,41 +25,13 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
   const [params, setParams] = useSearchParams();
   const selected = params.get('ordem');
   const [term, setTerm] = useState('');
-  const [quoteFor, setQuoteFor] = useState('');
+  const [quoteFor, setQuoteFor] = useState(params.get('acao')==='orcamento' ? selected ?? '' : '');
   const [editing, setEditing] = useState('');
   const [editVersion, setEditVersion] = useState(0);
   const [step, setStep] = useState<OrderStatus | ''>('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const query = useQuery({
-    queryKey: ['technician-assigned-orders', user?.id],
-    enabled: !!user,
-    refetchInterval: 20000,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('ordens_servico')
-        .select('id,cliente_id,titulo,status,descricao,endereco_servico,data_agendada,versao_etapa')
-        .eq('tecnico_id', user!.id)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-  const approvals = useQuery({
-    queryKey: ['technician-approved-quotes', user?.id],
-    enabled: !!user,
-    refetchInterval: 20000,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('orcamentos')
-        .select('ordem_servico_id,data_aprovacao')
-        .eq('tecnico_id', user!.id)
-        .eq('status', 'aprovado');
-      if (error) throw error;
-      return data.filter((q) => q.data_aprovacao).map((q) => q.ordem_servico_id);
-    },
-  });
-  const approved = new Set(approvals.data);
+  const query = useTrackedOrders('tecnico');
   const rows = (query.data ?? []).filter(
     (o) =>
       (!selected || o.id === selected) &&
@@ -80,7 +54,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
         editVersion,
         step,
         String(f.get('relato') ?? ''),
-        step === 'agendada' && date ? new Date(date).toISOString() : undefined,
+        schedulesVisit(step) && date ? new Date(date).toISOString() : undefined,
       );
       setEditing('');
       setMessage(
@@ -92,7 +66,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
       setMessage(stepError(err));
       if ((err as { code?: string }).code === '40001') setEditing('');
     } finally {
-      await Promise.all([query.refetch(), approvals.refetch()]);
+      await query.refetch();
       setBusy(false);
     }
   }
@@ -137,14 +111,17 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
           </button>
         ) : rows.length ? (
           rows.map((o) => (
-            <article key={o.id} id={'os-' + o.id}>
+            <article key={o.id} id={'os-' + o.id} className={selected?'oj-work-detail':undefined}>
+              {selected && <OrderJourney order={o} role="tecnico" links={false}/>}
               <div>
-                <span className="ux-status">{orderStatusLabel(o.status)}</span>
+                {!selected && <>
+                <span className="ux-status">{trackingState(o,'tecnico').label}</span>
                 <h2>{o.titulo}</h2>
                 <p>
                   {o.endereco_servico} ·{' '}
-                  {o.data_agendada ? new Date(o.data_agendada).toLocaleString('pt-BR') : 'Data a combinar'}
+                  {o.data_agendada && visitActive(o.status) ? new Date(o.data_agendada).toLocaleString('pt-BR') : 'Data a combinar'}
                 </p>
+                </>}
                 <details>
                   <summary>Ver descrição</summary>
                   <p className="whitespace-pre-line">{o.descricao}</p>
@@ -171,39 +148,20 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
                   )}
                 </div>
               )}
-              {o.versao_etapa > 0 && (
-                <TechnicianHistory
-                  key={o.status}
-                  id={o.id}
-                  version={o.versao_etapa}
-                  initialOpen={o.status === 'contestada' || o.status === 'aguardando_aceite'}
-                />
-              )}
+              {(selected || quoteFor===o.id) && o.cliente_id && <VisitFee order={o} technician/>}
+              {!selected &&
+                <Link className="ux-link" to={'/tecnico/rastreamento?ordem='+o.id}>Acompanhar etapas</Link>}
               {o.status === 'aguardando_aceite' && <p>Entrega enviada. A decisão agora é do cliente.</p>}
               {o.status === 'contestada' && (
                 <p>Confira o motivo no histórico e descreva a correção ao reenviar a entrega.</p>
               )}
-              {['aberta', 'agendada', 'em_diagnostico'].includes(o.status ?? '') &&
-                !approved.has(o.id) &&
-                (approvals.isError ? (
-                  <button className="ux-link" onClick={() => void approvals.refetch()}>
-                    Tentar consultar aprovação
-                  </button>
-                ) : (
-                  <p>
-                    {approvals.isPending
-                      ? 'Consultando aprovação…'
-                      : 'A manutenção fica disponível quando o cliente aprova o orçamento.'}
-                  </p>
-                ))}
-              {availableSteps(o.status, approved.has(o.id)).length > 0 && (
+              {availableSteps(o.status, (o.cotacao==='aprovado')).length > 0 && (
                 <button
                   className="ux-secondary"
                   onClick={() => {
                     setEditing(o.id);
                     setEditVersion(o.versao_etapa);
                     setStep('');
-                    void approvals.refetch();
                     setMessage('');
                   }}
                 >
@@ -221,7 +179,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
                       onChange={(e) => setStep(e.target.value as OrderStatus)}
                     >
                       <option value="">Selecione a ação</option>
-                      {availableSteps(o.status, approved.has(o.id)).map((k) => (
+                      {availableSteps(o.status, (o.cotacao==='aprovado')).map((k) => (
                         <option key={k} value={k}>
                           {k === 'aguardando_aceite' && o.status === 'contestada'
                             ? 'Reenviar serviço corrigido'
@@ -230,9 +188,9 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
                       ))}
                     </select>
                   </label>
-                  {step === 'agendada' && (
+                  {schedulesVisit(step) && (
                     <label>
-                      Data e hora da visita
+                      {step==='retorno_agendado'?'Data e hora do retorno':'Data e hora da visita'}
                       <input
                         required
                         name="visit"
@@ -250,18 +208,18 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
                       />
                     </label>
                   )}
-                  {(step === 'aguardando_aceite' || step === 'em_diagnostico') && (
+                  {(requiresReport(step) || step === 'em_diagnostico') && (
                     <label>
                       {step === 'em_diagnostico'
                         ? 'Diagnóstico inicial (opcional)'
-                        : o.status === 'contestada'
+                        : step !== 'aguardando_aceite' ? 'Motivo e próximos passos' : o.status === 'contestada'
                           ? 'Qual correção foi realizada?'
                           : 'Descreva o serviço realizado'}
                       <textarea
                         key={o.status + '-' + step}
                         name="relato"
-                        required={step === 'aguardando_aceite'}
-                        minLength={step === 'aguardando_aceite' ? 10 : undefined}
+                        required={requiresReport(step)}
+                        minLength={requiresReport(step) ? 10 : undefined}
                         maxLength={2000}
                         rows={3}
                       />
@@ -288,23 +246,5 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
         )}
       </div>
     </TechnicianLayout>
-  );
-}
-
-function TechnicianHistory({
-  id,
-  version,
-  initialOpen,
-}: {
-  id: string;
-  version: number;
-  initialOpen: boolean;
-}) {
-  const [open, setOpen] = useState(initialOpen);
-  return (
-    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>Ver histórico e relatos</summary>
-      {open && <OrderHistory id={id} version={version} />}
-    </details>
   );
 }

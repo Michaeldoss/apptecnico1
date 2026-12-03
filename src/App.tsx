@@ -29,6 +29,7 @@ const Worklist=React.lazy(()=>import('@/pages/technician/Worklist'));
 const Stock=React.lazy(()=>import('@/pages/store/Stock'));
 const AccountProfile=React.lazy(()=>import('@/pages/AccountProfile'));
 const PortalSettings=React.lazy(()=>import('@/pages/PortalSettings'));
+const OrderTracking=React.lazy(()=>import('@/pages/OrderTracking'));
 const OrderAlerts=React.lazy(()=>import('@/pages/OrderAlerts'));
 const OrderInbox=React.lazy(()=>import('@/pages/OrderInbox'));
 const Contacts=React.lazy(()=>import('@/pages/technician/Contacts'));
@@ -278,12 +279,12 @@ function App() {
               } />
               <Route path="/cliente/rastreamento" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerOrderCenter view="tracking"/>
+                  <OrderTracking role="cliente"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/tracking" element={
                 <ProtectedRoute userType="customer">
-                  <CustomerOrderCenter view="tracking"/>
+                  <OrderTracking role="cliente"/>
                 </ProtectedRoute>
               } />
               <Route path="/cliente/clientes" element={
@@ -348,6 +349,7 @@ function App() {
                   <AccountProfile area="tecnico"/>
                 </ProtectedRoute>
               } />
+              <Route path="/tecnico/rastreamento" element={<ProtectedRoute userType="technician"><OrderTracking role="tecnico"/></ProtectedRoute>}/>
               <Route path="/tecnico/servicos" element={
                 <ProtectedRoute userType="technician">
                   <Worklist/>

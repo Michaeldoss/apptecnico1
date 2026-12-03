@@ -6,8 +6,12 @@ import {
   useOrderTechnicians,
 } from '@/components/service-orders/OrderTechnician';
 import OrderConversation from '@/components/service-orders/OrderConversation';
-import { CustomerAcceptance, OrderHistory } from '@/components/service-orders/OrderProgress';
-import { orderStatuses, quoteClosed } from '@/lib/service-workflow';
+import { CustomerAcceptance, CustomerCancellation } from '@/components/service-orders/OrderProgress';
+import { useTrackedOrders } from '@/hooks/useTrackedOrders';
+import OrderJourney, { type TrackedOrder } from '@/components/service-orders/OrderJourney';
+import { trackingState } from '@/lib/tracking-state';
+import { canCancel, orderStatuses, quoteClosed } from '@/lib/service-workflow';
+import VisitFee from '@/components/service-orders/VisitFee';
 import OrderQuote from '@/components/service-orders/OrderQuote';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -34,27 +38,8 @@ const amount = (v: number | null) =>
 const nice = (s: string | null) => statusName[s ?? ''] ?? (s || 'Não informado').replace(/_/g, ' ');
 const needsTechnician = (order: { status: string | null; tecnico_id: string | null }) =>
   order.status === 'aberta' && !order.tecnico_id;
-const customerOrderStatus = (order: { status: string | null; tecnico_id: string | null }) =>
-  needsTechnician(order) ? 'Aguardando escolha do técnico' : nice(order.status);
-export function useCustomerOrders() {
-  const { user } = useAuth();
-  return useQuery({
-    queryKey: ['customer-orders', user?.id],
-    enabled: !!user,
-    refetchInterval: 20000,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('ordens_servico')
-        .select(
-          'id,titulo,descricao,status,data_agendada,endereco_servico,valor_total,created_at,categoria,avaliacao,tecnico_id,versao_etapa,aceite_final_em',
-        )
-        .eq('cliente_id', user!.id)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-}
+const customerOrderStatus = (order: TrackedOrder) => trackingState(order,'cliente').label;
+export function useCustomerOrders() { return useTrackedOrders('cliente'); }
 export function OrderRequest() {
   const [params] = useSearchParams();
   const { user } = useAuth();
@@ -273,7 +258,7 @@ export function OrderRequest() {
     </CustomerLayout>
   );
 }
-type View = 'list' | 'orders' | 'detail' | 'tracking' | 'payments' | 'payment';
+type View = 'list' | 'orders' | 'detail' | 'payments' | 'payment';
 export default function OrderCenter({ view = 'list' }: { view?: View }) {
   const { user } = useAuth();
   const [params] = useSearchParams();
@@ -298,11 +283,10 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
     list: 'Meus serviços',
     orders: 'Ordens de serviço',
     detail: 'Detalhes do atendimento',
-    tracking: 'Acompanhar atendimento',
     payments: 'Pagamentos',
     payment: 'Detalhes do pagamento',
   };
-  const key = view === 'tracking' ? params.get('servico') : id;
+  const key = id;
   const order = orders.data?.find((o) => o.id === key);
   const selectedPayment = money.data?.filter((t) => !id || t.id === id || t.servico_id === id) ?? [];
   const loading = isMoney ? money.isLoading : orders.isLoading;
@@ -356,8 +340,24 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
         <div className="ux-order-sheet">
           {order ? (
             <>
-              <span className="ux-status">{customerOrderStatus(order)}</span>
-              <h2>{order.titulo}</h2>
+              <OrderJourney order={order} role="cliente" links={false}/>
+              {order.tecnico_id && <VisitFee key={order.id} order={order}/>}
+              {order.status === 'aguardando_aceite' && user && (
+                <CustomerAcceptance
+                  key={order.id + '-' + order.versao_etapa}
+                  id={order.id}
+                  version={order.versao_etapa}
+                  client={user.id}
+                />
+              )}
+              {order.tecnico_id && user && (
+                <OrderQuote
+                  orderId={order.id}
+                  client={user.id}
+                  technician={order.tecnico_id}
+                  closed={quoteClosed(order.status)}
+                />
+              )}
               <p className="whitespace-pre-line">{order.descricao}</p>
               {needsTechnician(order) && user && (
                 <AssignOrderTechnician key={order.id} orderId={order.id} client={user.id} />
@@ -387,17 +387,6 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
               {order.tecnico_id && user && (
                 <OrderConversation key={order.id + user.id + order.tecnico_id} order={order.id} technician={order.tecnico_id} user={user.id} />
               )}
-              {(order.versao_etapa > 0 || order.tecnico_id) && (
-                <OrderHistory id={order.id} version={order.versao_etapa} />
-              )}
-              {order.status === 'aguardando_aceite' && user && (
-                <CustomerAcceptance
-                  key={order.id + '-' + order.versao_etapa}
-                  id={order.id}
-                  version={order.versao_etapa}
-                  client={user.id}
-                />
-              )}
               {order.status === 'contestada' && (
                 <p role="status">Contestação registrada. Aguardando a correção do técnico.</p>
               )}
@@ -407,14 +396,7 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
                   .
                 </p>
               )}
-              {order.tecnico_id && user && (
-                <OrderQuote
-                  orderId={order.id}
-                  client={user.id}
-                  technician={order.tecnico_id}
-                  closed={quoteClosed(order.status)}
-                />
-              )}
+              {canCancel(order.status) && user && <CustomerCancellation key={order.id} id={order.id} version={order.versao_etapa} client={user.id}/>}
             </>
           ) : (
             <p>Atendimento não encontrado nesta conta.</p>

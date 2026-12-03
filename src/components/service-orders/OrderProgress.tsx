@@ -1,51 +1,6 @@
 import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { orderStatusLabel, recordStep, stepError } from '@/lib/service-workflow';
-
-export function OrderHistory({ id, version }: { id: string; version: number }) {
-  const q = useQuery({
-    queryKey: ['order-history', id, version],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('etapas_ordem_servico')
-        .select('versao,situacao,autor_tipo,relato,registrado_em')
-        .eq('ordem_id', id)
-        .order('versao');
-      if (error) throw error;
-      return data;
-    },
-  });
-  if (q.isError)
-    return (
-      <button className="ux-link" onClick={() => void q.refetch()}>
-        Tentar carregar o histórico
-      </button>
-    );
-  if (q.isPending) return <p role="status">Carregando andamento…</p>;
-  if (!q.data.length) return null;
-  return (
-    <section aria-label="Histórico do atendimento" className="space-y-3">
-      <h3>Histórico do atendimento</h3>
-      <ol className="space-y-3">
-        {q.data.map((e) => (
-          <li key={e.versao} className="border-l-2 pl-3">
-            <strong>
-              {e.situacao === 'tecnico_atribuido'
-                ? 'Chamado encaminhado ao técnico'
-                : orderStatusLabel(e.situacao)}
-            </strong>
-            <p>
-              {e.autor_tipo === 'cliente' ? 'Cliente' : 'Técnico'} ·{' '}
-              {new Date(e.registrado_em).toLocaleString('pt-BR')}
-            </p>
-            {e.relato && <p className="whitespace-pre-line break-words">{e.relato}</p>}
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
+import { useQueryClient } from '@tanstack/react-query';
+import { recordStep, stepError } from '@/lib/service-workflow';
 
 export function CustomerAcceptance({
   id,
@@ -131,4 +86,25 @@ export function CustomerAcceptance({
       {error && <p role="alert">{error}</p>}
     </section>
   );
+}
+
+export function CustomerCancellation({id,version,client}:{id:string;version:number;client:string}) {
+  const [open,setOpen]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const cache=useQueryClient();
+  if(!open) return <button className="ux-link" onClick={()=>setOpen(true)}>Cancelar serviço</button>;
+  return <form className="ux-form" onSubmit={async e=>{
+    e.preventDefault();
+    if(busy) return;
+    const reason=String(new FormData(e.currentTarget).get('motivo')||'');
+    setBusy(true);setError('');
+    try { await recordStep(id,version,'cancelada',reason); setOpen(false); }
+    catch(err){setError(stepError(err));}
+    finally { await cache.invalidateQueries({queryKey:['customer-orders',client]});setBusy(false); }
+  }}><label>Motivo do cancelamento<textarea name="motivo" required minLength={10} maxLength={2000}/></label>
+    <p>Ao confirmar, o chamado será encerrado. Você poderá consultar a decisão financeira no rastreamento.</p>
+    <div className="ux-inline"><button className="ux-secondary" disabled={busy}>Confirmar cancelamento</button>
+      <button type="button" className="ux-link" disabled={busy} onClick={()=>setOpen(false)}>Manter chamado</button></div>{error && <p role="alert">{error}</p>}
+  </form>;
 }

@@ -56,6 +56,7 @@ export interface ServiceOrder {
   completedAt?: string;
   acceptedAt?: string;
   stageVersion?: number;
+  trackingLabel?: string;
   
   // Dados do cliente
   client: ServiceOrderClient;
