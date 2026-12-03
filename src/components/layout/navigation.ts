@@ -36,6 +36,15 @@ import {
 
 export type Area = 'cliente' | 'tecnico' | 'loja' | 'admin';
 export type Destination = { label: string; to: string; icon: LucideIcon; aliases?: string[] };
+const iconTones = new Map<LucideIcon, string>([
+  [Bell,'amber'], [CalendarDays,'amber'], [MapPin,'cyan'], [Truck,'cyan'],
+  [MessageSquare,'cyan'], [Wallet,'green'], [CreditCard,'green'], [ChartColumn,'green'],
+  [Wrench,'blue'], [ClipboardList,'blue'], [FileText,'blue'], [HeartPulse,'cyan'],
+  [Boxes,'clay'], [Package,'clay'], [ShoppingBag,'clay'], [Store,'plum'],
+  [Handshake,'plum'], [UsersRound,'plum'], [UserRound,'plum'], [BookOpen,'plum'],
+  [BadgeCheck,'amber'], [Activity,'rose'],
+]);
+export const navigationTone = (icon: LucideIcon) => iconTones.get(icon) ?? 'portal';
 export type MenuGroup = { label: string; items: Destination[] };
 const item = (label: string, to: string, icon: LucideIcon, ...aliases: string[]): Destination => ({
   label,

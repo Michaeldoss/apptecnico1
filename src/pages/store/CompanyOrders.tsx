@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { statusTone } from '@/lib/status-tone';
 import { Package } from "lucide-react";
 import Workspace from "@/components/layout/Workspace";
 import { areaForRole } from "@/components/layout/navigation";
@@ -179,7 +180,7 @@ export default function CompanyOrders({ buyer = false }: { buyer?: boolean }) {
                   {date(order.created_at)}
                 </p>
                 <p>
-                  {stages[order.stage] ?? "Em processamento"} ·{" "}
+                  <span className="portal-status" data-tone={statusTone(order.stage)}>{stages[order.stage] ?? "Em processamento"}</span>{" "}
                   <strong>{formatCurrency(order.total)}</strong>
                 </p>
                 <button

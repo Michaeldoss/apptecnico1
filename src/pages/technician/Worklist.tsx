@@ -1,3 +1,4 @@
+import { orderTone } from '@/lib/status-tone';
 import VisitFee from '@/components/service-orders/VisitFee';
 import OrderQuote from '@/components/service-orders/OrderQuote';
 import { useState, type FormEvent } from 'react';
@@ -115,7 +116,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
               {selected && <OrderJourney order={o} role="tecnico" links={false}/>}
               <div>
                 {!selected && <>
-                <span className="ux-status">{trackingState(o,'tecnico').label}</span>
+                <span className="ux-status portal-status" data-tone={orderTone(o)}>{trackingState(o,'tecnico').label}</span>
                 <h2>{o.titulo}</h2>
                 <p>
                   {o.endereco_servico} ·{' '}

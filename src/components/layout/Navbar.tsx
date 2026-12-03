@@ -19,6 +19,7 @@ import {
   areas,
   extraPages,
   homeShortcuts,
+  navigationTone,
   publicMenuFor,
   type Area,
   type MenuGroup,
@@ -140,8 +141,8 @@ export default function Navbar({ area }: { area?: Area }) {
             </button>
             {isAuthenticated && account ? (
               <div className="ux-account-controls">
-                <Link className="ux-account ux-panel-link" to={areas[account].home}>
-                  Meu painel
+                <Link className="ux-account ux-panel-link" to={areas[account].home} aria-label="Meu painel">
+                  <LayoutGrid className="portal-small-panel" size={18} aria-hidden="true" /><span>Meu painel</span>
                 </Link>
                 <DropdownMenu>
                   <DropdownMenuTrigger className="ux-account-options" aria-label="Opções da conta">
@@ -176,7 +177,7 @@ export default function Navbar({ area }: { area?: Area }) {
                   <Menu size={21} />
                 </button>
               </SheetTrigger>
-              <SheetContent className="ux-drawer">
+              <SheetContent className="ux-drawer" data-portal={area && area !== 'admin' ? area : undefined}>
                 <SheetTitle>{'Menu do Instalei'}</SheetTitle>
                 <SheetDescription className="sr-only">Escolha uma página</SheetDescription>
                 <nav aria-label="Navegação móvel">
@@ -202,7 +203,7 @@ export default function Navbar({ area }: { area?: Area }) {
                           to={to}
                           onClick={close}
                         >
-                          <Icon size={17} />
+                          <Icon className="portal-nav-icon" data-ink={navigationTone(Icon)} size={17} aria-hidden="true" />
                           {label}
                         </Link>
                       ))}

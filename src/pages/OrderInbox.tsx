@@ -91,7 +91,7 @@ export default function OrderInbox({ area }: { area: 'cliente' | 'tecnico' }) {
   const details = area === 'cliente' ? '/cliente/servicos/' + order : '/tecnico/servicos?ordem=' + order;
   const searchInput = useRef<HTMLInputElement>(null);
   return (
-    <main ref={shell} className="im-shell" data-open={!!order} id="conteudo">
+    <main ref={shell} className="im-shell" data-portal={area} data-open={!!order} id="conteudo">
       <div className="im-top">
         <Brand to={areas[area].home} />
         <span className="im-top-divider" />

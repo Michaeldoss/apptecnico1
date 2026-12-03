@@ -12,6 +12,7 @@ import './brand.css';
 import './interface.css';
 import './pages/store/shipping.css';
 import './journeys.css';
+import './portal-colors.css';
 
 try { if (localStorage.getItem('instalei-density') === 'compact') document.documentElement.dataset.density = 'compact'; } catch {}
 const root = createRoot(document.getElementById("root")!);

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronRight, House, LayoutGrid, Store, Wrench, UserRound, ShieldCheck } from 'lucide-react';
-import { areas, activePage, type Area } from './navigation';
+import { areas, activePage, navigationTone, type Area } from './navigation';
 import { Sheet, SheetContent, SheetTitle, SheetDescription, SheetTrigger } from '@/components/ui/sheet';
 import Navbar from './Navbar';
 import Footer from './Footer';
@@ -37,7 +37,7 @@ export default function Workspace({
               to={entry.to}
               onClick={() => setMobile(false)}
             >
-              <entry.icon size={17} />
+              <entry.icon className="portal-nav-icon" data-ink={navigationTone(entry.icon)} size={17} aria-hidden="true"/>
               {entry.label}
             </Link>
           ))}
@@ -46,7 +46,7 @@ export default function Workspace({
     </nav>
   );
   return (
-    <div className={'in-workspace ux-workspace in-' + area} data-page={pathname}>
+    <div className={'in-workspace ux-workspace in-' + area} data-page={pathname} data-portal={area === 'admin' ? undefined : area}>
       <Navbar area={area} />
       <div className="ux-work-frame">
         <aside className="ux-rail">
@@ -68,9 +68,9 @@ export default function Workspace({
           </nav>
           <Sheet open={mobile} onOpenChange={setMobile}>
             <SheetTrigger asChild>
-              <button type="button" className="ux-work-menu"><LayoutGrid size={17} aria-hidden="true"/> Menu do portal <ChevronDown size={15} aria-hidden="true"/></button>
+              <button type="button" className="ux-work-menu"><LayoutGrid size={17} aria-hidden="true"/> {section.label} <ChevronDown size={15} aria-hidden="true"/></button>
             </SheetTrigger>
-            <SheetContent side="left" className="portal-drawer">
+            <SheetContent side="left" className="portal-drawer" data-portal={area === 'admin' ? undefined : area}>
               <SheetTitle>{section.label}</SheetTitle>
               <SheetDescription className="sr-only">Escolha uma página do seu painel.</SheetDescription>
               {navigation}

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarClock, Check, ChevronDown, CircleDot, CreditCard, FileCheck2, MapPin, Send, Wrench } from 'lucide-react';
+import { CalendarClock, Check, ChevronDown, CircleDot, CircleCheck, Clock3, CircleAlert, CreditCard, ArrowRight, FileCheck2, MapPin, Send, Wrench } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import type { Database } from '@/integrations/supabase/types';
 import { eventLabel, trackingState, type TrackingRole } from '@/lib/tracking-state';
 import { formatCurrency } from '@/lib/format';
+import { orderTone, statusTone } from '@/lib/status-tone';
 import './order-journey.css';
 
 export type TrackedOrder = Database['public']['Views']['rastreio_os']['Row'];
@@ -38,6 +39,8 @@ export function JourneyHistory({id,role,version,quote}:{id:string;role:TrackingR
 export default function OrderJourney({order:o,role,expanded=false,links=true}:{order:TrackedOrder;role:TrackingRole;expanded?:boolean;links?:boolean}) {
   const [open,setOpen]=useState(expanded);
   const {phase,label,hint}=trackingState(o,role);
+  const tone=orderTone(o);
+  const StatusIcon={success:CircleCheck,attention:Clock3,problem:CircleAlert,active:CircleDot,neutral:CircleDot}[tone];
   const tech=role==='tecnico';
   const terminal=['concluida','cancelada','encerrada_sem_pecas'].includes(o.status??'');
   const visit=o.data_agendada && ['agendada','retorno_agendado','em_deslocamento'].includes(o.status??'');
@@ -47,14 +50,16 @@ export default function OrderJourney({order:o,role,expanded=false,links=true}:{o
   const url=tech?'/tecnico/servicos?ordem='+o.id+(action==='Preparar orçamento'?'&acao=orcamento':''):'/cliente/servicos/'+o.id;
   return <section className="oj-card" aria-label={'Rastreamento de '+o.titulo}>
     <header className="oj-top"><div><h2>{o.titulo || 'Atendimento'}</h2><small>{o.endereco_servico || 'Local a combinar'}{o.created_at?' · '+new Date(o.created_at).toLocaleDateString('pt-BR'):''}</small></div>
-    <span className={'oj-status '+(o.status==='concluida'?'oj-done':terminal?'oj-terminal':'')}><CircleDot size={14}/>{label}</span></header>
-    <ol className="oj-phases" aria-label="Fases do chamado">{phases.map(([Icon,title],i)=><li key={title} aria-current={i===phase?'step':undefined}><Icon size={16}/><span>{title}</span></li>)}</ol>
-    <p className="oj-next"><strong>{terminal?'Encerramento':'Próximo passo'}</strong> {hint}</p>
-    {visit && <p className="oj-line"><CalendarClock size={16}/>{when(o.data_agendada!)}</p>}
-    {quoteAction && phase!==1 && <p className="oj-line"><FileCheck2 size={16}/>{tech?'Orçamento enviado · aguardando o cliente':'Você tem um orçamento para revisar.'}</p>}
-    {o.cotacao==='aprovado' && <p className="oj-line"><FileCheck2 size={16}/>{phase===1?'Valor aprovado':'Orçamento aprovado'}{o.valor_total!=null?' · '+formatCurrency(o.valor_total):''}</p>}
-    <p className="oj-line oj-money"><CreditCard size={16}/><span>{moneyLabels[o.financeiro] ?? 'Consulte o pagamento'}{o.valor_retido!=null?' · '+formatCurrency(o.valor_retido):''}</span></p>
-    {o.taxa_decisao==='pendente' && !terminal && <p className="oj-line"><FileCheck2 size={16}/>{tech?'Taxa enviada para aceite separado':'Taxa de visita ou diagnóstico aguardando seu aceite'}</p>}
+    <span className="oj-status portal-status" data-tone={tone}><StatusIcon size={16} aria-hidden="true"/>{label}</span></header>
+    <ol className="oj-phases" aria-label="Fases do chamado">{phases.map(([Icon,title],i)=><li key={title} aria-current={i===phase?'step':undefined}><span className="oj-phase-icon"><Icon size={17} aria-hidden="true"/></span><span>{title}</span></li>)}</ol>
+    <div className="oj-next" data-tone={terminal?tone:'active'}><span className="oj-next-icon" aria-hidden="true">{terminal?<StatusIcon size={19}/>:<ArrowRight size={19}/>}</span><div><strong>{terminal?'Encerramento':'Próximo passo'}</strong><p>{hint}</p></div></div>
+    <div className="oj-facts">
+    {visit && <p className="oj-line" data-tone="active"><CalendarClock size={16}/>{when(o.data_agendada!)}</p>}
+    {quoteAction && phase!==1 && <p className="oj-line" data-tone="attention"><FileCheck2 size={16}/>{tech?'Orçamento enviado · aguardando o cliente':'Você tem um orçamento para revisar.'}</p>}
+    {o.cotacao==='aprovado' && <p className="oj-line" data-tone="success"><FileCheck2 size={16}/>{phase===1?'Valor aprovado':'Orçamento aprovado'}{o.valor_total!=null?' · '+formatCurrency(o.valor_total):''}</p>}
+    <p className="oj-line oj-money" data-tone={statusTone(o.financeiro)}><CreditCard size={16}/><span>{moneyLabels[o.financeiro] ?? 'Consulte o pagamento'}{o.valor_retido!=null?' · '+formatCurrency(o.valor_retido):''}</span></p>
+    {o.taxa_decisao==='pendente' && !terminal && <p className="oj-line" data-tone="attention"><FileCheck2 size={16}/>{tech?'Taxa enviada para aceite separado':'Taxa de visita ou diagnóstico aguardando seu aceite'}</p>}
+    </div>
     {o.valor_cliente!=null && o.valor_tecnico!=null && <p className="oj-breakdown">Cliente <strong>{formatCurrency(o.valor_cliente)}</strong> · Técnico <strong>{formatCurrency(o.valor_tecnico)}</strong></p>}
     <footer><button type="button" aria-expanded={open} onClick={()=>setOpen(!open)}><ChevronDown size={16} className={open?'oj-flip':''}/>{open?'Ocultar histórico':'Ver histórico'}</button>
     {links && <Link className="ux-link" to={url}>{action}</Link>}</footer>

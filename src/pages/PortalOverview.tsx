@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import Workspace from '@/components/layout/Workspace';
-import { areas, type Area } from '@/components/layout/navigation';
+import { areas, navigationTone, type Area } from '@/components/layout/navigation';
 import { supabase } from '@/integrations/supabase/client';
 
 const priorities: Record<Area, string[]> = {
@@ -107,7 +107,7 @@ export default function PortalOverview({ area }: { area: Area }) {
           {priorities[area].map((url, index) => {
             const page = all.find((i) => i.to === url)!;
             return (
-              <Link to={url} key={url} className={index === 0 ? "portal-featured-action" : undefined}>
+              <Link to={url} key={url} data-ink={navigationTone(page.icon)} className={index === 0 ? "portal-featured-action" : undefined}>
                 {index === 0 && <img src={actionPhoto[area]} alt="" loading="lazy" />}
                 <page.icon size={24} />
                 <strong>{page.label}</strong>

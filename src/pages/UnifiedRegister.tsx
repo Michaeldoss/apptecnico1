@@ -7,9 +7,9 @@ import { useAuth } from '@/context/AuthContext';
 import { destinationAfterLogin, requestedPath } from '@/components/layout/navigation';
 
 const roles = {
-  client: { title: 'Cliente', action: 'Criar conta de cliente', description: 'Encontre técnicos, abra chamados e acompanhe suas máquinas.', photo: 'grafica', icon: UserRound, path: '/cliente/register' },
-  technician: { title: 'Técnico', action: 'Criar conta de técnico', description: 'Mostre sua especialidade, receba chamados e organize as visitas.', photo: 'tecnico', icon: Wrench, path: '/tecnico/register' },
-  store: { title: 'Lojista', action: 'Criar conta de lojista', description: 'Cadastre peças e equipamentos, gerencie estoque e afiliados.', photo: 'componentes', icon: Store, path: '/loja/register' },
+  client: { area: 'cliente', title: 'Cliente', action: 'Criar conta de cliente', description: 'Encontre técnicos, abra chamados e acompanhe suas máquinas.', photo: 'grafica', icon: UserRound, path: '/cliente/register' },
+  technician: { area: 'tecnico', title: 'Técnico', action: 'Criar conta de técnico', description: 'Mostre sua especialidade, receba chamados e organize as visitas.', photo: 'tecnico', icon: Wrench, path: '/tecnico/register' },
+  store: { area: 'loja', title: 'Lojista', action: 'Criar conta de lojista', description: 'Cadastre peças e equipamentos, gerencie estoque e afiliados.', photo: 'componentes', icon: Store, path: '/loja/register' },
 } as const;
 
 export default function UnifiedRegister({ role }: { role?: keyof typeof roles }) {
@@ -26,8 +26,8 @@ export default function UnifiedRegister({ role }: { role?: keyof typeof roles })
         <p>Escolha seu perfil para criar uma conta.</p>
       </header>
       <div className="role-grid">
-        {Object.values(roles).map(({ title, action, description, photo, icon: Icon, path }) =>
-          <Link key={path} className="role-card" to={path} state={state} aria-label={action}>
+        {Object.values(roles).map(({ area, title, action, description, photo, icon: Icon, path }) =>
+          <Link key={path} className="role-card" data-portal={area} to={path} state={state} aria-label={action}>
             <div className="role-photo"><img src={'/fotografia/' + photo + '.webp'} alt="" /></div>
             <div className="role-copy">
               <span className="role-icon"><Icon size={21} aria-hidden="true" /></span>

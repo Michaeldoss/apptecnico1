@@ -1,3 +1,4 @@
+import { orderTone } from '@/lib/status-tone';
 import {
   AssignedTechnician,
   AssignOrderTechnician,
@@ -424,7 +425,7 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
                 <article key={o.id}>
                   <ClipboardList size={22} />
                   <div>
-                    <span className="ux-status">{customerOrderStatus(o)}</span>
+                    <span className="ux-status portal-status" data-tone={orderTone(o)}>{customerOrderStatus(o)}</span>
                     <h2>{o.titulo}</h2>
                     <p>
                       {date(o.created_at)} · {o.endereco_servico || 'Local a combinar'}

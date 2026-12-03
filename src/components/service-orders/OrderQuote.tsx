@@ -1,7 +1,11 @@
 import { FormEvent, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { statusTone } from '@/lib/status-tone';
+import { FileText } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
+
+const quoteLabels: Record<string, string> = { enviado: 'Enviado', aprovado: 'Aprovado', rejeitado: 'Recusado', expirado: 'Vencido' };
 
 type Props = { orderId: string; client: string; technician: string; issuer?: boolean; closed?: boolean };
 export default function OrderQuote({ orderId, client, technician, issuer = false, closed = false }: Props) {
@@ -96,8 +100,8 @@ export default function OrderQuote({ orderId, client, technician, issuer = false
     }
   }
   return (
-    <section className="ux-order-sheet">
-      <h3>Orçamento do atendimento</h3>
+    <section className="ux-order-sheet portal-quote" data-tone={statusTone(q.data?.[0]?.status ?? 'rascunho')}>
+      <h3><FileText size={19} aria-hidden="true"/> Orçamento do atendimento</h3>
       {q.isPending ? (
         <p role="status">Consultando propostas…</p>
       ) : q.isError ? (
@@ -109,9 +113,9 @@ export default function OrderQuote({ orderId, client, technician, issuer = false
           {q.data.length === 0 && <p>Aguardando uma proposta do técnico.</p>}
           {q.data.map((item) => (
             <div key={item.id} className="space-y-2 py-3">
-              <strong>
-                {formatCurrency(Number(item.valor_total))} · {item.status}
-              </strong>
+              <div className="portal-quote-value"><strong>{formatCurrency(Number(item.valor_total))}</strong>
+                <span className="portal-status" data-tone={statusTone(item.status)}>{quoteLabels[item.status ?? ''] ?? item.status}</span>
+              </div>
               <p className="whitespace-pre-line">{item.descricao}</p>
               <p>Peças incluídas no total: {formatCurrency(Number(item.valor_total_pecas ?? 0))}.</p>
               {item.data_validade && <p>Validade: {new Date(item.data_validade).toLocaleString('pt-BR')}</p>}
