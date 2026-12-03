@@ -35,8 +35,26 @@ export type Database = {
         Update: never
         Relationships: []
       }
+      sugestoes_orcamento_os: {
+        Row: {id:string;ordem_id:string;cliente_id:string;tecnico_id:string;orcamento_anterior:string|null;valor:number;observacao:string;criada_em:string}
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      aceites_pagamento_os: {
+        Row: {orcamento_id:string;cliente_id:string;tecnico_id:string;forma:number;entrada:number;saldo:number;registrado_em:string}
+        Insert: never
+        Update: never
+        Relationships: [{foreignKeyName:'aceites_pagamento_os_orcamento_id_fkey';columns:['orcamento_id'];isOneToOne:true;referencedRelation:'orcamentos';referencedColumns:['id']}]
+      }
+      faltas_tecnicas_os: {
+        Row: {ordem_id:string;cliente_id:string;tecnico_id:string;relato:string;situacao:string;registrada_em:string;decisao:string|null;decidida_em:string|null}
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       taxas_visita_os: {
-        Row: {id:string; ordem_id:string; tecnico_id:string; cliente_id:string; tipo:string; valor:number; descricao:string; decisao:string; proposta_em:string; decidida_em:string|null; realizada_em:string|null; comprovacao:string|null}
+        Row: {id:string; ordem_id:string; tecnico_id:string; cliente_id:string; tipo:string; valor:number; descricao:string; decisao:string; proposta_em:string; decidida_em:string|null; realizada_em:string|null; comprovacao:string|null;confirmada_cliente_em:string|null}
         Insert: never
         Update: never
         Relationships: []
@@ -502,6 +520,11 @@ export type Database = {
       }
       orcamentos: {
         Row: {
+          formas_propostas: number[] | null
+          pct_entrada_deslocamento: number | null
+          pct_entrada_mao_obra: number | null
+          pct_entrada_pecas: number | null
+          entrada_proposta: number | null
           cliente_id: string | null
           created_at: string
           data_aprovacao: string | null
@@ -533,6 +556,10 @@ export type Database = {
           valor_visita: number | null
         }
         Insert: {
+          formas_propostas?: number[] | null
+          pct_entrada_deslocamento?: number | null
+          pct_entrada_mao_obra?: number | null
+          pct_entrada_pecas?: number | null
           cliente_id?: string | null
           created_at?: string
           data_aprovacao?: string | null
@@ -564,6 +591,10 @@ export type Database = {
           valor_visita?: number | null
         }
         Update: {
+          formas_propostas?: number[] | null
+          pct_entrada_deslocamento?: number | null
+          pct_entrada_mao_obra?: number | null
+          pct_entrada_pecas?: number | null
           cliente_id?: string | null
           created_at?: string
           data_aprovacao?: string | null
@@ -1388,6 +1419,7 @@ export type Database = {
       }
       transacoes: {
         Row: {
+          etapa_contratada: string | null
           cliente_id: string
           comprovante_url: string | null
           created_at: string
@@ -1630,6 +1662,12 @@ export type Database = {
       }
     }
     Functions: {
+      ocorrencias_comparecimento_os: {Args: Record<never,never>;Returns: {ordem_id:string;titulo:string;relato:string;registrada_em:string;agendamento:string|null;historico:{etapa:string;papel:string;em:string;relato:string|null}[]}[]}
+      analisar_comparecimento_os: {Args:{p_ordem:string;p_confirmada:boolean;p_parecer:string};Returns:undefined}
+      sugerir_valor_os: {Args:{p_ordem:string;p_orcamento:string|null;p_valor:number;p_observacao:string};Returns:undefined}
+      aceitar_condicoes_os: {Args:{p_orcamento:string;p_forma:number};Returns:undefined}
+      confirmar_execucao_taxa_os: {Args:{p_taxa:string};Returns:undefined}
+      informar_ausencia_os: {Args:{p_ordem:string;p_relato:string};Returns:undefined}
       empresa_para_vaga: { Args: Record<PropertyKey, never>; Returns: string | null }
       taxa_avulsa_os: {Args:{p_ordem:string;p_acao:string;p_taxa?:string;p_tipo?:string;p_valor?:number;p_descricao?:string};Returns:undefined}
       ler_aviso_os: { Args: { p_id: string }; Returns: undefined }

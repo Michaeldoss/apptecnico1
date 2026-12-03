@@ -1,3 +1,4 @@
+import AttendanceIssue from '@/components/service-orders/AttendanceIssue';
 import { orderTone } from '@/lib/status-tone';
 import VisitFee from '@/components/service-orders/VisitFee';
 import OrderDocuments from '@/components/service-orders/OrderDocuments';
@@ -224,6 +225,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
                   )}
                 </div>
               )}
+              {selected && o.cotacao==='aprovado' && <AttendanceIssue order={o} technician/>}
               {selected && o.cliente_id && <OrderDocuments order={o.id} technician/>}
               {(selected || quoteFor===o.id) && o.cliente_id && <VisitFee order={o} technician/>}
               {!selected &&

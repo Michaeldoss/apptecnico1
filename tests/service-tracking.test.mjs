@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {readFile,readdir} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
+import {negotiatedPayments} from './fixtures/negotiated-payments.mjs';
 import {fixture} from './fixtures/service-order-schema.mjs';
 
 test('customer and technician follow the same visit, quotes, returns and settlement decision',async t=>{
@@ -186,4 +187,5 @@ test('customer and technician follow the same visit, quotes, returns and settlem
     for(const who of [c,p])assert.deepEqual(await as(who,'select name from storage.objects'),[{name:file}]);
     assert.deepEqual(await as(outside,'select name from storage.objects'),[]);
   });
+  await t.test('negotiated payment schedules and attendance', sub=>negotiatedPayments(sub,{db,migrate,as,step,summary,fee,c,p,outside}));
 });

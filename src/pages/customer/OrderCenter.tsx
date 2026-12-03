@@ -1,3 +1,4 @@
+import AttendanceIssue from '@/components/service-orders/AttendanceIssue';
 import { orderTone } from '@/lib/status-tone';
 import {
   AssignedTechnician,
@@ -275,7 +276,7 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('transacoes')
-        .select('id,servico_id,valor_total,status,meio_pagamento,created_at')
+        .select('id,servico_id,valor_total,status,meio_pagamento,created_at,etapa_contratada')
         .eq('cliente_id', user!.id)
         .order('created_at', { ascending: false });
       if (error) throw error;
@@ -326,7 +327,7 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
                     {orders.data?.find((o) => o.id === t.servico_id)?.titulo ?? 'Pagamento de serviço'}
                   </h2>
                   <p>
-                    {date(t.created_at)} · {t.meio_pagamento} · {nice(t.status)}
+                    {t.etapa_contratada && (t.etapa_contratada==='entrada'?'Entrada · ':'Saldo final · ')}{date(t.created_at)} · {t.meio_pagamento} · {nice(t.status)}
                   </p>
                 </div>
                 <strong>{amount(t.valor_total)}</strong>
@@ -342,6 +343,7 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
           {order ? (
             <>
               <OrderJourney order={order} role="cliente" links={false}/>
+              {order.tecnico_id && order.cotacao==='aprovado' && <AttendanceIssue key={'presenca-'+order.id} order={order}/>}
               {order.tecnico_id && <VisitFee key={order.id} order={order}/>}
               {order.tecnico_id && <OrderDocuments key={'docs-' + order.id} order={order.id}/>}
               {order.status === 'aguardando_aceite' && user && (

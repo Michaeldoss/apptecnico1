@@ -1,15 +1,35 @@
+import AgreedPrice from './AgreedPrice';
 import { FormEvent, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { statusTone } from '@/lib/status-tone';
+import { PaymentFields, TermsSummary, cents, formLabel } from './QuoteTerms';
 import { FileText } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
 
-const quoteLabels: Record<string, string> = { enviado: 'Enviado', aprovado: 'Aprovado', rejeitado: 'Recusado', expirado: 'Vencido' };
+const quoteLabels: Record<string, string> = {
+  enviado: 'Enviado',
+  aprovado: 'Aprovado',
+  rejeitado: 'Recusado',
+  expirado: 'Vencido',
+};
 
-type Props = { orderId: string; client: string; technician: string; issuer?: boolean; closed?: boolean };
-export default function OrderQuote({ orderId, client, technician, issuer = false, closed = false }: Props) {
+type Props = {
+  orderId: string;
+  client: string;
+  technician: string;
+  issuer?: boolean;
+  closed?: boolean;
+};
+export default function OrderQuote({
+  orderId,
+  client,
+  technician,
+  issuer = false,
+  closed = false,
+}: Props) {
   const cache = useQueryClient();
+  const [choices, setChoices] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const q = useQuery({
@@ -18,14 +38,21 @@ export default function OrderQuote({ orderId, client, technician, issuer = false
     queryFn: async () => {
       const { data, error } = await supabase
         .from('orcamentos')
-        .select('id,status,descricao,valor_total,valor_total_pecas,data_validade,data_aprovacao')
+        .select(
+          'id,status,descricao,valor_total,valor_total_pecas,data_validade,data_aprovacao,valor_deslocamento,valor_total_mao_obra,pct_entrada_deslocamento,pct_entrada_mao_obra,pct_entrada_pecas,formas_propostas,entrada_proposta,aceites_pagamento_os(forma)',
+        )
         .eq('ordem_servico_id', orderId)
         .in('status', ['enviado', 'aprovado', 'rejeitado', 'expirado'])
         .order('created_at', { ascending: false });
       if (error) throw error;
-      return data.map(item => ({
+      return data.map((item) => ({
         ...item,
-        status: item.status === 'enviado' && item.data_validade && Date.parse(item.data_validade) <= Date.now() ? 'expirado' : item.status,
+        status:
+          item.status === 'enviado' &&
+          item.data_validade &&
+          Date.parse(item.data_validade) <= Date.now()
+            ? 'expirado'
+            : item.status,
       }));
     },
   });
@@ -35,61 +62,109 @@ export default function OrderQuote({ orderId, client, technician, issuer = false
     const form = e.currentTarget,
       fields = new FormData(form);
     const deadline = String(fields.get('deadline') || '');
-    if (deadline && Date.parse(deadline) <= Date.now()) {setNotice('Escolha uma validade futura.'); return;}
+    if (deadline && Date.parse(deadline) <= Date.now()) {
+      setNotice('Escolha uma validade futura.');
+      return;
+    }
     const description = String(fields.get('scope') ?? '').trim();
-    const labor = Math.round(Number(fields.get('labor')) * 100),
-      parts = Math.round(Number(fields.get('parts')) * 100);
+    const amounts = ['travel', 'labor', 'parts'].map((key) =>
+      cents(String(fields.get(key) || '0')),
+    );
+    const rates = ['travel_pct', 'labor_pct', 'parts_pct'].map((key) =>
+      Number(fields.get(key)),
+    );
+    const methods = fields
+      .getAll('forma')
+      .map(Number)
+      .sort((a, b) => a - b);
+    const total = amounts.reduce((a, b) => a + b, 0);
+    const entry = amounts.reduce(
+      (sum, v, i) => sum + Math.round((v * rates[i]) / 100),
+      0,
+    );
     if (
       description.length < 10 ||
-      !Number.isSafeInteger(labor + parts) ||
-      labor < 0 ||
-      parts < 0 ||
-      labor + parts <= 0
+      !Number.isSafeInteger(total) ||
+      total < 1 ||
+      total > 9999999999 ||
+      amounts.some((v) => v < 0)
     ) {
-      setNotice('Descreva o serviço e informe um valor total maior que zero.');
+      setNotice(
+        'Descreva o serviço e informe um total entre R$ 0,01 e R$ 99.999.999,99.',
+      );
+      return;
+    }
+    if (!methods.length || Math.max(...methods) > (total - entry || total)) {
+      setNotice(
+        'Escolha ao menos uma forma de pagamento. Cada parcela precisa ter pelo menos um centavo.',
+      );
       return;
     }
     setBusy(true);
     try {
-      const { error } = await supabase
-        .from('orcamentos')
-        .insert({
-          tecnico_id: technician,
-          cliente_id: client,
-          ordem_servico_id: orderId,
-          titulo: 'Proposta de atendimento',
-          descricao: description,
-          status: 'enviado',
-          ...(deadline ? { data_validade: new Date(deadline).toISOString() } : {}),
-          valor_visita: labor / 100,
-          valor_total_pecas: parts / 100,
-          valor_subtotal: (labor + parts) / 100,
-          valor_total: (labor + parts) / 100,
-        });
+      const { error } = await supabase.from('orcamentos').insert({
+        tecnico_id: technician,
+        cliente_id: client,
+        ordem_servico_id: orderId,
+        titulo: 'Proposta de atendimento',
+        descricao: description,
+        status: 'enviado',
+        ...(deadline
+          ? { data_validade: new Date(deadline).toISOString() }
+          : {}),
+        valor_deslocamento: amounts[0] / 100,
+        valor_total_mao_obra: amounts[1] / 100,
+        valor_total_pecas: amounts[2] / 100,
+        pct_entrada_deslocamento: rates[0],
+        pct_entrada_mao_obra: rates[1],
+        pct_entrada_pecas: rates[2],
+        formas_propostas: methods,
+        valor_subtotal: total / 100,
+        valor_total: total / 100,
+      });
       if (error) throw error;
       form.reset();
-      setNotice('Proposta enviada. O cliente tem um aviso no painel para revisar o orçamento.');
+      setNotice(
+        'Proposta enviada. O cliente tem um aviso no painel para revisar o orçamento.',
+      );
     } catch {
-      setNotice('Não foi possível enviar. Confira se já existe uma proposta para este chamado.');
+      setNotice(
+        'Não foi possível enviar. Confira se já existe uma proposta para este chamado.',
+      );
     } finally {
-      await Promise.all([q.refetch(),cache.invalidateQueries({queryKey:['customer-orders',client]}),
-        cache.invalidateQueries({queryKey:['technician-assigned-orders',technician]}),
-        cache.invalidateQueries({queryKey:['rastreio-historico']})]);
+      await Promise.all([
+        q.refetch(),
+        cache.invalidateQueries({ queryKey: ['customer-orders', client] }),
+        cache.invalidateQueries({
+          queryKey: ['technician-assigned-orders', technician],
+        }),
+        cache.invalidateQueries({ queryKey: ['rastreio-historico'] }),
+      ]);
       setBusy(false);
     }
   }
-  async function decide(id: string, status: 'aprovado' | 'rejeitado') {
+  async function decide(
+    id: string,
+    status: 'aprovado' | 'rejeitado',
+    method?: number,
+  ) {
     if (busy) return;
     setBusy(true);
     try {
-      const { error } = await supabase
-        .from('orcamentos')
-        .update({ status })
-        .eq('id', id)
-        .eq('status', 'enviado')
-        .eq('cliente_id', client)
-        .select('id')
-        .single();
+      const { error } =
+        method !== undefined && status === 'aprovado'
+          ? await supabase.rpc('aceitar_condicoes_os', {
+              p_orcamento: id,
+              p_forma: method,
+            })
+          : await supabase
+              .from('orcamentos')
+              .update({ status })
+              .eq('id', id)
+              .eq('status', 'enviado')
+              .eq('cliente_id', client)
+              .select('id')
+              .single();
       if (error) throw error;
       setNotice(
         status === 'aprovado'
@@ -97,17 +172,29 @@ export default function OrderQuote({ orderId, client, technician, issuer = false
           : 'Orçamento recusado. O técnico tem um aviso no painel com a sua decisão.',
       );
     } catch {
-      setNotice('Não foi possível registrar a decisão. Confira a situação atual da proposta.');
+      setNotice(
+        'Não foi possível registrar a decisão. Confira a situação atual da proposta.',
+      );
     } finally {
-      await Promise.all([q.refetch(),cache.invalidateQueries({queryKey:['customer-orders',client]}),
-        cache.invalidateQueries({queryKey:['technician-assigned-orders',technician]}),
-        cache.invalidateQueries({queryKey:['rastreio-historico']})]);
+      await Promise.all([
+        q.refetch(),
+        cache.invalidateQueries({ queryKey: ['customer-orders', client] }),
+        cache.invalidateQueries({
+          queryKey: ['technician-assigned-orders', technician],
+        }),
+        cache.invalidateQueries({ queryKey: ['rastreio-historico'] }),
+      ]);
       setBusy(false);
     }
   }
   return (
-    <section className="ux-order-sheet portal-quote" data-tone={statusTone(q.data?.[0]?.status ?? 'rascunho')}>
-      <h3><FileText size={19} aria-hidden="true"/> Orçamento do atendimento</h3>
+    <section
+      className="ux-order-sheet portal-quote"
+      data-tone={statusTone(q.data?.[0]?.status ?? 'rascunho')}
+    >
+      <h3>
+        <FileText size={19} aria-hidden="true" /> Orçamento do atendimento
+      </h3>
       {q.isPending ? (
         <p role="status">Consultando propostas…</p>
       ) : q.isError ? (
@@ -117,30 +204,136 @@ export default function OrderQuote({ orderId, client, technician, issuer = false
       ) : (
         <>
           {q.data.length === 0 && <p>Aguardando uma proposta do técnico.</p>}
+          {!closed && !q.data.some((i) => i.status === 'aprovado') && (
+            <AgreedPrice
+              order={orderId}
+              client={client}
+              technician={technician}
+              issuer={issuer}
+              quote={q.data.find((i) => i.status === 'enviado')?.id ?? null}
+            />
+          )}
           {q.data.map((item) => (
             <div key={item.id} className="space-y-2 py-3">
-              <div className="portal-quote-value"><strong>{formatCurrency(Number(item.valor_total))}</strong>
-                <span className="portal-status" data-tone={statusTone(item.status)}>{quoteLabels[item.status ?? ''] ?? item.status}</span>
+              <div className="portal-quote-value">
+                <strong>{formatCurrency(Number(item.valor_total))}</strong>
+                <span
+                  className="portal-status"
+                  data-tone={statusTone(item.status)}
+                >
+                  {quoteLabels[item.status ?? ''] ?? item.status}
+                </span>
               </div>
               <p className="whitespace-pre-line">{item.descricao}</p>
-              <p>Peças incluídas no total: {formatCurrency(Number(item.valor_total_pecas ?? 0))}.</p>
-              {item.data_validade && <p>Validade: {new Date(item.data_validade).toLocaleString('pt-BR')}</p>}
+              {item.formas_propostas ? (
+                <>
+                  <TermsSummary
+                    amounts={[
+                      cents(item.valor_deslocamento),
+                      cents(item.valor_total_mao_obra),
+                      cents(item.valor_total_pecas),
+                    ]}
+                    rates={[
+                      Number(item.pct_entrada_deslocamento),
+                      Number(item.pct_entrada_mao_obra),
+                      Number(item.pct_entrada_pecas),
+                    ]}
+                    entryCents={cents(item.entrada_proposta)}
+                    choice={
+                      item.aceites_pagamento_os?.forma ??
+                      choices[item.id] ??
+                      (item.formas_propostas.length === 1
+                        ? item.formas_propostas[0]
+                        : undefined)
+                    }
+                  />
+                  {!item.aceites_pagamento_os && (
+                    <p>
+                      Opções oferecidas ·{' '}
+                      {item.formas_propostas.map(formLabel).join(' · ')}
+                    </p>
+                  )}
+                  {!issuer &&
+                    !closed &&
+                    item.status === 'enviado' &&
+                    item.formas_propostas.length > 1 && (
+                      <label className="quote-choice">
+                        Como você quer pagar{' '}
+                        {Number(item.entrada_proposta) <
+                          Number(item.valor_total) &&
+                        Number(item.entrada_proposta) > 0
+                          ? 'o saldo'
+                          : 'o total'}
+                        ?
+                        <select
+                          value={choices[item.id] ?? ''}
+                          onChange={(e) =>
+                            setChoices({
+                              ...choices,
+                              [item.id]: Number(e.target.value),
+                            })
+                          }
+                        >
+                          <option value="" disabled>
+                            Escolha uma condição
+                          </option>
+                          {item.formas_propostas.map((v) => (
+                            <option key={v} value={v}>
+                              {formLabel(v)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                </>
+              ) : (
+                <p>
+                  Peças incluídas no total:{' '}
+                  {formatCurrency(Number(item.valor_total_pecas ?? 0))}.
+                </p>
+              )}
+              {item.data_validade && (
+                <p>
+                  Validade:{' '}
+                  {new Date(item.data_validade).toLocaleString('pt-BR')}
+                </p>
+              )}
               {item.data_aprovacao && (
-                <p>Aceito em {new Date(item.data_aprovacao).toLocaleString('pt-BR')}.</p>
+                <p>
+                  Aceito em{' '}
+                  {new Date(item.data_aprovacao).toLocaleString('pt-BR')}.
+                </p>
               )}
               {!issuer &&
                 !closed &&
                 item.status === 'enviado' &&
-                (!item.data_validade || Date.parse(item.data_validade) > Date.now()) && (
+                (!item.data_validade ||
+                  Date.parse(item.data_validade) > Date.now()) && (
                   <>
                     <p>
-                      Ao aprovar, você contrata o serviço pelo valor acima. Nenhum valor será debitado neste aceite. A cobrança protegida pelo site ainda está indisponível. Uma taxa de visita ou diagnóstico precisa do seu aceite separado.
+                      Ao aprovar, você contrata o serviço pelo valor acima.
+                      Nenhum valor será debitado neste aceite. A cobrança
+                      protegida pelo site ainda está indisponível. Uma taxa de
+                      visita ou diagnóstico precisa do seu aceite separado.
                     </p>
                     <div className="ux-inline">
                       <button
-                        disabled={busy}
+                        disabled={
+                          busy ||
+                          (!!item.formas_propostas &&
+                            item.formas_propostas.length > 1 &&
+                            choices[item.id] === undefined)
+                        }
                         className="ux-primary"
-                        onClick={() => decide(item.id, 'aprovado')}
+                        onClick={() =>
+                          decide(
+                            item.id,
+                            'aprovado',
+                            item.formas_propostas
+                              ? (choices[item.id] ?? item.formas_propostas[0])
+                              : undefined,
+                          )
+                        }
                       >
                         Aprovar orçamento
                       </button>
@@ -156,26 +349,31 @@ export default function OrderQuote({ orderId, client, technician, issuer = false
                 )}
             </div>
           ))}
-          {issuer && !closed && !q.data.some((i) => ['aprovado', 'enviado'].includes(i.status ?? '')) && (
-            <form className="ux-form" onSubmit={send}>
-              <label>
-                Serviço e peças incluídas
-                <textarea required name="scope" minLength={10} maxLength={4000} />
-              </label>
-              <label>
-                Serviço e deslocamento, incluindo eventual taxa (R$)
-                <input name="labor" type="number" min="0" step=".01" required />
-              </label>
-              <label>
-                Total das peças (R$)
-                <input name="parts" type="number" min="0" step=".01" required defaultValue="0" />
-              </label>
-              <label>Validade da proposta (opcional)<input type="datetime-local" name="deadline" /></label>
-              <button disabled={busy} className="ux-primary">
-                Enviar orçamento para aprovação
-              </button>
-            </form>
-          )}
+          {issuer &&
+            !closed &&
+            !q.data.some((i) =>
+              ['aprovado', 'enviado'].includes(i.status ?? ''),
+            ) && (
+              <form className="ux-form" onSubmit={send}>
+                <label>
+                  Serviço e peças incluídas
+                  <textarea
+                    required
+                    name="scope"
+                    minLength={10}
+                    maxLength={4000}
+                  />
+                </label>
+                <PaymentFields />
+                <label>
+                  Validade da proposta (opcional)
+                  <input type="datetime-local" name="deadline" />
+                </label>
+                <button disabled={busy} className="ux-primary">
+                  Enviar orçamento para aprovação
+                </button>
+              </form>
+            )}
         </>
       )}
       {notice && <p role="status">{notice}</p>}

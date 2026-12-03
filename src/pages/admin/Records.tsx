@@ -1,3 +1,4 @@
+import AttendanceReviews from './AttendanceReviews';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -109,6 +110,7 @@ export default function AdminRecords({ view }: { view: View }) {
         ) : view === 'payments' ? <Link className="ux-primary" to="/pagamentos/teste-pix">Testar Pix com garantia</Link> : undefined
       }
     >
+      {view==='payments' && <AttendanceReviews/>}
       <div className="ux-record-tools">
         <label className="ux-list-filter">
           Pesquisar nos resultados

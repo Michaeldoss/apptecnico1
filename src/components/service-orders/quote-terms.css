@@ -1,0 +1,109 @@
+.quote-prices,
+.quote-methods,
+.quote-terms {
+  min-width: 0;
+  border: 1px solid #cddbe8;
+  border-radius: 16px;
+  padding: clamp(14px, 2vw, 22px);
+  background: #fff;
+  color: #172c43;
+}
+.quote-prices legend,
+.quote-methods legend,
+.quote-terms h4 {
+  font-weight: 750;
+  padding-inline: 4px;
+  color: #163751;
+}
+.quote-price-row,
+.quote-totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.quote-price-row label {
+  min-width: 0;
+}
+.quote-price-row input {
+  width: 100%;
+}
+.quote-methods > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.quote-methods > div > label {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 7px 11px;
+  min-height: 40px;
+  border: 1px solid #cddbe8;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.quote-methods > div > label:has(:checked) {
+  background: #e6f2ff;
+  border-color: #3974ae;
+}
+.quote-methods input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  accent-color: #144f87;
+}
+.quote-terms {
+  background: #f5f9fc;
+  margin-block: 12px;
+}
+.quote-terms table {
+  width: 100%;
+  margin: 12px 0;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.quote-terms th,
+.quote-terms td {
+  text-align: right;
+  padding: 8px 3px;
+  border-bottom: 1px solid #d7e1eb;
+}
+.quote-terms th:first-child {
+  text-align: left;
+}
+.quote-totals > div {
+  display: grid;
+  gap: 3px;
+}
+.quote-totals span {
+  font-size: 0.83rem;
+  color: #40566b;
+}
+.quote-totals strong {
+  font-size: 1.15rem;
+}
+.quote-terms p {
+  margin: 12px 0 0;
+}
+.quote-choice {
+  display: grid;
+  gap: 5px;
+  max-width: 26rem;
+}
+@media (max-width: 480px) {
+  .quote-prices,
+  .quote-methods,
+  .quote-terms {
+    padding: 12px;
+  }
+  .quote-price-row {
+    gap: 8px;
+  }
+  .quote-totals {
+    grid-template-columns: 1fr;
+  }
+}
