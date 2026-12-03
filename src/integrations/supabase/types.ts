@@ -587,8 +587,40 @@ export type Database = {
           },
         ]
       }
+      etapas_ordem_servico: {
+        Row: {
+          ordem_id: string
+          versao: number
+          situacao: string
+          autor_id: string
+          autor_tipo: string
+          relato: string | null
+          registrado_em: string
+        }
+        Insert: {
+          ordem_id: string
+          versao: number
+          situacao: string
+          autor_id: string
+          autor_tipo: string
+          relato?: string | null
+          registrado_em?: string
+        }
+        Update: {
+          ordem_id?: string
+          versao?: number
+          situacao?: string
+          autor_id?: string
+          autor_tipo?: string
+          relato?: string | null
+          registrado_em?: string
+        }
+        Relationships: [{ foreignKeyName: "etapas_ordem_servico_ordem_id_fkey"; columns: ["ordem_id"]; isOneToOne: false; referencedRelation: "ordens_servico"; referencedColumns: ["id"] }]
+      }
       ordens_servico: {
         Row: {
+          versao_etapa: number
+          aceite_final_em: string | null
           avaliacao: number | null
           categoria: string | null
           cliente_id: string | null
@@ -609,6 +641,8 @@ export type Database = {
           valor_total: number | null
         }
         Insert: {
+          versao_etapa?: number
+          aceite_final_em?: string | null
           avaliacao?: number | null
           categoria?: string | null
           cliente_id?: string | null
@@ -629,6 +663,8 @@ export type Database = {
           valor_total?: number | null
         }
         Update: {
+          versao_etapa?: number
+          aceite_final_em?: string | null
           avaliacao?: number | null
           categoria?: string | null
           cliente_id?: string | null
@@ -1535,6 +1571,10 @@ export type Database = {
       }
     }
     Functions: {
+      registrar_etapa_os: {
+        Args: { p_ordem: string; p_versao: number; p_etapa: string; p_relato?: string; p_visita?: string }
+        Returns: number
+      }
       store_orders: { Args: {p_seller: boolean}; Returns: StoreOrder[] }
       store_parcels: { Args: {p_order: string}; Returns: StoreParcel[] }
       partner_terms: { Args: {p_product:string;p_rate:number;p_enabled:boolean;p_private:boolean;p_emails:string[]}; Returns: undefined }

@@ -1,3 +1,5 @@
+import { OrderHistory } from '@/components/service-orders/OrderProgress';
+import { orderStatusLabel } from '@/lib/service-workflow';
 
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -47,16 +49,7 @@ const ServiceOrderView: React.FC<ServiceOrderViewProps> = ({
     }
   };
 
-  const getStatusLabel = (status: string) => {
-    switch (status) {
-      case 'aberta': return 'Aberta';
-      case 'em_andamento': return 'Em Andamento';
-      case 'concluida': return 'Concluída';
-      case 'cancelada': return 'Cancelada';
-      case 'em_negociacao': return 'Em Negociação';
-      default: return status;
-    }
-  };
+
 
   return (
     <TechnicianLayout title={`Ordem de Serviço ${order.number}`}>
@@ -72,7 +65,7 @@ const ServiceOrderView: React.FC<ServiceOrderViewProps> = ({
               <h2 className="text-2xl font-bold">{order.number}</h2>
               <div className="flex items-center gap-2 mt-1">
                 <Badge className={getStatusColor(order.status)}>
-                  {getStatusLabel(order.status)}
+                  {orderStatusLabel(order.status)}
                 </Badge>
                 <span className="text-sm text-muted-foreground">
                   Criada em {new Date(order.createdAt).toLocaleDateString('pt-BR')}
@@ -293,43 +286,12 @@ const ServiceOrderView: React.FC<ServiceOrderViewProps> = ({
           </Card>
         )}
 
-        {/* Assinatura */}
         <Card>
-          <CardHeader>
-            <CardTitle>Assinatura do Cliente</CardTitle>
-          </CardHeader>
+          <CardHeader><CardTitle>Aceite do cliente</CardTitle></CardHeader>
           <CardContent>
-            {order.clientSignature?.signed ? (
-              <div className="space-y-2">
-                <p className="text-green-600 font-medium">✓ Assinado digitalmente</p>
-                <p className="text-sm text-muted-foreground">
-                  Cliente: {order.clientSignature.clientName}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Data: {order.clientSignature.signedAt ? new Date(order.clientSignature.signedAt).toLocaleString('pt-BR') : ''}
-                </p>
-              </div>
-            ) : (
-              <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
-                <p className="text-muted-foreground">Aguardando assinatura do cliente</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Data e Assinatura Final */}
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex justify-between items-end">
-              <div className="text-center">
-                <div className="border-t border-gray-400 w-48 mb-2"></div>
-                <p className="text-sm">Data: ___/___/_____</p>
-              </div>
-              <div className="text-center">
-                <div className="border-t border-gray-400 w-48 mb-2"></div>
-                <p className="text-sm">Assinatura do Cliente</p>
-              </div>
-            </div>
+            {order.acceptedAt ? <p>Conclusão confirmada pelo cliente em {new Date(order.acceptedAt).toLocaleString('pt-BR')}.</p>
+              : <p>{order.status==='aguardando_aceite' ? 'Aguardando a conferência do cliente.' : order.status==='contestada' ? 'O cliente contestou a entrega.' : 'Sem aceite final registrado.'}</p>}
+            {!!order.stageVersion && <OrderHistory id={order.id} version={order.stageVersion}/>}
           </CardContent>
         </Card>
       </div>

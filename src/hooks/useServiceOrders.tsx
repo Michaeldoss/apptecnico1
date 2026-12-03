@@ -41,6 +41,8 @@ export const useServiceOrders = () => {
         createdAt: order.created_at,
         updatedAt: order.updated_at,
         completedAt: order.data_conclusao,
+        acceptedAt: order.aceite_final_em,
+        stageVersion: order.versao_etapa,
         client: {
           name: byId.get(order.cliente_id)?.nome || '',
           document: '',

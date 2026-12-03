@@ -9,6 +9,7 @@ export default function OrderQuote({ orderId, client, technician, issuer = false
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const q = useQuery({
+    refetchInterval: closed ? false : 20000,
     queryKey: ['quotes', orderId, client, technician, issuer],
     queryFn: async () => {
       const { data, error } = await supabase

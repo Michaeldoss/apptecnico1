@@ -1,3 +1,4 @@
+import { orderStatusLabel, orderStatuses } from '@/lib/service-workflow';
 import { useNavigate } from 'react-router-dom';
 
 import React, { useState } from 'react';
@@ -68,16 +69,7 @@ const TechnicianServiceOrders = () => {
     }
   };
 
-  const getStatusLabel = (status: ServiceOrderStatus) => {
-    switch (status) {
-      case 'aberta': return 'Aberta';
-      case 'em_andamento': return 'Em Andamento';
-      case 'concluida': return 'Concluída';
-      case 'cancelada': return 'Cancelada';
-      case 'em_negociacao': return 'Em Negociação';
-      default: return status;
-    }
-  };
+
 
   const navigate=useNavigate();
   const handleCreateOrder=()=>navigate('/tecnico/servicos');
@@ -117,16 +109,7 @@ const TechnicianServiceOrders = () => {
           <h3 className="font-semibold text-blue-900 mb-2">
             📋 Central de Ordens de Serviço
           </h3>
-          <p className="text-blue-700 text-sm mb-3">
-            Gerencie todas as suas ordens de serviço com controle completo. Cada OS é gerada 
-            automaticamente e pode ser exportada em PDF, impressa ou compartilhada digitalmente.
-          </p>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-primary">
-            <span>✓ Geração automática de código</span>
-            <span>✓ Exportação em PDF</span>
-            <span>✓ Assinatura digital</span>
-            <span>✓ Histórico completo</span>
-          </div>
+          <p className="text-blue-700 text-sm">Consulte o atendimento pelo número da OS e acompanhe o aceite do cliente.</p>
         </div>
 
         {/* Controles e Filtros */}
@@ -155,11 +138,7 @@ const TechnicianServiceOrders = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todos os status</SelectItem>
-                <SelectItem value="aberta">Abertas</SelectItem>
-                <SelectItem value="em_andamento">Em Andamento</SelectItem>
-                <SelectItem value="concluida">Concluídas</SelectItem>
-                <SelectItem value="cancelada">Canceladas</SelectItem>
-                <SelectItem value="em_negociacao">Em Negociação</SelectItem>
+                {Object.entries(orderStatuses).map(([key,label])=><SelectItem key={key} value={key}>{label}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -228,7 +207,7 @@ const TechnicianServiceOrders = () => {
                       </TableCell>
                       <TableCell>
                         <Badge className={getStatusColor(order.status)}>
-                          {getStatusLabel(order.status)}
+                          {orderStatusLabel(order.status)}
                         </Badge>
                       </TableCell>
                       <TableCell>

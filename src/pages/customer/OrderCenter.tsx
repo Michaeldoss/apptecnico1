@@ -1,3 +1,5 @@
+import { CustomerAcceptance, OrderHistory } from '@/components/service-orders/OrderProgress';
+import { orderStatuses, quoteClosed } from '@/lib/service-workflow';
 import OrderQuote from '@/components/service-orders/OrderQuote';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -11,12 +13,8 @@ import { serviceTypeLabels } from '@/types/technician';
 
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const statusName: Record<string, string> = {
-  aberta: 'Aberta',
+  ...orderStatuses,
   pendente: 'Pendente',
-  agendada: 'Agendada',
-  em_andamento: 'Em andamento',
-  concluida: 'Concluída',
-  cancelada: 'Cancelada',
   aprovado: 'Aprovado',
   aprovada: 'Aprovada',
   pago: 'Pago',
@@ -32,11 +30,12 @@ export function useCustomerOrders() {
   return useQuery({
     queryKey: ['customer-orders', user?.id],
     enabled: !!user,
+    refetchInterval: 20000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('ordens_servico')
         .select(
-          'id,titulo,descricao,status,data_agendada,endereco_servico,valor_total,created_at,categoria,avaliacao,tecnico_id',
+          'id,titulo,descricao,status,data_agendada,endereco_servico,valor_total,created_at,categoria,avaliacao,tecnico_id,versao_etapa,aceite_final_em',
         )
         .eq('cliente_id', user!.id)
         .order('created_at', { ascending: false });
@@ -122,19 +121,17 @@ export function OrderRequest() {
     setBusy(true);
     setProblem('');
     try {
-      const { error } = await supabase
-        .from('ordens_servico')
-        .insert({
-          id: draftId,
-          cliente_id: user.id,
-          tecnico_id: tech || null,
-          categoria: String(f.get('category')),
-          titulo: subject,
-          descricao: details,
-          endereco_servico: place,
-          status: 'aberta',
-          prioridade: f.get('category') === 'urgente' ? 'alta' : 'normal',
-        });
+      const { error } = await supabase.from('ordens_servico').insert({
+        id: draftId,
+        cliente_id: user.id,
+        tecnico_id: tech || null,
+        categoria: String(f.get('category')),
+        titulo: subject,
+        descricao: details,
+        endereco_servico: place,
+        status: 'aberta',
+        prioridade: f.get('category') === 'urgente' ? 'alta' : 'normal',
+      });
       if (error) {
         if (error.code !== '23505') throw error;
         const check = await supabase
@@ -346,13 +343,42 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
                 <dt>Local do serviço</dt>
                 <dd>{order.endereco_servico || 'A combinar'}</dd>
                 <dt>Agendamento</dt>
-                <dd>{date(order.data_agendada)}</dd>
+                <dd>
+                  {order.data_agendada
+                    ? new Date(order.data_agendada).toLocaleString('pt-BR')
+                    : 'A combinar'}
+                </dd>
                 <dt>Valor da ordem</dt>
                 <dd>{order.valor_total ? amount(order.valor_total) : 'A combinar'}</dd>
                 <dt>Protocolo</dt>
                 <dd>{order.id}</dd>
               </dl>
-              {order.tecnico_id && user && <OrderQuote orderId={order.id} client={user.id} technician={order.tecnico_id} closed={['cancelada','concluida'].includes(order.status??'')} />}
+              {order.versao_etapa > 0 && <OrderHistory id={order.id} version={order.versao_etapa} />}
+              {order.status === 'aguardando_aceite' && user && (
+                <CustomerAcceptance
+                  key={order.id + '-' + order.versao_etapa}
+                  id={order.id}
+                  version={order.versao_etapa}
+                  client={user.id}
+                />
+              )}
+              {order.status === 'contestada' && (
+                <p role="status">Contestação registrada. Aguardando a correção do técnico.</p>
+              )}
+              {order.aceite_final_em && (
+                <p>
+                  Conclusão confirmada por você em {new Date(order.aceite_final_em).toLocaleString('pt-BR')}
+                  .
+                </p>
+              )}
+              {order.tecnico_id && user && (
+                <OrderQuote
+                  orderId={order.id}
+                  client={user.id}
+                  technician={order.tecnico_id}
+                  closed={quoteClosed(order.status)}
+                />
+              )}
             </>
           ) : (
             <p>Atendimento não encontrado nesta conta.</p>
@@ -387,7 +413,7 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
                     </p>
                   </div>
                   <Link className="ux-link" to={'/cliente/servicos/' + o.id}>
-                    Ver atendimento
+                    {o.status === 'aguardando_aceite' ? 'Conferir entrega' : 'Ver atendimento'}
                   </Link>
                 </article>
               ))}

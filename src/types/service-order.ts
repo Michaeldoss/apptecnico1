@@ -1,3 +1,4 @@
+import type { OrderStatus } from '@/lib/service-workflow';
 
 export interface ServiceOrderCompany {
   name: string;
@@ -44,7 +45,7 @@ export interface ServiceOrderAttachment {
   uploadedBy: string;
 }
 
-export type ServiceOrderStatus = 'aberta' | 'em_andamento' | 'concluida' | 'cancelada' | 'em_negociacao';
+export type ServiceOrderStatus = OrderStatus;
 
 export interface ServiceOrder {
   id: string;
@@ -53,6 +54,8 @@ export interface ServiceOrder {
   createdAt: string;
   updatedAt: string;
   completedAt?: string;
+  acceptedAt?: string;
+  stageVersion?: number;
   
   // Dados do cliente
   client: ServiceOrderClient;

@@ -1,3 +1,4 @@
+import { orderStatusLabel } from '@/lib/service-workflow';
 import { Link } from 'react-router-dom';
 import CustomerLayout from '@/components/layout/CustomerLayout';
 import { useCustomerOrders } from './OrderCenter';
@@ -83,7 +84,7 @@ export default function Maintenance({ mode }: { mode: 'urgent' | 'preventive' | 
                   <div>
                     <h2>{o.titulo}</h2>
                     <p>
-                      {new Date(o.created_at).toLocaleDateString('pt-BR')} · {o.status?.replace(/_/g, ' ')}
+                      {new Date(o.created_at).toLocaleDateString('pt-BR')} · {orderStatusLabel(o.status)}
                     </p>
                   </div>
                   <Link className="ux-link" to={'/cliente/servicos/' + o.id}>
