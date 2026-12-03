@@ -35,16 +35,10 @@ export default function Maintenance({ mode }: { mode: 'urgent' | 'preventive' | 
         <article className="ux-order-sheet">
           <h2>Máquina parada?</h2>
           <p>
-            Registre o equipamento, o local e a falha no pedido para manter o histórico. Para falar
-            diretamente sobre o atendimento, use os canais da equipe.
+            Registre o equipamento, o local e a falha. Depois de escolher o técnico, use a conversa do chamado para enviar mensagens e fotos.
           </p>
           <div className="ux-inline">
-            <a className="ux-link" href="https://wa.me/5547992307367" target="_blank" rel="noreferrer">
-              Abrir WhatsApp
-            </a>
-            <a className="ux-link" href="tel:+5547992307367">
-              Ligar para (47) 99230-7367
-            </a>
+            <Link className="ux-link" to="/cliente/mensagens">Conversar sobre um chamado</Link>
           </div>
         </article>
       ) : (

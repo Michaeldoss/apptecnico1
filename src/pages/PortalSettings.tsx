@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { WhatsAppConfig } from '@/components/technician/WhatsAppConfig';
 import Workspace from '@/components/layout/Workspace';
 import { areas, type Area } from '@/components/layout/navigation';
 export default function PortalSettings({ area }: { area: Area }) {
@@ -43,12 +42,7 @@ export default function PortalSettings({ area }: { area: Area }) {
           </Link>
         </section>
       </div>
-      {(area === 'tecnico' || area === 'loja') && (
-        <section className="ux-overview">
-          <h2>WhatsApp Business</h2>
-          <WhatsAppConfig />
-        </section>
-      )}
+      {area === 'tecnico' && <Link className="ux-link" to="/tecnico/mensagens">Abrir conversas dos chamados</Link>}
     </Workspace>
   );
 }

@@ -1,4 +1,4 @@
-export async function prepareProductPhoto(file: File) {
+export async function prepareProductPhoto(file: File, maxDimension = 960) {
   if (!/^image\/(jpeg|png|webp)$/i.test(file.type) || file.size > 10 * 1024 * 1024)
     throw Error('Escolha uma foto JPG, PNG ou WebP de até 10 MB.');
   const url = URL.createObjectURL(file);
@@ -6,7 +6,7 @@ export async function prepareProductPhoto(file: File) {
     const img = new Image();
     img.src = url;
     await img.decode();
-    const scale = Math.min(1, 960 / Math.max(img.width, img.height));
+    const scale = Math.min(1, maxDimension / Math.max(img.width, img.height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(img.width * scale));
     canvas.height = Math.max(1, Math.round(img.height * scale));

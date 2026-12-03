@@ -35,8 +35,7 @@ import {
   FileText, 
   Eye, 
   Edit, 
-  Download, 
-  Share2,
+  MessageSquare,
   MoreVertical,
   Filter
 } from 'lucide-react';
@@ -50,9 +49,7 @@ const TechnicianServiceOrders = () => {
     serviceOrders, 
     loading, 
     filters, 
-    setFilters, 
-    shareViaWhatsApp,
-    shareViaEmail
+    setFilters
   } = useServiceOrders();
   
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
@@ -94,8 +91,7 @@ const TechnicianServiceOrders = () => {
           order={order} 
           onBack={handleBackToList}
           onEdit={() => handleEditOrder(selectedOrderId)}
-          onShareWhatsApp={() => shareViaWhatsApp(order)}
-          onShareEmail={() => shareViaEmail(order)}
+          onConversation={() => navigate('/tecnico/mensagens?ordem=' + order.id)}
         />
       );
     }
@@ -194,7 +190,7 @@ const TechnicianServiceOrders = () => {
                       <TableCell>
                         <div>
                           <p className="font-medium">{order.client.name}</p>
-                          <p className="text-sm text-muted-foreground">{order.client.phone}</p>
+
                         </div>
                       </TableCell>
                       <TableCell>
@@ -244,13 +240,9 @@ const TechnicianServiceOrders = () => {
                               <Edit className="h-4 w-4 mr-2" />
                               Editar
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => shareViaWhatsApp(order)}>
-                              <Download className="h-4 w-4 mr-2" />
-                              Enviar WhatsApp
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => shareViaEmail(order)}>
-                              <Share2 className="h-4 w-4 mr-2" />
-                              Enviar E-mail
+                            <DropdownMenuItem onClick={() => navigate('/tecnico/mensagens?ordem=' + order.id)}>
+                              <MessageSquare className="h-4 w-4 mr-2" />
+                              Conversa do chamado
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>

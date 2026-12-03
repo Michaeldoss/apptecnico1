@@ -30,7 +30,7 @@ export const useServiceOrders = () => {
 
       if (error) throw error;
 
-      const contacts=await supabase.from('contatos_dos_atendimentos').select('cliente_id,nome,telefone');
+      const contacts=await supabase.from('contatos_dos_atendimentos').select('cliente_id,nome');
       if (contacts.error) throw contacts.error;
       const byId=new Map(contacts.data.map(c=>[c.cliente_id,c]));
       // Transformar dados do Supabase para o formato ServiceOrder
@@ -46,7 +46,7 @@ export const useServiceOrders = () => {
         client: {
           name: byId.get(order.cliente_id)?.nome || '',
           document: '',
-          phone: byId.get(order.cliente_id)?.telefone || '',
+          phone: '',
           email: undefined,
           address: {
             street: order.endereco_servico || '',
@@ -87,34 +87,6 @@ export const useServiceOrders = () => {
     fetchServiceOrders();
   }, [user]);
 
-  const shareViaWhatsApp = (order: ServiceOrder) => {
-    const message = `*Ordem de Serviço ${order.number}*\n\n` +
-      `Cliente: ${order.client.name}\n` +
-      `Equipamento: ${order.equipment}\n` +
-      `Problema: ${order.reportedProblem}\n` +
-      `Valor Total: R$ ${order.total.toFixed(2)}\n\n` +
-      `Status: ${order.status}`;
-    
-    const encodedMessage = encodeURIComponent(message);
-    const whatsappUrl = `https://wa.me/${order.client.phone.replace(/\D/g, '')}?text=${encodedMessage}`;
-    window.open(whatsappUrl, '_blank');
-  };
-
-  const shareViaEmail = (order: ServiceOrder) => {
-    const subject = `Ordem de Serviço ${order.number}`;
-    const body = `Prezado(a) ${order.client.name},\n\n` +
-      `Segue os detalhes da ordem de serviço:\n\n` +
-      `Número: ${order.number}\n` +
-      `Equipamento: ${order.equipment}\n` +
-      `Problema Relatado: ${order.reportedProblem}\n` +
-      `Valor Total: R$ ${order.total.toFixed(2)}\n\n` +
-      `Atenciosamente,\n` +
-      `Equipe Técnica`;
-    
-    const mailtoUrl = `mailto:${order.client.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    window.location.href = mailtoUrl;
-  };
-
   const filteredOrders = serviceOrders.filter(order => {
     if (filters.status && order.status !== filters.status) return false;
     if (filters.search) {
@@ -133,8 +105,6 @@ export const useServiceOrders = () => {
     loading,
     filters,
     setFilters,
-    shareViaWhatsApp,
-    shareViaEmail,
     refreshOrders: fetchServiceOrders
   };
 };

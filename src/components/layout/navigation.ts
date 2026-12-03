@@ -93,6 +93,7 @@ export const areas: Record<Area, { label: string; home: string; profile: string;
         items: [
           item('Visão geral', '/cliente/painel', House, '/cliente/dashboard'),
           item('Solicitar atendimento', '/cliente/solicitar-servico', Plus),
+          item('Mensagens', '/cliente/mensagens', MessageSquare),
           item('Meus serviços', '/cliente/servicos', Wrench, '/cliente/services'),
           item('Ordens de serviço', '/cliente/ordens', FileText, '/cliente/orders'),
           item('Agenda', '/cliente/agenda', CalendarDays, '/cliente/schedule'),

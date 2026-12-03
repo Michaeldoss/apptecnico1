@@ -7,7 +7,7 @@ import { brazilianStates } from '@/types/technician';
 import './customer-portal.css';
 
 const fields =
-  'nome,email,empresa,cpf_cnpj,telefone,contato_local,canal_preferido,cep,endereco,numero,complemento,bairro,cidade,estado,referencia_endereco,horario_atendimento' as const;
+  'nome,email,empresa,cpf_cnpj,telefone,contato_local,cep,endereco,numero,complemento,bairro,cidade,estado,referencia_endereco,horario_atendimento' as const;
 export default function CustomerProfile() {
   const { user } = useAuth();
   const cache = useQueryClient();
@@ -45,7 +45,6 @@ export default function CustomerProfile() {
           cpf_cnpj: field('cpf_cnpj'),
           telefone: field('telefone'),
           contato_local: field('contato_local'),
-          canal_preferido: field('canal_preferido'),
           cep: field('cep'),
           endereco: field('endereco'),
           numero: field('numero'),
@@ -115,7 +114,7 @@ export default function CustomerProfile() {
             <legend>Contato para atendimento</legend>
             <div className="cp-fields">
               <label>
-                Telefone ou WhatsApp
+                Telefone de cadastro
                 <input
                   type="tel"
                   autoComplete="tel"
@@ -129,16 +128,7 @@ export default function CustomerProfile() {
                 <input name="contato_local" defaultValue={p.contato_local ?? ''} maxLength={120} />
               </label>
               <label>
-                Como prefere ser contatado?
-                <select name="canal_preferido" defaultValue={p.canal_preferido ?? ''}>
-                  <option value="">Sem preferência</option>
-                  {['WhatsApp', 'Telefone', 'E-mail'].map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Horário para contato ou visitas
+                Horário para visitas
                 <input
                   name="horario_atendimento"
                   placeholder="Ex.: segunda a sexta, das 8h às 17h"

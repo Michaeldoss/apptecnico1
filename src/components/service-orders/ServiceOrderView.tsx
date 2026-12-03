@@ -10,12 +10,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { 
   ArrowLeft, 
   Edit, 
-  Download, 
-  Share2, 
+  MessageSquare,
   FileText,
   Calendar,
   User,
-  Phone,
   MapPin,
   Settings
 } from 'lucide-react';
@@ -27,16 +25,14 @@ interface ServiceOrderViewProps {
   order: ServiceOrder;
   onBack: () => void;
   onEdit: () => void;
-  onShareWhatsApp?: () => void;
-  onShareEmail?: () => void;
+  onConversation: () => void;
 }
 
 const ServiceOrderView: React.FC<ServiceOrderViewProps> = ({ 
   order, 
   onBack, 
   onEdit,
-  onShareWhatsApp,
-  onShareEmail 
+  onConversation
 }) => {
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -79,32 +75,12 @@ const ServiceOrderView: React.FC<ServiceOrderViewProps> = ({
               <Edit className="h-4 w-4 mr-2" />
               Editar
             </Button>
-            {onShareWhatsApp && (
-              <Button variant="outline" onClick={onShareWhatsApp}>
-                <Download className="h-4 w-4 mr-2" />
-                WhatsApp
-              </Button>
-            )}
-            {onShareEmail && (
-              <Button variant="outline" onClick={onShareEmail}>
-                <Share2 className="h-4 w-4 mr-2" />
-                E-mail
-              </Button>
-            )}
+            <Button variant="outline" onClick={onConversation}>
+              <MessageSquare className="h-4 w-4 mr-2" />
+              Conversa do chamado
+            </Button>
           </div>
         </div>
-
-        {/* Informações da Empresa (Fictícia) */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-center">MCM Assistência Técnica</CardTitle>
-          </CardHeader>
-          <CardContent className="text-center space-y-1">
-            <p className="font-medium">CNPJ: - | IE: -</p>
-            <p>Endereço não informado</p>
-            <p>Telefone: (11) 3333-4444 | E-mail: contato@mcmassistencia.com.br</p>
-          </CardContent>
-        </Card>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Dados do Cliente */}
@@ -147,13 +123,7 @@ const ServiceOrderView: React.FC<ServiceOrderViewProps> = ({
                 <p className="text-sm">CEP: {order.client.address.zipCode}</p>
               </div>
               
-              <div>
-                <p className="text-sm text-muted-foreground flex items-center gap-1">
-                  <Phone className="h-3 w-3" />
-                  Telefone
-                </p>
-                <p className="font-medium">{order.client.phone}</p>
-              </div>
+
             </CardContent>
           </Card>
 

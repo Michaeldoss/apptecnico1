@@ -5,36 +5,20 @@ import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import TechnicianLayout from '@/components/layout/TechnicianLayout';
 
-export default function Contacts({ messages = false }: { messages?: boolean }) {
+export default function Contacts() {
   const { user } = useAuth();
   const [query, setQuery] = useState('');
   const found = useQuery({
-    queryKey: ['technician-contacts', user?.id, messages],
+    queryKey: ['technician-contacts', user?.id],
     enabled: !!user,
     queryFn: async () => {
-      if (messages) {
-        const { data, error } = await supabase
-          .from('whatsapp_messages')
-          .select('id,customer_name,customer_phone,message_content,created_at')
-          .eq('user_id', user!.id)
-          .order('created_at', { ascending: false })
-          .limit(100);
-        if (error) throw error;
-        return data.map((m) => ({
-          id: m.id,
-          name: m.customer_name || m.customer_phone,
-          phone: m.customer_phone,
-          detail: m.message_content,
-          date: m.created_at,
-        }));
-      }
       const { data, error } = await supabase
         .from('ordens_servico')
         .select('id,titulo,cliente_id,created_at')
         .eq('tecnico_id', user!.id)
         .order('created_at', { ascending: false });
       if (error) throw error;
-      const contacts=await supabase.from('contatos_dos_atendimentos').select('cliente_id,nome,telefone');
+      const contacts=await supabase.from('contatos_dos_atendimentos').select('cliente_id,nome');
       if (contacts.error) throw contacts.error;
       const byId=new Map(contacts.data.map(c=>[c.cliente_id,c]));
       const seen = new Set<string>();
@@ -43,35 +27,27 @@ export default function Contacts({ messages = false }: { messages?: boolean }) {
         .map((o) => ({
           id: o.cliente_id!,
           name: byId.get(o.cliente_id!)?.nome || 'Cliente do atendimento',
-          phone: byId.get(o.cliente_id!)?.telefone || '',
+          order: o.id,
           detail: o.titulo,
           date: o.created_at,
         }));
     },
   });
   const rows = (found.data ?? []).filter((r) =>
-    [r.name, r.detail, r.phone].join(' ').toLowerCase().includes(query.toLowerCase()),
+    [r.name, r.detail].join(' ').toLowerCase().includes(query.toLowerCase()),
   );
   return (
     <TechnicianLayout
-      title={messages ? 'Mensagens' : 'Meus clientes'}
-      subtitle={
-        messages
-          ? 'Histórico recente do canal de WhatsApp vinculado à sua conta.'
-          : 'Clientes vinculados às suas ordens de serviço.'
-      }
-      action={
-        <Link className="ux-primary" to={messages ? '/tecnico/configuracoes' : '/tecnico/servicos'}>
-          {messages ? 'Configurar canal' : 'Meus chamados'}
-        </Link>
-      }
+      title="Meus clientes"
+      subtitle="Clientes vinculados às suas ordens de serviço."
+      action={<Link className="ux-primary" to="/tecnico/servicos">Meus chamados</Link>}
     >
       <label className="ux-list-filter">
         Pesquisar
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Nome, telefone ou assunto"
+          placeholder="Nome ou assunto"
         />
       </label>
       <div className="ux-records">
@@ -89,18 +65,12 @@ export default function Contacts({ messages = false }: { messages?: boolean }) {
                 <p>{r.detail}</p>
                 {r.date && <small>{new Date(r.date).toLocaleDateString('pt-BR')}</small>}
               </div>
-              {r.phone && (
-                <a className="ux-link" href={'tel:' + r.phone.replace(/[^\d+]/g, '')}>
-                  Ligar para {r.phone}
-                </a>
-              )}
+              <Link className="ux-link" to={'/tecnico/mensagens?ordem=' + r.order}>Conversar sobre o chamado</Link>
             </article>
           ))
         ) : (
           <p className="ux-empty">
-            {messages
-              ? 'Nenhuma mensagem encontrada no canal desta conta.'
-              : 'Nenhum cliente encontrado nos seus atendimentos.'}
+            Nenhum cliente encontrado nos seus atendimentos.
           </p>
         )}
       </div>

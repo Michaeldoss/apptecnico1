@@ -617,6 +617,12 @@ export type Database = {
         }
         Relationships: [{ foreignKeyName: "etapas_ordem_servico_ordem_id_fkey"; columns: ["ordem_id"]; isOneToOne: false; referencedRelation: "ordens_servico"; referencedColumns: ["id"] }]
       }
+      mensagens_os: {
+        Row: { id: string; ordem_id: string; tecnico_id: string; autor_id: string; criada_em: string; texto: string; foto: string | null; tem_foto: boolean }
+        Insert: { id: string; ordem_id: string; tecnico_id: string; texto?: string; foto?: string | null }
+        Update: never
+        Relationships: [{ foreignKeyName: "mensagens_os_ordem_id_fkey"; columns: ["ordem_id"]; isOneToOne: false; referencedRelation: "ordens_servico"; referencedColumns: ["id"] }]
+      }
       ordens_servico: {
         Row: {
           versao_etapa: number
@@ -1531,6 +1537,10 @@ export type Database = {
       }
     }
     Views: {
+      conversas_os: {
+        Row: { id: string; titulo: string; tecnico_id: string; cliente_id: string; atividade_em: string; ultima_mensagem: string | null; ultima_tem_foto: boolean | null }
+        Relationships: []
+      }
       contatos_dos_atendimentos: { Row: { cliente_id: string; nome: string; telefone: string | null }; Relationships: [] }
       tecnicos_public: {
         Row: Pick<Database["public"]["Tables"]["tecnicos"]["Row"], "id" | "nome" | "cidade" | "estado" | "especialidades" | "foto_perfil_url" | "latitude" | "longitude" | "verificado" | "ativo" | "nota_perfil" | "experiencia_anos" | "created_at">

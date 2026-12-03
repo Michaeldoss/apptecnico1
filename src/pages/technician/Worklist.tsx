@@ -150,6 +150,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
                   <p className="whitespace-pre-line">{o.descricao}</p>
                 </details>
               </div>
+              {o.cliente_id && <Link className="ux-secondary" to={'/tecnico/mensagens?ordem=' + o.id}>Conversa do chamado</Link>}
               {o.cliente_id && user && (
                 <div>
                   <button

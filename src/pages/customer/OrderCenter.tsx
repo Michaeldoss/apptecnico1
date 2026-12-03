@@ -5,6 +5,7 @@ import {
   chooseLater,
   useOrderTechnicians,
 } from '@/components/service-orders/OrderTechnician';
+import OrderConversation from '@/components/service-orders/OrderConversation';
 import { CustomerAcceptance, OrderHistory } from '@/components/service-orders/OrderProgress';
 import { orderStatuses, quoteClosed } from '@/lib/service-workflow';
 import OrderQuote from '@/components/service-orders/OrderQuote';
@@ -383,6 +384,9 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
                 <dt>Protocolo</dt>
                 <dd>{order.id}</dd>
               </dl>
+              {order.tecnico_id && user && (
+                <OrderConversation key={order.id + user.id + order.tecnico_id} order={order.id} technician={order.tecnico_id} user={user.id} />
+              )}
               {(order.versao_etapa > 0 || order.tecnico_id) && (
                 <OrderHistory id={order.id} version={order.versao_etapa} />
               )}
