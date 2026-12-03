@@ -106,7 +106,7 @@ export default function AdminRecords({ view }: { view: View }) {
           <Link className="ux-primary" to="/admin/roles">
             Perfis de acesso
           </Link>
-        ) : undefined
+        ) : view === 'payments' ? <Link className="ux-primary" to="/pagamentos/teste-pix">Testar Pix com garantia</Link> : undefined
       }
     >
       <div className="ux-record-tools">

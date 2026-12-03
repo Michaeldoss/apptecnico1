@@ -24,6 +24,7 @@ export default function OrderFinance({
   return (
     <section className="order-finance" aria-label="Financeiro dos atendimentos">
       <h2>{technician ? 'Recebimentos por atendimento' : 'Pagamentos por atendimento'}</h2>
+      <Link className="ux-link" to="/pagamentos/teste-pix">Simular pagamento protegido</Link>
       {entries.length > 0 && (
         <label className="ux-list-filter">
           Buscar por serviço ou protocolo

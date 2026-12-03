@@ -26,6 +26,7 @@ const GoogleAuthCallback = React.lazy(() => import('@/components/auth/GoogleAuth
 const PartnerPortal = React.lazy(() => import('@/pages/partners/PartnerPortal'));
 const PartnerMarket = React.lazy(() => import('@/pages/partners/PartnerMarket'));
 import TechnicianLayout from '@/components/layout/TechnicianLayout';
+const PixPilot = React.lazy(() => import('@/pages/payments/PixPilot'));
 const FindTechnician = React.lazy(() => import('@/pages/FindTechnician'));
 const EquipmentCenter = React.lazy(() => import('@/pages/EquipmentCenter'));
 const PortalOverview = React.lazy(() => import('@/pages/PortalOverview'));
@@ -114,6 +115,7 @@ function App() {
               <Route path="/tecnico/register" element={<UnifiedRegister role="technician" />} />
               <Route path="/loja/register" element={<UnifiedRegister role="store" />} />
               <Route path="/find-technician" element={<FindTechnician />} />
+              <Route path="/pagamentos/teste-pix" element={<PixPilot />} />
               <Route path="/encontrar-tecnico" element={<FindTechnician />} />
               <Route path="/lojas-parceiras" element={<PartnerMarket mode="directory" />} />
               <Route path="/lojas-parceiras/:shopId" element={<PartnerMarket mode="shop" />} />

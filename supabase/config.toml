@@ -53,3 +53,6 @@ verify_jwt = false
 
 [functions.avisos-whatsapp]
 verify_jwt = false
+
+[functions.asaas-pix-teste]
+verify_jwt = true
