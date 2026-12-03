@@ -50,3 +50,6 @@ verify_jwt = false
 
 [functions.store-freight]
 verify_jwt = false
+
+[functions.avisos-whatsapp]
+verify_jwt = false

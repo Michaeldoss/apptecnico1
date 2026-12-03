@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import { AlertBell } from '@/components/service-orders/AlertBell';
 import { Brand } from '@/components/layout/Brand';
 import { areas } from '@/components/layout/navigation';
 import OrderConversation from '@/components/service-orders/OrderConversation';
@@ -108,6 +109,7 @@ export default function OrderInbox({ area }: { area: 'cliente' | 'tecnico' }) {
               </span>
               <h1>Conversas</h1>
             </div>
+            <AlertBell area={area} />
             <Link className="im-mobile-return" to={areas[area].home} aria-label="Voltar ao painel">
               <ArrowLeft size={20} />
             </Link>

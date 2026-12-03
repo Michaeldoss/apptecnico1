@@ -58,7 +58,7 @@ export default function OrderQuote({ orderId, client, technician, issuer = false
         });
       if (error) throw error;
       form.reset();
-      setNotice('Proposta enviada ao cliente.');
+      setNotice('Proposta enviada. O cliente tem um aviso no painel para revisar o orçamento.');
     } catch {
       setNotice('Não foi possível enviar. Confira se já existe uma proposta para este chamado.');
     } finally {
@@ -80,7 +80,9 @@ export default function OrderQuote({ orderId, client, technician, issuer = false
         .single();
       if (error) throw error;
       setNotice(
-        status === 'aprovado' ? 'Orçamento aprovado. O aceite ficou registrado.' : 'Orçamento recusado.',
+        status === 'aprovado'
+          ? 'Orçamento aprovado. O técnico tem um aviso no painel com o seu aceite.'
+          : 'Orçamento recusado. O técnico tem um aviso no painel com a sua decisão.',
       );
       await cache.invalidateQueries({ queryKey: ['customer-orders', client] });
     } catch {

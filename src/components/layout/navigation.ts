@@ -1,6 +1,7 @@
 import {
   Activity,
   BadgeCheck,
+  Bell,
   BookOpen,
   Boxes,
   CalendarDays,
@@ -93,6 +94,7 @@ export const areas: Record<Area, { label: string; home: string; profile: string;
         items: [
           item('Visão geral', '/cliente/painel', House, '/cliente/dashboard'),
           item('Solicitar atendimento', '/cliente/solicitar-servico', Plus),
+          item('Avisos', '/cliente/avisos', Bell),
           item('Mensagens', '/cliente/mensagens', MessageSquare),
           item('Meus serviços', '/cliente/servicos', Wrench, '/cliente/services'),
           item('Ordens de serviço', '/cliente/ordens', FileText, '/cliente/orders'),
@@ -134,6 +136,7 @@ export const areas: Record<Area, { label: string; home: string; profile: string;
           item('Chamados', '/tecnico/servicos', Wrench),
           item('Ordens de serviço', '/tecnico/ordens-servico', ClipboardList, '/tecnico/service-orders'),
           item('Agenda', '/tecnico/agenda', CalendarDays, '/tecnico/schedule'),
+          item('Avisos', '/tecnico/avisos', Bell),
           item('Mensagens', '/tecnico/mensagens', MessageSquare, '/tecnico/chat'),
         ],
       },

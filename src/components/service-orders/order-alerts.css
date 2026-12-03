@@ -1,0 +1,28 @@
+.os-alert-bell { position:relative; display:inline-flex; flex-shrink:0; align-items:center; justify-content:center; width:42px; height:42px; border-radius:50%; color:#193e82; background:#eaf0ff; }
+.os-alert-bell:hover,.os-alert-bell:focus-visible {background:#d9e5ff;}
+.os-alert-bell b {position:absolute; right:-5px; top:-3px; min-width:17px; padding:0 4px; border-radius:12px; background:#183ec4; color:white; font:700 11px/17px system-ui; text-align:center;}
+.im-list-header .os-alert-bell {margin-left:auto;}
+.oa-list,.oa-channel { padding:clamp(16px,3vw,28px); background:white; border:1px solid #dce4ef; border-radius:20px; box-shadow:0 7px 22px #162d5010; }
+.oa-channel {display:flex; gap:14px; align-items:flex-start; margin-top:16px;}
+.oa-channel>svg {color:#275d58; flex-shrink:0;}
+.oa-list h2,.oa-channel h2 {font-size:1.15rem;margin:0;}
+.oa-heading,.oa-heading h2,.oa-tabs {display:flex; align-items:center; gap:8px;}
+.oa-heading {flex-wrap:wrap; justify-content:space-between; margin-bottom:14px;}
+.oa-tabs {background:#f0f3f9; padding:4px; border-radius:14px;}
+.oa-tabs button {padding:8px 12px; border-radius:10px; font-size:.85rem;}
+.oa-tabs [aria-pressed=true] {background:white; box-shadow:0 1px 5px #162d5023; font-weight:700;}
+.oa-empty {display:flex; align-items:center; gap:12px; padding:22px 8px;color:#526276;}
+.oa-row {display:flex; align-items:center; gap:12px; padding:14px 10px; border-top:1px solid #e7ebf1; color:#203149; text-decoration:none; border-radius:8px;}
+.oa-new {background:#f2f6ff;}
+.oa-row:hover,.oa-row:focus-visible {background:#eaf1fc;}
+.oa-row small,.oa-row strong {display:block;overflow-wrap:anywhere;}
+.oa-row small,.oa-channel p {color:#516075;line-height:1.55;}
+.oa-row small {margin-top:4px;}
+.oa-icon {display:grid;place-items:center; width:38px;height:38px;flex-shrink:0;background:#e1eaff;color:#224291;border-radius:13px;}
+.oa-dot {height:8px;width:8px;min-width:8px;border-radius:50%;background:#2555d4;margin-left:auto;}
+.oa-row>svg:last-child {flex-shrink:0;margin-left:auto;}
+.oa-dot+svg:last-child {margin-left:0;}
+.oa-channel p {margin:5px 0 8px;}
+.oa-channel button,.oa-list>button,.oa-list p button {color:#173da2; font-weight:650;}
+.oa-channel .oa-action {display:inline-block;border-radius:10px;background:#193db8;color:white;padding:8px 14px;text-decoration:none;}
+@media(max-width:420px){.os-alert-bell{width:36px;height:36px;}.oa-list,.oa-channel{padding:15px;}.oa-tabs button{padding:7px 9px;}}

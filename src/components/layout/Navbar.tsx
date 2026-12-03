@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowUpRight, ChevronDown, ChevronRight, LayoutGrid, LogOut, Menu, Search, Settings } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { AlertBell } from '@/components/service-orders/AlertBell';
 import { Brand } from './Brand';
 import {
   DropdownMenu,
@@ -122,6 +123,7 @@ export default function Navbar({ area }: { area?: Area }) {
             ))}
           </nav>
           <div className="ux-nav-actions">
+            {(account === 'cliente' || account === 'tecnico') && <AlertBell area={account} />}
             <button
               ref={returnFocus}
               type="button"

@@ -29,6 +29,7 @@ const Worklist=React.lazy(()=>import('@/pages/technician/Worklist'));
 const Stock=React.lazy(()=>import('@/pages/store/Stock'));
 const AccountProfile=React.lazy(()=>import('@/pages/AccountProfile'));
 const PortalSettings=React.lazy(()=>import('@/pages/PortalSettings'));
+const OrderAlerts=React.lazy(()=>import('@/pages/OrderAlerts'));
 const OrderInbox=React.lazy(()=>import('@/pages/OrderInbox'));
 const Contacts=React.lazy(()=>import('@/pages/technician/Contacts'));
 const Catalog = React.lazy(() => import('@/pages/Catalog'));
@@ -213,6 +214,7 @@ function App() {
                   <CustomerProfile/>
                 </ProtectedRoute>
               } />
+              <Route path="/cliente/avisos" element={<ProtectedRoute userType="customer"><OrderAlerts area="cliente"/></ProtectedRoute>}/>
               <Route path="/cliente/mensagens" element={<ProtectedRoute userType="customer"><OrderInbox area="cliente"/></ProtectedRoute>} />
               <Route path="/cliente/servicos" element={
                 <ProtectedRoute userType="customer">
@@ -361,6 +363,7 @@ function App() {
                   <TechnicianServiceOrders />
                 </ProtectedRoute>
               } />
+              <Route path="/tecnico/avisos" element={<ProtectedRoute userType="technician"><OrderAlerts area="tecnico"/></ProtectedRoute>}/>
               <Route path="/tecnico/mensagens" element={
                 <ProtectedRoute userType="technician">
                   <OrderInbox area="tecnico"/>

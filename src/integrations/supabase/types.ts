@@ -16,6 +16,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      avisos_os: {
+        Row: { id: string; destinatario: string; papel: string; ordem_id: string; evento: string; origem: string; titulo: string; mensagem_id: string | null; criado_em: string; lido_em: string | null }
+        Insert: never
+        Update: never
+        Relationships: [{foreignKeyName: "avisos_os_ordem_id_fkey"; columns: ["ordem_id"]; isOneToOne: false; referencedRelation: "ordens_servico"; referencedColumns: ["id"]}]
+      }
       portal_equipamentos: {
         Row: {id:number;owner_id:string;nome:string;tipo:string;marca:string;modelo:string;serie:string;compra:string|null;ultima_manutencao:string|null;situacao:string;notas:string}
         Insert: {owner_id:string;nome:string;tipo:string;marca?:string;modelo?:string;serie?:string;compra?:string|null;ultima_manutencao?:string|null;situacao?:string;notas?:string}
@@ -1591,6 +1597,8 @@ export type Database = {
       }
     }
     Functions: {
+      ler_aviso_os: { Args: { p_id: string }; Returns: undefined }
+      preferencia_avisos_wa: { Args: { p_acao: string }; Returns: Json }
       atribuir_tecnico_os: { Args: { p_ordem: string; p_tecnico: string }; Returns: undefined }
       registrar_etapa_os: {
         Args: { p_ordem: string; p_versao: number; p_etapa: string; p_relato?: string; p_visita?: string }
