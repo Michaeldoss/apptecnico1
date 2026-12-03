@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { useStoreOrders } from "@/hooks/useStoreOrders";
 import { useQuery } from "@tanstack/react-query";
 import { statusTone } from '@/lib/status-tone';
 import { Package } from "lucide-react";
@@ -8,20 +9,8 @@ import { areaForRole } from "@/components/layout/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { formatCurrency } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
-import type { StoreOrder } from "@/types/shopOrders";
+import { storeOrderStages as stages, type StoreOrder } from "@/types/shopOrders";
 
-const stages: Record<string, string> = {
-  waiting: "Aguardando pagamento",
-  expired: "Pagamento expirado",
-  paid: "Pagamento confirmado",
-  refund_due: "Estorno em andamento",
-  refunded: "Estornado",
-  cancelled: "Cancelado",
-  preparing: "Em separação",
-  shipped: "Enviado",
-  ready: "Disponível para retirada",
-  completed: "Concluído",
-};
 const shippingEvents: Record<string, string> = {
   created: "Etiqueta criada",
   pending: "Etiqueta pendente",
@@ -44,6 +33,7 @@ function Details({ order }: { order: StoreOrder }) {
   const { user } = useAuth();
   const parcels = useQuery({
     queryKey: ["store-parcels", user?.id, order.id],
+    enabled: order.method !== "pickup",
     queryFn: async () => {
       const { data, error } = await supabase.rpc("store_parcels", {
         p_order: order.id,
@@ -71,7 +61,11 @@ function Details({ order }: { order: StoreOrder }) {
           ? " · Estornado " + formatCurrency(order.refunded)
           : ""}
       </p>
-      {parcels.isPending ? (
+      {order.method === "pickup" ? (
+        <p>{order.stage === "ready" ? "O pedido está disponível para retirada."
+          : order.stage === "completed" ? "Retirada concluída."
+          : "Modalidade escolhida: retirada no local."}</p>
+      ) : parcels.isPending ? (
         <p>Consultando rastreamento…</p>
       ) : parcels.isError ? (
         <button className="ux-link" onClick={() => void parcels.refetch()}>
@@ -97,27 +91,24 @@ function Details({ order }: { order: StoreOrder }) {
           </section>
         ))
       ) : (
-        <p>Aguardando a primeira etiqueta de envio.</p>
+        <p>{order.tracking ? "Rastreamento: " + order.tracking
+          : ["cancelled", "expired", "refunded", "completed", "refund_due"].includes(order.stage) ? "Nenhuma etiqueta registrada para este pedido."
+          : order.stage === "waiting" ? "O envio aguarda a confirmação do pagamento."
+          : "Aguardando a primeira etiqueta de envio."}</p>
       )}
     </div>
   );
 }
 export default function CompanyOrders({ buyer = false }: { buyer?: boolean }) {
-  const { user, userType } = useAuth();
-  const [term, setTerm] = useState(""),
-    [open, setOpen] = useState<string | null>(null);
-  const orders = useQuery({
-    queryKey: ["store-orders", user?.id, buyer],
-    enabled: !!user,
-    refetchInterval: 60000,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("store_orders", {
-        p_seller: !buyer,
-      });
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
+  const { userType } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const open = params.get("pedido");
+  const [term, setTerm] = useState("");
+  const orders = useStoreOrders(buyer);
+  const ready = orders.isSuccess;
+  useEffect(() => {
+    if (open && ready) document.getElementById('pedido-' + open)?.scrollIntoView({block: 'nearest'});
+  }, [open, ready]);
   const rows = orders.data?.filter((o) =>
     [o.id, buyer ? o.shop : o.buyer_name, ...o.items.map((i) => i.name)]
       .join(" ")
@@ -172,8 +163,9 @@ export default function CompanyOrders({ buyer = false }: { buyer?: boolean }) {
             />
           </label>
           <div className="ux-records">
+            {open && !orders.data.some(o => o.id === open) && <p role="status">Este pedido não está disponível nesta conta.</p>}
             {rows?.map((order) => (
-              <section className="ux-order-sheet" key={order.id}>
+              <section className="ux-order-sheet" id={'pedido-' + order.id} key={order.id}>
                 <h2>Pedido {order.id.slice(0, 8).toUpperCase()}</h2>
                 <p>
                   {buyer ? order.shop : order.buyer_name} ·{" "}
@@ -186,11 +178,15 @@ export default function CompanyOrders({ buyer = false }: { buyer?: boolean }) {
                 <button
                   className="ux-link"
                   aria-expanded={open === order.id}
-                  onClick={() => setOpen(open === order.id ? null : order.id)}
+                  onClick={() => setParams(previous => {
+                    const next = new URLSearchParams(previous);
+                    if (open === order.id) next.delete("pedido"); else next.set("pedido", order.id);
+                    return next;
+                  })}
                 >
                   {open === order.id
                     ? "Fechar detalhes"
-                    : "Ver itens e rastreamento"}
+                    : order.method === "pickup" ? "Ver itens e retirada" : "Ver itens e rastreamento"}
                 </button>
                 {open === order.id && <Details order={order} />}
               </section>

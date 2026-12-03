@@ -1,262 +1,54 @@
-import { orderStatusLabel, orderStatuses } from '@/lib/service-workflow';
-import { useNavigate } from 'react-router-dom';
-
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import TechnicianLayout from '@/components/layout/TechnicianLayout';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue 
-} from '@/components/ui/select';
-import { 
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow 
-} from '@/components/ui/table';
-import { 
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger 
-} from '@/components/ui/dropdown-menu';
-import { 
-  Search, 
-  Plus, 
-  FileText, 
-  Eye, 
-  Edit, 
-  MessageSquare,
-  MoreVertical,
-  Filter
-} from 'lucide-react';
-import { useServiceOrders } from '@/hooks/useServiceOrders';
-import { ServiceOrder, ServiceOrderStatus } from '@/types/service-order';
-import { formatCurrency } from '@/lib/format';
 import ServiceOrderView from '@/components/service-orders/ServiceOrderView';
+import { useServiceOrders } from '@/hooks/useServiceOrders';
+import { formatCurrency } from '@/lib/format';
+import { orderStatuses } from '@/lib/service-workflow';
+import { orderTone } from '@/lib/status-tone';
+import { trackingState } from '@/lib/tracking-state';
 
-const TechnicianServiceOrders = () => {
-  const { 
-    serviceOrders, 
-    loading, 
-    filters, 
-    setFilters
-  } = useServiceOrders();
-  
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<'list' | 'view'>('list');
-
-  const getStatusColor = (status: ServiceOrderStatus) => {
-    switch (status) {
-      case 'aberta': return 'bg-blue-100 text-blue-800';
-      case 'em_andamento': return 'bg-yellow-100 text-yellow-800';
-      case 'concluida': return 'bg-green-100 text-green-800';
-      case 'cancelada': return 'bg-red-100 text-red-800';
-      case 'em_negociacao': return 'bg-purple-100 text-purple-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
-
-
-
-  const navigate=useNavigate();
-  const handleCreateOrder=()=>navigate('/tecnico/servicos');
-
-  const handleViewOrder = (orderId: string) => {
-    setSelectedOrderId(orderId);
-    setViewMode('view');
-  };
-
-  const handleEditOrder = (orderId: string) => navigate('/tecnico/servicos?ordem='+orderId);
-
-  const handleBackToList = () => {
-    setViewMode('list');
-    setSelectedOrderId(null);
-  };
-
-  if (viewMode === 'view' && selectedOrderId) {
-    const order = serviceOrders.find(o => o.id === selectedOrderId);
-    if (order) {
-      return (
-        <ServiceOrderView 
-          order={order} 
-          onBack={handleBackToList}
-          onEdit={() => handleEditOrder(selectedOrderId)}
-          onConversation={() => navigate('/tecnico/mensagens?ordem=' + order.id)}
-        />
-      );
-    }
-  }
-
+export default function TechnicianServiceOrders() {
+  const { orders, contacts } = useServiceOrders();
+  const [params] = useSearchParams();
+  const selected = params.get('ordem');
+  const [term, setTerm] = useState('');
+  const [status, setStatus] = useState('');
+  const rows = orders.data ?? [];
+  const order = rows.find(row => row.id === selected);
+  const client = (id: string | null) => id ? contacts.data?.get(id) : undefined;
+  if (order && !orders.isError) return <ServiceOrderView order={order} client={client(order.cliente_id)}/>;
+  const search = term.trim().toLocaleLowerCase('pt-BR');
+  const shown = rows.filter(row => (!status || row.status === status) &&
+    ['OS-' + row.id, row.titulo, row.descricao, client(row.cliente_id)].join(' ').toLocaleLowerCase('pt-BR').includes(search));
   return (
-    <TechnicianLayout title="Ordens de Serviço">
-      <div className="space-y-6">
-        {/* Informativo */}
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-          <h3 className="font-semibold text-blue-900 mb-2">
-            📋 Central de Ordens de Serviço
-          </h3>
-          <p className="text-blue-700 text-sm">Consulte o atendimento pelo número da OS e acompanhe o aceite do cliente.</p>
-        </div>
-
-        {/* Controles e Filtros */}
-        <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-          <div className="flex flex-col sm:flex-row gap-4 flex-1">
-            <div className="relative">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Buscar por OS, cliente ou equipamento..."
-                className="pl-8 w-full sm:w-80"
-                value={filters.search}
-                onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
-              />
-            </div>
-            
-            <Select 
-              value={filters.status || "all"} 
-              onValueChange={(value) => setFilters(prev => ({ 
-                ...prev, 
-                status: value === "all" ? '' : value as ServiceOrderStatus
-              }))}
-            >
-              <SelectTrigger className="w-full sm:w-48">
-                <Filter className="h-4 w-4 mr-2" />
-                <SelectValue placeholder="Filtrar por status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos os status</SelectItem>
-                {Object.entries(orderStatuses).map(([key,label])=><SelectItem key={key} value={key}>{label}</SelectItem>)}
-              </SelectContent>
-            </Select>
+    <TechnicianLayout title="Ordens de serviço" subtitle="Consulte o protocolo, o orçamento e o histórico de cada atendimento."
+      action={<Link className="ux-primary" to="/tecnico/servicos">Abrir chamados recebidos</Link>}>
+      {orders.isPending ? <p role="status">Consultando ordens de serviço…</p> :
+        orders.isError ? <p role="alert">Não foi possível consultar as ordens. <button className="ux-link" onClick={() => void orders.refetch()}>Tentar novamente</button></p> :
+        selected ? <p className="ux-empty">Esta ordem não está disponível nesta conta. <Link className="ux-link" to="/tecnico/ordens-servico">Ver minhas ordens</Link></p> :
+        <>
+          <div className="ux-inline">
+            <label className="ux-list-filter">Pesquisar ordem<input type="search" value={term} onChange={e => setTerm(e.target.value)} placeholder="Protocolo, assunto, máquina ou cliente"/></label>
+            <label className="ux-list-filter">Situação<select value={status} onChange={e => setStatus(e.target.value)}>
+              <option value="">Todas as situações</option>
+              {Object.entries(orderStatuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select></label>
           </div>
-          
-          <Button onClick={handleCreateOrder}>
-            <Plus className="h-4 w-4 mr-2" />
-            Abrir chamados recebidos
-          </Button>
-        </div>
-
-        {/* Lista de Ordens de Serviço */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5" />
-              Ordens de Serviço
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {loading ? (
-              <div className="text-center py-8">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-                <p className="mt-2 text-muted-foreground">Carregando ordens de serviço...</p>
+          {contacts.isError && <p role="status">Os nomes dos clientes estão indisponíveis. <button className="ux-link" onClick={() => void contacts.refetch()}>Consultar nomes novamente</button></p>}
+          <div className="ux-records">{shown.map(row =>
+            <article key={row.id}>
+              <div>
+                <span className="portal-status" data-tone={orderTone(row)}>{trackingState(row, 'tecnico').label}</span>
+                <h2>{row.titulo || 'Atendimento'}</h2>
+                <p>OS-{row.id.slice(0, 8)} · {client(row.cliente_id) || 'Cliente do atendimento'} · {new Date(row.created_at).toLocaleDateString('pt-BR')}</p>
+                <p>{row.valor_total == null ? 'Valor a combinar' : 'Valor da ordem · ' + formatCurrency(row.valor_total)}</p>
               </div>
-            ) : serviceOrders.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p>Nenhuma ordem de serviço encontrada</p>
-                <Button onClick={handleCreateOrder} className="mt-4">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Ver chamados recebidos
-                </Button>
-              </div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Número</TableHead>
-                    <TableHead>Cliente</TableHead>
-                    <TableHead>Equipamento</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Valor</TableHead>
-                    <TableHead>Data</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {serviceOrders.map((order) => (
-                    <TableRow key={order.id}>
-                      <TableCell>
-                        <span className="font-mono font-medium">{order.number}</span>
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <p className="font-medium">{order.client.name}</p>
-
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <p className="font-medium">{order.equipment}</p>
-                          {order.serialNumber && (
-                            <p className="text-sm text-muted-foreground">S/N: {order.serialNumber}</p>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge className={getStatusColor(order.status)}>
-                          {order.trackingLabel ?? orderStatusLabel(order.status)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <span className="font-medium text-green-600">
-                          {formatCurrency(order.total)}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <p className="text-sm">
-                            {new Date(order.createdAt).toLocaleDateString('pt-BR')}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {new Date(order.createdAt).toLocaleTimeString('pt-BR', { 
-                              hour: '2-digit', 
-                              minute: '2-digit' 
-                            })}
-                          </p>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon">
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => handleViewOrder(order.id)}>
-                              <Eye className="h-4 w-4 mr-2" />
-                              Visualizar
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleEditOrder(order.id)}>
-                              <Edit className="h-4 w-4 mr-2" />
-                              Editar
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => navigate('/tecnico/mensagens?ordem=' + order.id)}>
-                              <MessageSquare className="h-4 w-4 mr-2" />
-                              Conversa do chamado
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+              <Link className="ux-link" to={'?ordem=' + row.id}>Ver ordem de serviço</Link>
+            </article>)}
+            {!shown.length && <p className="ux-empty">{rows.length ? 'Nenhuma ordem corresponde aos filtros.' : 'Você ainda não recebeu ordens de serviço.'}</p>}
+          </div>
+        </>}
     </TechnicianLayout>
   );
-};
-
-export default TechnicianServiceOrders;
+}

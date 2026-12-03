@@ -58,7 +58,8 @@ export function OrderRequest() {
   const choice = changedTech ?? params.get('tecnico') ?? '';
   const provider = directory.data?.find((t) => t.id === choice && t.id !== user?.id);
   const requested = params.get('equipamento') ?? params.get('equipment') ?? '';
-  const { data: machines } = useQuery({
+  const [machineEdit, setMachineEdit] = useState<string | null>(null);
+  const machineQuery = useQuery({
     queryKey: ['request-machines', user?.id],
     enabled: !!user,
     queryFn: async () => {
@@ -71,6 +72,7 @@ export function OrderRequest() {
     },
     retry: false,
   });
+  const machines = machineQuery.data;
   const types: Record<string, string> = {
     assistencia: 'Assistência técnica',
     orcamento: 'Orçamento',
@@ -78,6 +80,10 @@ export function OrderRequest() {
     urgente: 'Atendimento urgente',
     ...serviceTypeLabels,
   };
+  function today() {
+    const now = new Date();
+    return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+  }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy || !user) return;
@@ -98,6 +104,10 @@ export function OrderRequest() {
     const machine = String(f.get('machine') ?? '').trim(),
       region = String(f.get('region') ?? ''),
       day = String(f.get('day') ?? '');
+    if (day && day < today()) {
+      setProblem('Escolha hoje ou uma data futura para a visita.');
+      return;
+    }
     const details = [
       description,
       machine && 'Equipamento: ' + machine,
@@ -173,8 +183,8 @@ export function OrderRequest() {
           Máquina <small>opcional</small>
           <input
             name="machine"
-            key={machineDefault}
-            defaultValue={machineDefault}
+            value={machineEdit ?? machineDefault}
+            onChange={e => setMachineEdit(e.target.value)}
             list="registered-machines"
             maxLength={160}
             placeholder="Modelo ou tipo de equipamento"
@@ -185,6 +195,7 @@ export function OrderRequest() {
             ))}
           </datalist>
         </label>
+        {machineQuery.isError && <p className="ux-wide" role="status">Não foi possível carregar suas máquinas. Você pode digitar o modelo ou <button className="ux-link" type="button" onClick={() => void machineQuery.refetch()}>consultar novamente</button>.</p>}
         <label>
           Onde percebeu o problema? <small>opcional</small>
           <select name="region">
@@ -217,7 +228,7 @@ export function OrderRequest() {
         </label>
         <label>
           Data de preferência <small>opcional</small>
-          <input name="day" type="date" />
+          <input name="day" type="date" min={today()} />
         </label>
         <TechnicianSelect
           directory={directory}
@@ -332,7 +343,7 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
                   </p>
                 </div>
                 <strong>{amount(t.valor_total)}</strong>
-                <Link className="ux-link" to={'/cliente/servicos/' + t.servico_id}>Abrir atendimento</Link>
+                {t.servico_id && <Link className="ux-link" to={'/cliente/servicos/' + t.servico_id}>Abrir atendimento</Link>}
               </article>
             ))
           ) : (
@@ -386,7 +397,7 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
                     : 'A combinar'}
                 </dd>
                 <dt>Valor da ordem</dt>
-                <dd>{order.valor_total ? amount(order.valor_total) : 'A combinar'}</dd>
+                <dd>{amount(order.valor_total)}</dd>
                 <dt>Protocolo</dt>
                 <dd>{order.id}</dd>
               </dl>

@@ -7,6 +7,7 @@ export interface StoreOrder {
   freight: number;
   address: string;
   method: string;
+  tracking?: string | null;
   buyer_name: string;
   shop: string;
   items: { name: string; price: number; qty: number }[];
@@ -16,3 +17,16 @@ export interface StoreParcel {
   delivered_at: string | null;
   events: { event: string; received_at: string }[];
 }
+
+export const storeOrderStages: Record<string, string> = {
+  waiting: "Aguardando pagamento",
+  expired: "Pagamento expirado",
+  paid: "Pagamento confirmado",
+  refund_due: "Estorno em andamento",
+  refunded: "Estornado",
+  cancelled: "Cancelado",
+  preparing: "Em separação",
+  shipped: "Enviado",
+  ready: "Disponível para retirada",
+  completed: "Concluído",
+};

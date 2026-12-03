@@ -44,7 +44,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
     (o) =>
       (!selected || o.id === selected) &&
       (!schedule || (o.data_agendada && visitActive(o.status))) &&
-      [o.titulo, o.endereco_servico, o.status].join(' ').toLowerCase().includes(term.toLowerCase()),
+      (selected || [o.id, 'OS-' + o.id, o.titulo, o.endereco_servico, o.status, trackingState(o, 'tecnico').label].join(' ').toLocaleLowerCase('pt-BR').includes(term.trim().toLocaleLowerCase('pt-BR'))),
   );
   if (schedule) rows.sort((a, b) => a.data_agendada!.localeCompare(b.data_agendada!));
   async function update(e: FormEvent<HTMLFormElement>, id: string) {
@@ -103,14 +103,14 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
           Mostrar todos os chamados
         </button>
       )}
-      <label className="ux-list-filter">
+      {!selected && <label className="ux-list-filter">
         Pesquisar atendimento
         <input
           value={term}
           onChange={(e) => setTerm(e.target.value)}
-          placeholder="Assunto, local ou situação"
+          placeholder="Protocolo, assunto, local ou situação"
         />
-      </label>
+      </label>}
       {message && !rows.some(row => row.id === feedbackOrder) && <p role="status" className="ux-notice">{message}</p>}
       <div className="ux-records">
         {query.isLoading ? (

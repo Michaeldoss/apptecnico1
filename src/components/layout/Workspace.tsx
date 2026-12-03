@@ -24,7 +24,7 @@ export default function Workspace({
   }, [pathname]);
   const demonstration =
     area === 'loja' &&
-    ['/loja/financeiro', '/loja/financial', '/loja/avaliacoes'].includes(pathname);
+    pathname === '/loja/avaliacoes';
   const navigation = (
     <nav aria-label={'Páginas de ' + section.label}>
       {section.groups.map((group) => (
@@ -86,16 +86,8 @@ export default function Workspace({
           <div className="ux-work-content">
             {demonstration ? (
               <section className="ux-order-sheet">
-                <h2>
-                  {pathname === '/loja/avaliacoes'
-                      ? 'Avaliações da loja'
-                      : 'Movimentações da loja'}
-                </h2>
-                <p>
-                  {pathname === '/loja/avaliacoes'
-                    ? 'A coleta de avaliações de compras ainda não está integrada.'
-                    : 'O checkout com pagamento protegido está em preparação. As cotações da loja continuam disponíveis.'}
-                </p>
+                <h2>Avaliações da loja</h2>
+                <p>A coleta de avaliações de compras ainda não está integrada.</p>
                 <Link className="ux-link" to="/loja/products">
                   Abrir meus produtos
                 </Link>
