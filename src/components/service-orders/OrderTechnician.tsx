@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { TechnicianSearch } from './TechnicianSearch';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -9,13 +10,19 @@ export function useOrderTechnicians() {
     queryKey: ['order-technician-options'],
     staleTime: 30000,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('tecnicos_public')
-        .select('id,nome,cidade,estado')
-        .eq('ativo', true)
-        .order('nome');
-      if (error) throw error;
-      return data;
+      const rows = [];
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await supabase
+          .from('tecnicos_public')
+          .select('id,nome,cidade,estado,latitude,longitude')
+          .eq('ativo', true)
+          .order('nome')
+          .order('id')
+          .range(offset, offset + 499);
+        if (error) throw error;
+        rows.push(...data);
+        if (data.length < 500) return rows;
+      }
     },
   });
 }
@@ -30,9 +37,15 @@ type SelectProps = {
 };
 
 export function TechnicianSelect({ directory, client, value, onChange, allowLater }: SelectProps) {
-  const options = directory.data?.filter((t) => t.id !== client) ?? [];
+  const options = useMemo(
+    () => directory.data?.filter((t) => t.id !== client) ?? [],
+    [directory.data, client],
+  );
   return (
     <>
+      {directory.isSuccess && (
+        <TechnicianSearch options={options} client={client} value={value} onChange={onChange} />
+      )}
       <label className="ux-wide">
         Técnico responsável
         <select name="technician" required value={value} onChange={(e) => onChange(e.target.value)}>

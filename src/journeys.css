@@ -126,3 +126,17 @@
 @media(max-width:840px) {
   .ux-workspace .ux-work-menu { min-height:44px; margin-block:0 12px; padding:10px 14px; }
 }
+
+.tech-search-modes { display:flex; flex-wrap:wrap; gap:.4rem }
+.tech-search-modes button,.tech-search-panel li>button { display:inline-flex; align-items:center; gap:.45rem; border:1px solid #c9d4e8; border-radius:.7rem; padding:.62rem .85rem; background:white; color:#233754; font-weight:600; text-align:left }
+.tech-search-modes button[aria-pressed="true"],.tech-search-panel li>button[aria-pressed="true"] { border-color:#3155c7; color:#173597; background:#eaf0ff }
+.tech-search-panel { display:grid; gap:.75rem; margin-block:.75rem }
+.tech-search-panel label { display:grid; gap:.35rem }
+.tech-search-panel ul { display:grid; gap:.45rem; padding:0; margin:0; list-style:none; max-height:15rem; overflow:auto }
+.tech-search-panel li>button { width:100%; flex-wrap:wrap; justify-content:space-between }
+.tech-search-panel button:focus-visible,.tech-search-modes button:focus-visible { outline:3px solid #3861d4; outline-offset:2px }
+.service-area-map { display:grid; gap:.55rem; min-width:0 }
+.service-area-map>.ux-link { justify-self:start; display:inline-flex; align-items:center; gap:.4rem }
+.service-area-canvas { width:100%; min-width:0; height:clamp(240px,40vh,380px); border-radius:.8rem; isolation:isolate; background:#e4ecf2 }
+.service-area-canvas .instalei-pin { background:#2349b9; border:3px solid white; border-radius:50%; box-shadow:0 0 0 1px #263c73,0 2px 6px #283b5966 }
+.service-area-canvas .instalei-pin.is-selected { background:#0d6352; box-shadow:0 0 0 4px #5bb99e88 }

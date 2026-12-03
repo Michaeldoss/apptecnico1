@@ -1,3 +1,4 @@
+import ServiceBase from '@/components/technician/ServiceBase';
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -36,7 +37,7 @@ export default function AccountProfile({ area }: { area: Area }) {
       if (area === 'tecnico') {
         const { data, error } = await supabase
           .from('tecnicos')
-          .select('nome,cep,endereco,numero,complemento,bairro,cidade,estado,telefone,email,especialidades')
+          .select('nome,cep,endereco,numero,complemento,bairro,cidade,estado,telefone,email,especialidades,latitude,longitude')
           .eq('id', id!)
           .single();
         if (error) throw error;
@@ -74,7 +75,7 @@ export default function AccountProfile({ area }: { area: Area }) {
         .select('id')
         .single();
       if (error) throw error;
-      await Promise.all([info.refetch(), cache.invalidateQueries({queryKey:['shipping-address',id]}), cache.invalidateQueries({ queryKey: ['directory'] })]);
+      await Promise.all([info.refetch(), cache.invalidateQueries({queryKey:['shipping-address',id]}), cache.invalidateQueries({ queryKey: ['directory'] }), cache.invalidateQueries({ queryKey: ['order-technician-options'] })]);
       setFeedback('Cadastro atualizado.');
     } catch {
       setFeedback('Não foi possível salvar o cadastro. Confira os campos e tente novamente.');
@@ -169,6 +170,9 @@ export default function AccountProfile({ area }: { area: Area }) {
             {feedback && <p role="status">{feedback}</p>}
           </div>
         </form>
+      )}
+      {area === 'tecnico' && id && p && 'latitude' in p && (
+        <ServiceBase key={id} id={id} latitude={p.latitude} longitude={p.longitude}/>
       )}
       {area === 'tecnico' && (
         <details className="ux-overview">
