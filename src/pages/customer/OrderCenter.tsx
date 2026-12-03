@@ -1,3 +1,4 @@
+import ServiceMediation from '@/components/service-orders/ServiceMediation';
 import AttendanceIssue from '@/components/service-orders/AttendanceIssue';
 import { orderTone } from '@/lib/status-tone';
 import {
@@ -343,10 +344,11 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
           {order ? (
             <>
               <OrderJourney order={order} role="cliente" links={false}/>
+              {order.tecnico_id && <ServiceMediation key={'mediacao-'+order.id} order={order}/>}
               {order.tecnico_id && order.cotacao==='aprovado' && <AttendanceIssue key={'presenca-'+order.id} order={order}/>}
               {order.tecnico_id && <VisitFee key={order.id} order={order}/>}
               {order.tecnico_id && <OrderDocuments key={'docs-' + order.id} order={order.id}/>}
-              {order.status === 'aguardando_aceite' && user && (
+              {!order.mediacao_ativa && order.status === 'aguardando_aceite' && user && (
                 <CustomerAcceptance
                   key={order.id + '-' + order.versao_etapa}
                   id={order.id}
@@ -359,7 +361,7 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
                   orderId={order.id}
                   client={user.id}
                   technician={order.tecnico_id}
-                  closed={quoteClosed(order.status)}
+                  closed={!!order.mediacao_ativa || quoteClosed(order.status)}
                 />
               )}
               <p className="whitespace-pre-line">{order.descricao}</p>
@@ -400,7 +402,7 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
                   .
                 </p>
               )}
-              {canCancel(order.status) && user && <CustomerCancellation key={order.id} id={order.id} version={order.versao_etapa} client={user.id}/>}
+              {!order.mediacao_ativa && canCancel(order.status) && user && <CustomerCancellation key={order.id} id={order.id} version={order.versao_etapa} client={user.id}/>}
             </>
           ) : (
             <p>Atendimento não encontrado nesta conta.</p>

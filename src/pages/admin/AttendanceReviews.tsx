@@ -17,6 +17,7 @@ export default function AttendanceReviews() {
       return data;
     },
   });
+  if (q.isSuccess && !q.data.length) return null;
   return (
     <section className="ux-order-sheet">
       <h2>Comparecimentos em análise</h2>

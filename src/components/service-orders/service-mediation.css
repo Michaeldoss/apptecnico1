@@ -1,0 +1,56 @@
+.med-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.med-section h3 svg {
+  color: #186254;
+}
+.med-section details {
+  margin-block: 0.65rem;
+}
+.med-section summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.med-section .med-protocol {
+  overflow-wrap: anywhere;
+  color: #465971;
+  font-size: 0.85rem;
+}
+.med-history {
+  padding: 0;
+  list-style: none;
+  border-inline-start: 3px solid #9ec9be;
+}
+.med-history li {
+  padding: 0.4rem 0.8rem;
+}
+.med-history small {
+  display: block;
+  color: #465971;
+}
+.med-history p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.med-history img {
+  max-width: min(100%, 32rem);
+  max-height: 25rem;
+  object-fit: contain;
+}
+.med-history audio {
+  max-width: 100%;
+}
+.med-history blockquote {
+  padding: 0.75rem;
+  border-radius: 10px;
+  background: #f1f6f6;
+}
+.med-form {
+  margin-top: 0.8rem;
+  max-width: 48rem;
+}
+.med-form select {
+  max-width: 100%;
+}

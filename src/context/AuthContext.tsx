@@ -369,7 +369,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           const role=await checkUserTypeInTables(account.id);
           if(version!==revision)return;
           setUserType(role);
-          if(!role && !['/auth/callback','/reset-password'].includes(window.location.pathname)){
+          if(!role && !['/auth/callback','/reset-password','/mediacao'].includes(window.location.pathname)){
             toast({variant:'destructive',title:'Perfil não encontrado',description:'Acesse a central de ajuda se o problema continuar.'});
             await supabase.auth.signOut();
           }

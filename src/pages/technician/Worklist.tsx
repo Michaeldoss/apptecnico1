@@ -1,3 +1,4 @@
+import ServiceMediation from '@/components/service-orders/ServiceMediation';
 import AttendanceIssue from '@/components/service-orders/AttendanceIssue';
 import { orderTone } from '@/lib/status-tone';
 import VisitFee from '@/components/service-orders/VisitFee';
@@ -136,7 +137,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
                   <p className="whitespace-pre-line">{o.descricao}</p>
                 </details>
               </div>
-              {editing !== o.id && <TechnicianActions order={o} disabled={busy}
+              {!o.mediacao_ativa && editing !== o.id && <TechnicianActions order={o} disabled={busy}
                 onChoose={next => {
                   setStep(next);
                   setEditing(o.id);
@@ -148,7 +149,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
                   requestAnimationFrame(() => document.getElementById('orcamento-' + o.id)?.focus());
                 }}
               />}
-              {editing === o.id && step && (
+              {!o.mediacao_ativa && editing === o.id && step && (
                 <form className="ux-form ux-work-update tech-confirm" aria-labelledby={'etapa-' + o.id} onSubmit={(e) => void update(e, o.id)}>
                   <h3 ref={formTitle} id={'etapa-' + o.id} tabIndex={-1}>{stepAction(step, o.status)}</h3>
                   {step === 'aguardando_aceite' && <p>Envie o relato ao cliente. Ele poderá confirmar o serviço ou pedir uma correção.</p>}
@@ -220,11 +221,12 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
                       client={o.cliente_id}
                       technician={user.id}
                       issuer
-                      closed={quoteClosed(o.status)}
+                      closed={!!o.mediacao_ativa || quoteClosed(o.status)}
                     />
                   )}
                 </div>
               )}
+              {selected && o.cliente_id && <ServiceMediation key={o.id} order={o} technician/>}
               {selected && o.cotacao==='aprovado' && <AttendanceIssue order={o} technician/>}
               {selected && o.cliente_id && <OrderDocuments order={o.id} technician/>}
               {(selected || quoteFor===o.id) && o.cliente_id && <VisitFee order={o} technician/>}

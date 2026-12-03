@@ -1,3 +1,4 @@
+import type { MediationCase, MediationEntry } from '@/types/mediation'
 import type { Job, JobDraft, Application, JobMessage } from '@/types/opportunities'
 import type {StoreOrder,StoreParcel} from '@/types/shopOrders'
 import type {PartnerShop,PartnerOffer,PartnerLink,SellerProgram,QuoteProgress} from '@/types/storePartners'
@@ -46,6 +47,18 @@ export type Database = {
         Insert: never
         Update: never
         Relationships: [{foreignKeyName:'aceites_pagamento_os_orcamento_id_fkey';columns:['orcamento_id'];isOneToOne:true;referencedRelation:'orcamentos';referencedColumns:['id']}]
+      }
+      mediacoes_os: {
+        Row:MediationCase
+        Insert:never
+        Update:never
+        Relationships:[]
+      }
+      manifestacoes_mediacao_os: {
+        Row:MediationEntry
+        Insert:never
+        Update:never
+        Relationships:[{foreignKeyName:'manifestacoes_mediacao_os_mediacao_id_fkey';columns:['mediacao_id'];isOneToOne:false;referencedRelation:'mediacoes_os';referencedColumns:['id']}]
       }
       faltas_tecnicas_os: {
         Row: {ordem_id:string;cliente_id:string;tecnico_id:string;relato:string;situacao:string;registrada_em:string;decisao:string|null;decidida_em:string|null}
@@ -1607,7 +1620,7 @@ export type Database = {
     }
     Views: {
       rastreio_os: {
-        Row: Pick<Database["public"]["Tables"]["ordens_servico"]["Row"], "id" | "cliente_id" | "tecnico_id" | "titulo" | "descricao" | "status" | "endereco_servico" | "data_agendada" | "created_at" | "valor_total" | "categoria" | "avaliacao" | "versao_etapa" | "aceite_final_em" | "updated_at" | "data_conclusao" | "valor_servico"> & { etapa_anterior:string | null; cotacao: string | null; financeiro: string; valor_retido: number | null; valor_tecnico:number|null; valor_cliente:number|null; taxa_decisao:string|null; houve_chegada:boolean }
+        Row: Pick<Database["public"]["Tables"]["ordens_servico"]["Row"], "id" | "cliente_id" | "tecnico_id" | "titulo" | "descricao" | "status" | "endereco_servico" | "data_agendada" | "created_at" | "valor_total" | "categoria" | "avaliacao" | "versao_etapa" | "aceite_final_em" | "updated_at" | "data_conclusao" | "valor_servico"> & { etapa_anterior:string | null; cotacao: string | null; financeiro: string; valor_retido: number | null; valor_tecnico:number|null; valor_cliente:number|null; taxa_decisao:string|null; houve_chegada:boolean;mediacao_ativa:string|null }
         Relationships: []
       }
       rastreio_eventos_os: {
@@ -1662,6 +1675,15 @@ export type Database = {
       }
     }
     Functions: {
+      pode_revisar_mediacao_os:{Args:Record<never,never>;Returns:boolean}
+      estado_acesso_mediacao_os:{Args:Record<never,never>;Returns:string}
+      ativar_revisao_os:{Args:Record<never,never>;Returns:undefined}
+      acordar_mediacao_os:{Args:{p_mediacao:string;p_versao:number;p_acordo:string};Returns:undefined}
+      abrir_mediacao_os:{Args:{p_ordem:string;p_tipo:string;p_relato:string;p_mensagem?:string};Returns:string}
+      responder_mediacao_os:{Args:{p_mediacao:string;p_relato:string;p_mensagem?:string};Returns:undefined}
+      decidir_mediacao_os:{Args:{p_mediacao:string;p_versao:number;p_decisao:string;p_parecer:string};Returns:undefined}
+      prova_mediacao_os:{Args:{p_manifestacao:string};Returns:{texto:string;foto_base64:string|null;audio_base64:string|null;audio_tipo:string|null;criada_em:string}[]}
+      contexto_mediacao_os:{Args:{p_mediacao:string};Returns:{agendada_em:string|null;valor_aprovado:number|null;etapa:string;registro:string|null;autor:string|null;registrado_em:string|null;relato:string|null}[]}
       ocorrencias_comparecimento_os: {Args: Record<never,never>;Returns: {ordem_id:string;titulo:string;relato:string;registrada_em:string;agendamento:string|null;historico:{etapa:string;papel:string;em:string;relato:string|null}[]}[]}
       analisar_comparecimento_os: {Args:{p_ordem:string;p_confirmada:boolean;p_parecer:string};Returns:undefined}
       sugerir_valor_os: {Args:{p_ordem:string;p_orcamento:string|null;p_valor:number;p_observacao:string};Returns:undefined}

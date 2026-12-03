@@ -1,4 +1,5 @@
 export const moneyLabels: Record<string, string> = {
+  em_mediacao: 'Movimentações pausadas durante a mediação',
   aguardando_saldo: 'Entrada protegida · aguardando o pagamento do saldo final',
   aguardando_custodia: 'Aguardando confirmação do pagamento protegido',
   sem_pagamento: 'Sem pagamento registrado pelo site',

@@ -1,3 +1,4 @@
+import { testMediation } from './mediation.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 
@@ -347,4 +348,6 @@ export async function negotiatedPayments(
       );
     },
   );
+  await t.test('bilateral mediation', sub => testMediation(sub,{db,migrate,as,step,summary,prepare,hold,pending,settle,quote,c,p,admin,outside}));
+
 }

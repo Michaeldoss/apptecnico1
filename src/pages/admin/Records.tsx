@@ -1,3 +1,4 @@
+import { MediationDesk } from '@/components/service-orders/ServiceMediation';
 import AttendanceReviews from './AttendanceReviews';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -110,7 +111,7 @@ export default function AdminRecords({ view }: { view: View }) {
         ) : view === 'payments' ? <Link className="ux-primary" to="/pagamentos/teste-pix">Testar Pix com garantia</Link> : undefined
       }
     >
-      {view==='payments' && <AttendanceReviews/>}
+      {view==='payments' && <><MediationDesk/><AttendanceReviews/></>}
       <div className="ux-record-tools">
         <label className="ux-list-filter">
           Pesquisar nos resultados

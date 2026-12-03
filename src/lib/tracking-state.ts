@@ -1,7 +1,7 @@
 import { orderStatusLabel } from './service-workflow';
 
 export type TrackingRole = 'cliente' | 'tecnico';
-type State = { status: string | null; tecnico_id: string | null; cotacao: string | null; etapa_anterior?: string | null };
+type State = { status: string | null; tecnico_id: string | null; cotacao: string | null; etapa_anterior?: string | null; mediacao_ativa?: string | null };
 type Stage = [number, string, string];
 export function trackingState(o: State, role: TrackingRole) {
   const tech = role === 'tecnico';
@@ -34,6 +34,7 @@ export function trackingState(o: State, role: TrackingRole) {
     state=[previous,state[1],state[2]];
   }
   const [phase,label,hint]=state ?? [0,orderStatusLabel(o.status),'Consulte os registros do chamado.'];
+  if(o.mediacao_ativa) return {phase,label:'Ocorrência em análise',hint:'Abra Proteção do atendimento para acompanhar o protocolo e a resposta da outra parte.'};
   return {phase,label,hint};
 }
 export function eventLabel(status: string, role: TrackingRole) {
