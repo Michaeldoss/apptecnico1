@@ -1,84 +1,260 @@
-.order-conversation {
-  width: 100%;
+.mc-chat {
   min-width: 0;
-  display: grid;
-  gap: 0.75rem;
-  color: #182a46;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  color: #152a45;
+  font-family: var(--brand-body, sans-serif);
 }
-.order-conversation h3 {
-  font-size: 1.18rem;
-  font-weight: 750;
+.mc-expanded {
+  flex: 1;
 }
-.order-chat-history {
-  display: grid;
-  gap: 0.65rem;
+.mc-embedded {
+  height: clamp(24rem, 60dvh, 38rem);
+  border: 1px solid #dbe3ee;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+.mc-embed-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7rem 0.95rem;
+  background: #fff;
+  border-bottom: 1px solid #dbe3ee;
+}
+.mc-embed-head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font: 700 1.02rem/1.4 var(--brand-body, sans-serif);
   margin: 0;
-  padding: 0;
-  list-style: none;
-  max-height: 28rem;
-  overflow-y: auto;
+}
+.mc-embed-head a {
+  display: grid;
+  place-items: center;
+  width: 2.65rem;
+  height: 2.65rem;
+  color: #1649bb;
+}
+.mc-history {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: 0.35rem;
+  overflow: auto;
   overscroll-behavior: contain;
   overflow-anchor: none;
+  list-style: none;
+  margin: 0;
+  padding: 1rem clamp(0.8rem, 3vw, 2.3rem);
+  background-color: #eef3f9;
+  background-image: radial-gradient(#829fc321 0.8px, transparent 0.8px);
+  background-size: 12px 12px;
 }
-.order-chat-history li {
-  justify-self: start;
-  min-width: 0;
-  max-width: min(90%, 46rem);
-  padding: 0.7rem 1rem;
-  border-radius: 1rem 1rem 1rem 0.2rem;
-  background: #f1f4f9;
+.mc-history > li {
+  flex: none;
 }
-.order-chat-history li[data-mine='true'] {
-  justify-self: end;
-  background: #e9efff;
-  border-radius: 1rem 1rem 0.2rem 1rem;
+.mc-history .mc-info,
+.mc-day {
+  align-self: center;
+  text-align: center;
+  border-radius: 0.65rem;
+  background: #fffdf9;
+  box-shadow: 0 1px 2px #263b5015;
+  padding: 0.4rem 0.75rem;
+  color: #51637a;
+  font-size: 0.82rem;
 }
-.order-chat-by {
-  display: flex;
-  gap: 0.65rem;
-  align-items: baseline;
-  flex-wrap: wrap;
-  font-size: 0.85rem;
+.mc-day {
+  margin: 0.3rem 0;
+  font-weight: 700;
 }
-.order-chat-by time {
-  color: #4e5d75;
+.mc-info button {
+  color: #1649bd;
+  font-weight: 700;
 }
-.order-chat-history li p {
+.mc-history .mc-bubble {
+  position: relative;
+  display: block;
+  align-self: flex-start;
+  min-width: 4.3rem;
+  max-width: min(84%, 39rem);
+  padding: 0.42rem 0.7rem 0.3rem;
+  border-radius: 0.1rem 0.85rem 0.85rem 0.85rem;
+  background: white;
+  box-shadow: 0 1px 2px #1b354c22;
+}
+.mc-history .mc-bubble[data-mine='true'] {
+  align-self: flex-end;
+  background: #dcebff;
+  border-radius: 0.85rem 0.1rem 0.85rem 0.85rem;
+}
+.mc-bubble p {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  text-align: left;
+  margin: 0;
+  font: 400 1rem/1.45 var(--brand-body, sans-serif);
+  color: #14283e;
 }
-.order-chat-photo {
+.mc-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.22rem;
+  justify-content: flex-end;
+  font-size: 0.72rem;
+  line-height: 1.25;
+  color: #52657b;
+  margin-top: 0.15rem;
+}
+.mc-read {
+  color: #0c4ab5;
+}
+.mc-media button,
+.mc-media small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  padding: 0.55rem 0.15rem;
+  color: #1547ac;
+}
+.mc-media img {
+  display: block;
   max-width: 100%;
-  max-height: 32rem;
+  max-height: 24rem;
   object-fit: contain;
-  margin-top: 0.5rem;
+  border-radius: 0.55rem;
 }
-.order-chat-form {
-  display: grid;
-  gap: 0.75rem;
-  border-top: 1px solid #d8deea;
-  padding-top: 1rem;
-}
-.order-chat-form label {
-  display: grid;
-  gap: 0.35rem;
-  font-weight: 600;
-}
-.order-chat-form label small {
-  display: contents;
-}
-.order-chat-form textarea {
-  border: 1px solid #a6b3ca;
-  border-radius: 0.65rem;
-  padding: 0.65rem 0.8rem;
-  width: 100%;
-  min-width: 0;
-  resize: vertical;
-  font: inherit;
-}
-.order-chat-form input {
+.mc-media audio,
+.mc-preview audio {
+  width: min(15rem, 100%);
   max-width: 100%;
+  min-width: 0;
+  height: 2.5rem;
 }
-.order-chat-form button {
-  justify-self: start;
+.mc-compose {
+  padding: 0.55rem 0.75rem calc(0.55rem + env(safe-area-inset-bottom, 0px));
+  flex: none;
+  background: #f6f8fb;
+  border-top: 1px solid #dce4ee;
+  min-width: 0;
+}
+.mc-compose-row,
+.mc-record,
+.mc-preview {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.45rem;
+}
+.mc-input-box {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 0.12rem 0.5rem 0.12rem 0.1rem;
+  border: 1px solid #d8e0ec;
+  border-radius: 1.5rem;
+  background: #fff;
+}
+.mc-input-box:focus-within {
+  border-color: #6991d9;
+}
+.mc-icon,
+.mc-send,
+.mc-record button,
+.mc-preview button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  flex: none;
+  border-radius: 50%;
+}
+.mc-icon {
+  color: #48617e;
+}
+.mc-chat .mc-input-box textarea {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.65rem 0.1rem;
+  max-height: 104px;
+  outline: 0;
+  border: 0;
+  background: transparent;
+  resize: none;
+  font: 400 1rem/1.4 var(--brand-body, sans-serif);
+  color: #152a45;
+}
+.mc-send {
+  background: #1454d1;
+  color: white;
+  width: 46px;
+  height: 46px;
+}
+.mc-send:disabled {
+  opacity: 0.65;
+}
+.mc-input-box input[hidden] {
+  display: none;
+}
+.mc-error {
+  font-size: 0.88rem;
+  color: #963b24;
+  margin: 0 0 0.4rem;
+}
+.mc-preview,
+.mc-record {
+  align-items: center;
+}
+.mc-preview {
+  padding: 0.35rem 0.35rem 0.55rem;
+  gap: 0.65rem;
+}
+.mc-preview img {
+  width: 3.3rem;
+  height: 3.3rem;
+  object-fit: cover;
+  border-radius: 0.5rem;
+}
+.mc-preview span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+.mc-preview button,
+.mc-record .mc-stop {
+  margin-left: auto;
+}
+.mc-record {
+  min-height: 3rem;
+  color: #943544;
+  background: #fff0f1;
+  padding: 0 0.35rem;
+  border-radius: 1.5rem;
+}
+.mc-record .mc-stop {
+  gap: 0.35rem;
+  padding: 0 0.85rem;
+  font-weight: 700;
+}
+@media (max-width: 740px) {
+  .mc-history {
+    padding: 0.7rem 0.65rem;
+  }
+  .mc-compose {
+    padding-left: 0.45rem;
+    padding-right: 0.45rem;
+  }
+  .mc-media audio {
+    width: min(12rem, 100%);
+  }
 }

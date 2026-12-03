@@ -617,9 +617,15 @@ export type Database = {
         }
         Relationships: [{ foreignKeyName: "etapas_ordem_servico_ordem_id_fkey"; columns: ["ordem_id"]; isOneToOne: false; referencedRelation: "ordens_servico"; referencedColumns: ["id"] }]
       }
+      leituras_mensagens_os: {
+        Row: { mensagem_id: string; lida_em: string }
+        Insert: { mensagem_id: string }
+        Update: never
+        Relationships: [{ foreignKeyName: "leituras_mensagens_os_mensagem_id_fkey"; columns: ["mensagem_id"]; isOneToOne: true; referencedRelation: "mensagens_os"; referencedColumns: ["id"] }]
+      }
       mensagens_os: {
-        Row: { id: string; ordem_id: string; tecnico_id: string; autor_id: string; criada_em: string; texto: string; foto: string | null; tem_foto: boolean }
-        Insert: { id: string; ordem_id: string; tecnico_id: string; texto?: string; foto?: string | null }
+        Row: { id: string; ordem_id: string; tecnico_id: string; autor_id: string; criada_em: string; texto: string; foto: string | null; tem_foto: boolean; audio: string | null; audio_tipo: string | null; tem_audio: boolean }
+        Insert: { id: string; ordem_id: string; tecnico_id: string; texto?: string; foto?: string | null; audio?: string | null; audio_tipo?: string | null }
         Update: never
         Relationships: [{ foreignKeyName: "mensagens_os_ordem_id_fkey"; columns: ["ordem_id"]; isOneToOne: false; referencedRelation: "ordens_servico"; referencedColumns: ["id"] }]
       }
@@ -1537,8 +1543,12 @@ export type Database = {
       }
     }
     Views: {
+      historico_chat_os: {
+        Row: { id: string; ordem_id: string; tecnico_id: string; autor_id: string; criada_em: string; texto: string; tem_foto: boolean; tem_audio: boolean; lida_em: string | null }
+        Relationships: []
+      }
       conversas_os: {
-        Row: { id: string; titulo: string; tecnico_id: string; cliente_id: string; atividade_em: string; ultima_mensagem: string | null; ultima_tem_foto: boolean | null }
+        Row: { id: string; titulo: string; tecnico_id: string; cliente_id: string; atividade_em: string; ultima_mensagem: string | null; ultima_tem_foto: boolean | null; ultima_tem_audio: boolean | null; ultimo_autor: string | null; nao_lidas: number; participante: string; busca: string }
         Relationships: []
       }
       contatos_dos_atendimentos: { Row: { cliente_id: string; nome: string; telefone: string | null }; Relationships: [] }

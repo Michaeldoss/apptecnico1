@@ -27,6 +27,17 @@ test('private conversations belong to one order and its assigned participants', 
       'utf8',
     ),
   );
+  await db.exec(`
+    create table tecnicos_public(id uuid primary key, nome text);
+    create view contatos_dos_atendimentos as select id as cliente_id,nome from clientes;
+    grant select on tecnicos_public,contatos_dos_atendimentos to authenticated;
+  `);
+  await db.exec(
+    await readFile(
+      new URL('../supabase/migrations/20261203140013_chat_mobile_instalei.sql', import.meta.url),
+      'utf8',
+    ),
+  );
   const customer = randomUUID(),
     tech = randomUUID(),
     other = randomUUID(),
@@ -34,6 +45,7 @@ test('private conversations belong to one order and its assigned participants', 
   const order = randomUUID(),
     waiting = randomUUID(),
     another = randomUUID();
+  await db.query("insert into tecnicos_public values ($1,'Técnica de Joinville')", [tech]);
   await db.query("insert into clientes values ($1,'Cliente','privado')", [customer]);
   await db.query(
     `insert into ordens_servico(id,cliente_id,tecnico_id,titulo,status)
@@ -107,6 +119,66 @@ test('private conversations belong to one order and its assigned participants', 
       .allowed,
     false,
   );
+  await t.test(
+    'cada destinatário marca a leitura uma única vez e a caixa conta só as recebidas',
+    async () => {
+      const inbox = async (actor) =>
+        (await as(actor, 'select participante,nao_lidas,busca from conversas_os where id=$1', [order]))[0];
+      assert.equal((await inbox(customer)).participante, 'Técnica de Joinville');
+      assert.equal((await inbox(tech)).participante, 'Cliente');
+      assert.equal((await inbox(customer)).nao_lidas, 1);
+      assert.equal((await inbox(tech)).nao_lidas, 1);
+      const mark = (actor, id) =>
+        as(
+          actor,
+          'insert into leituras_mensagens_os(mensagem_id) values($1) on conflict(mensagem_id) do nothing',
+          [id],
+        );
+      await assert.rejects(mark(customer, a));
+      await assert.rejects(mark(other, b));
+      await mark(customer, b);
+      await mark(customer, b);
+      assert.equal((await inbox(customer)).nao_lidas, 0);
+      assert.equal((await inbox(tech)).nao_lidas, 1);
+      assert.match((await inbox(tech)).busca, /Troca de cabeça/);
+      assert.ok((await as(tech, 'select lida_em from historico_chat_os where id=$1', [b]))[0].lida_em);
+      assert.deepEqual(
+        await as(other, 'select lida_em from leituras_mensagens_os where mensagem_id=$1', [b]),
+        [],
+      );
+    },
+  );
+  await t.test('áudio privado é recebido no histórico e só é carregado ao abrir o anexo', async () => {
+    const voice = randomUUID();
+    const bytes = Buffer.from('1a45dfa30000000000000000', 'hex');
+    await as(
+      tech,
+      "insert into mensagens_os(id,ordem_id,tecnico_id,audio,audio_tipo) values($1,$2,$3,$4,'audio/webm')",
+      [voice, order, tech, bytes],
+    );
+    assert.equal(
+      (await as(customer, 'select tem_audio from historico_chat_os where id=$1', [voice]))[0].tem_audio,
+      true,
+    );
+    assert.equal(
+      (await as(customer, "select encode(audio,'hex') as bytes from mensagens_os where id=$1", [voice]))[0]
+        .bytes,
+      bytes.toString('hex'),
+    );
+    assert.deepEqual(await as(other, 'select audio from mensagens_os where id=$1', [voice]), []);
+    assert.equal(
+      (await as(customer, 'select ultima_tem_audio from conversas_os where id=$1', [order]))[0]
+        .ultima_tem_audio,
+      true,
+    );
+    await assert.rejects(
+      as(
+        tech,
+        "insert into mensagens_os(id,ordem_id,tecnico_id,audio,audio_tipo) values($1,$2,$3,$4,'audio/mp4')",
+        [randomUUID(), order, tech, bytes],
+      ),
+    );
+  });
   await db.query('update ordens_servico set tecnico_id=$2 where id=$1', [order, newTech]);
   assert.deepEqual(await as(tech, list, [order]), []);
   assert.deepEqual(await as(newTech, list, [order]), []);
