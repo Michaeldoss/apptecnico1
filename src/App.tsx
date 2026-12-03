@@ -12,6 +12,12 @@ const TestRunner = import.meta.env.DEV && React.lazy(() => import('@/pages/TestR
 
 // Pages
 import Index from '@/pages/Index';
+const JobBoard = React.lazy(() => import('@/pages/opportunities/Board'));
+const JobDetail = React.lazy(() => import('@/pages/opportunities/JobDetail'));
+const MyApplications = React.lazy(() => import('@/pages/opportunities/Applications'));
+const EmployerHome = React.lazy(() => import('@/pages/opportunities/Employer').then(m=>({default:m.EmployerHome})));
+const EmployerEdit = React.lazy(() => import('@/pages/opportunities/Employer').then(m=>({default:m.EmployerEdit})));
+const EmployerDetail = React.lazy(() => import('@/pages/opportunities/Employer').then(m=>({default:m.EmployerDetail})));
 const NotFound = React.lazy(() => import('@/pages/NotFound'));
 const UnifiedLogin = React.lazy(() => import('@/pages/UnifiedLogin'));
 const UnifiedRegister = React.lazy(() => import('@/pages/UnifiedRegister'));
@@ -85,6 +91,13 @@ function App() {
             <ScrollToTop />
             <div className="App">
             <React.Suspense fallback={<main className="journey-loading" role="status"><span/>Abrindo página…</main>}><Routes>
+              <Route path="/oportunidades" element={<JobBoard/>}/>
+              <Route path="/oportunidades/:id" element={<JobDetail/>}/>
+              <Route path="/oportunidades/candidaturas" element={<ProtectedRoute><MyApplications/></ProtectedRoute>}/>
+              <Route path="/oportunidades/empresa" element={<ProtectedRoute><EmployerHome/></ProtectedRoute>}/>
+              <Route path="/oportunidades/empresa/nova" element={<ProtectedRoute><EmployerEdit create/></ProtectedRoute>}/>
+              <Route path="/oportunidades/empresa/:id" element={<ProtectedRoute><EmployerDetail/></ProtectedRoute>}/>
+              <Route path="/oportunidades/empresa/:id/editar" element={<ProtectedRoute><EmployerEdit/></ProtectedRoute>}/>
               {/* Public routes */}
               <Route path="/" element={<Index />} />
               <Route path="/login" element={<UnifiedLogin />} />

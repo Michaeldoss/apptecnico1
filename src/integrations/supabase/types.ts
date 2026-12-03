@@ -1,3 +1,4 @@
+import type { Job, JobDraft, Application, JobMessage } from '@/types/opportunities'
 import type {StoreOrder,StoreParcel} from '@/types/shopOrders'
 import type {PartnerShop,PartnerOffer,PartnerLink,SellerProgram,QuoteProgress} from '@/types/storePartners'
 export type Json =
@@ -16,6 +17,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      vagas: {
+        Row: Job & {empresa_id:string}
+        Insert: JobDraft & {id?:string}
+        Update: Partial<JobDraft> & {aberta?:boolean}
+        Relationships: []
+      }
+      vaga_candidaturas: {
+        Row: Application
+        Insert: Pick<Application,'vaga_id'|'nome'|'apresentacao'>
+        Update: Pick<Application,'situacao'>
+        Relationships: [{foreignKeyName:'vaga_candidaturas_vaga_id_fkey';columns:['vaga_id'];isOneToOne:false;referencedRelation:'vagas';referencedColumns:['id']}]
+      }
+      vaga_mensagens: {
+        Row: JobMessage
+        Insert: Pick<JobMessage,'id'|'candidatura_id'|'texto'>
+        Update: never
+        Relationships: []
+      }
       taxas_visita_os: {
         Row: {id:string; ordem_id:string; tecnico_id:string; cliente_id:string; tipo:string; valor:number; descricao:string; decisao:string; proposta_em:string; decidida_em:string|null; realizada_em:string|null; comprovacao:string|null}
         Insert: never
@@ -1611,6 +1630,7 @@ export type Database = {
       }
     }
     Functions: {
+      empresa_para_vaga: { Args: Record<PropertyKey, never>; Returns: string | null }
       taxa_avulsa_os: {Args:{p_ordem:string;p_acao:string;p_taxa?:string;p_tipo?:string;p_valor?:number;p_descricao?:string};Returns:undefined}
       ler_aviso_os: { Args: { p_id: string }; Returns: undefined }
       preferencia_avisos_wa: { Args: { p_acao: string }; Returns: Json }

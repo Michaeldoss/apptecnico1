@@ -159,15 +159,19 @@
   [data-portal] .oj-phases [aria-current="step"], [data-portal] nav a[aria-current="page"] {outline:2px solid Highlight;outline-offset:-2px;}
 }
 
+@media(min-width:841px) and (max-width:1000px){
+  .ux-nav .ux-desktop-nav {display:none;}
+  .ux-nav .ux-menu-mobile {display:inline-flex;}
+}
 .ux-panel-link .portal-small-panel {display:none;}
 @media(max-width:460px){
-  [data-portal] .ux-nav .in-nav-row {width:calc(100% - 16px);gap:4px;}
-  [data-portal] .ux-nav .in-brand > .in-word {font-size:clamp(23px,7vw,29px);}
-  [data-portal] .ux-nav-actions {gap:2px;}
-  [data-portal] .ux-nav .ux-panel-link {padding-inline:10px;}
+  .ux-nav:has(.ux-panel-link) .in-nav-row {width:calc(100% - 16px);gap:4px;}
+  .ux-nav:has(.ux-panel-link) .in-brand > .in-word {font-size:clamp(23px,7vw,29px);}
+  .ux-nav:has(.ux-panel-link) .ux-nav-actions {gap:2px;}
+  .ux-nav:has(.ux-panel-link) .ux-panel-link {padding-inline:10px;}
 }
 @media(max-width:369px){
-  [data-portal] .ux-nav .ux-panel-link {min-width:44px;justify-content:center;}
-  [data-portal] .ux-panel-link .portal-small-panel {display:block;}
-  [data-portal] .ux-panel-link span {display:none;}
+  .ux-nav:has(.ux-panel-link) .ux-panel-link {min-width:44px;justify-content:center;}
+  .ux-nav .ux-panel-link .portal-small-panel {display:block;}
+  .ux-nav .ux-panel-link span {display:none;}
 }

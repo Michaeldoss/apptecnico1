@@ -3,6 +3,7 @@ import {
   BadgeCheck,
   Bell,
   BookOpen,
+  BriefcaseBusiness,
   Boxes,
   CalendarDays,
   ChartColumn,
@@ -37,7 +38,7 @@ import {
 export type Area = 'cliente' | 'tecnico' | 'loja' | 'admin';
 export type Destination = { label: string; to: string; icon: LucideIcon; aliases?: string[] };
 const iconTones = new Map<LucideIcon, string>([
-  [Bell,'amber'], [CalendarDays,'amber'], [MapPin,'cyan'], [Truck,'cyan'],
+  [BriefcaseBusiness,'cyan'], [Bell,'amber'], [CalendarDays,'amber'], [MapPin,'cyan'], [Truck,'cyan'],
   [MessageSquare,'cyan'], [Wallet,'green'], [CreditCard,'green'], [ChartColumn,'green'],
   [Wrench,'blue'], [ClipboardList,'blue'], [FileText,'blue'], [HeartPulse,'cyan'],
   [Boxes,'clay'], [Package,'clay'], [ShoppingBag,'clay'], [Store,'plum'],
@@ -70,6 +71,14 @@ export const publicMenu: MenuGroup[] = [
       item('Lojas com afiliados', '/lojas-parceiras', Handshake),
       item('Compra e venda de máquinas', '/sell-equipment', Store),
       item('Anunciar equipamento', '/sell-equipment/create', Plus),
+    ],
+  },
+  {
+    label: 'Oportunidades',
+    items: [
+      item('Ver vagas', '/oportunidades', BriefcaseBusiness),
+      item('Publicar uma vaga', '/oportunidades/empresa/nova', Plus),
+      item('Minhas candidaturas', '/oportunidades/candidaturas', FileText),
     ],
   },
   {
@@ -127,6 +136,9 @@ export const areas: Record<Area, { label: string; home: string; profile: string;
           item('Prontuário técnico', '/cliente/clientes', UsersRound),
           item('Relatórios', '/cliente/relatorios', ChartColumn),
           item('Minhas compras', '/minhas-compras', ShoppingBag),
+          item('Vagas e oportunidades', '/oportunidades', BriefcaseBusiness),
+          item('Vagas da minha empresa', '/oportunidades/empresa', Store),
+          item('Minhas candidaturas', '/oportunidades/candidaturas', FileText),
           item('Afiliados', '/cliente/afiliados', Handshake),
           item('Meu perfil', '/cliente/perfil', UserRound, '/cliente/profile'),
         ],
@@ -162,6 +174,8 @@ export const areas: Record<Area, { label: string; home: string; profile: string;
       {
         label: 'Minha conta',
         items: [
+          item('Vagas e oportunidades', '/oportunidades', BriefcaseBusiness),
+          item('Minhas candidaturas', '/oportunidades/candidaturas', FileText),
           item('Ganhos', '/tecnico/pagamentos', Wallet, '/tecnico/payments'),
           item('Planos', '/tecnico/planos', BadgeCheck, '/tecnico/subscription'),
           item('Minhas compras', '/minhas-compras', ShoppingBag),
@@ -191,6 +205,8 @@ export const areas: Record<Area, { label: string; home: string; profile: string;
       {
         label: 'Minha loja',
         items: [
+          item('Vagas da minha empresa', '/oportunidades/empresa', BriefcaseBusiness),
+          item('Minhas candidaturas', '/oportunidades/candidaturas', FileText),
           item('Financeiro', '/loja/financeiro', Wallet, '/loja/financial'),
           item('Avaliações', '/loja/avaliacoes', BadgeCheck),
           item('Afiliados', '/loja/afiliados', Handshake),
@@ -274,6 +290,7 @@ export function destinationAfterLogin(role: string, requested?: string) {
   if (!requested || !requested.startsWith('/') || requested.startsWith('//') || /[\\\x00-\x1f]/.test(requested)) return areas[area].home;
   const path = requested.split(/[?#]/)[0];
   if (/^\/(?:lojas-parceiras|indicacao|marketplace\/produto|produto)\/[a-f0-9-]{36}$/i.test(path)) return requested;
+  if (path === '/oportunidades' || /^\/oportunidades\/(?:[0-9a-f-]{36}|candidaturas|empresa(?:\/(?:nova|[0-9a-f-]{36}(?:\/editar)?))?)$/i.test(path)) return requested;
   if (['/lojas-parceiras','/minhas-compras','/carrinho','/checkout'].includes(path)) return requested;
   return activePage(areas[area].groups, path) ? requested : areas[area].home;
 }

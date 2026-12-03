@@ -610,3 +610,9 @@
     }
   }
 }
+
+.press-home .home-jobs {display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;background:#e8f3f1;border:1px solid #c4dcd6;border-radius:20px;padding:clamp(22px,4vw,42px);}
+.home-jobs > svg {color:#176255;width:36px;height:36px;}
+.home-jobs > div {flex:1 1 230px;}
+.press-home .home-jobs h2 {margin:0;font-size:clamp(1.5rem,3vw,2.3rem);}
+.press-home .home-jobs p {margin:.35rem 0 0;}

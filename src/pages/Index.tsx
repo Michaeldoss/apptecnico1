@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   ArrowUpRight,
-  ClipboardList, Store, Wrench, UserRound,
+  BriefcaseBusiness, ClipboardList, Store, Wrench, UserRound,
   Search,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -247,6 +247,12 @@ export default function Index() {
             </div>
           </section>
         </div>
+        <section className="home-jobs wrap" aria-labelledby="home-jobs-title">
+          <BriefcaseBusiness aria-hidden="true"/>
+          <div><h2 id="home-jobs-title">Vagas e oportunidades</h2>
+            <p>Trabalhe no setor ou encontre um profissional para a sua empresa.</p></div>
+          <Link className="btn ink-button" to="/oportunidades">Explorar vagas <ArrowRight/></Link>
+        </section>
         <section className="faq wrap">
           <div>
             <h2>
