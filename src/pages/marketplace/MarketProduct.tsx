@@ -141,15 +141,14 @@ function Listing({ id }: { id: string }) {
                 {stock} {stock === 1 ? 'unidade disponível' : 'unidades disponíveis'}
               </small>
               <p className="mk-finance-note">
-                O pagamento protegido ainda está indisponível. Você pode enviar um pré-pedido à loja sem
-                cobrança.
+                Confira a entrega e as formas de pagamento da loja antes de confirmar.
               </p>
               <button
                 className="mk-primary"
                 disabled={!Number.isInteger(qty) || qty < 1 || qty > Math.min(stock, 999999)}
                 onClick={buy}
               >
-                Revisar compra
+                Comprar agora
               </button>
               <button
                 className="mk-secondary"

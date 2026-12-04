@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import CheckoutFlow, { StepNav } from './CheckoutFlow';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ShoppingCart, Store, Trash2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/hooks/useCart';
@@ -17,27 +17,10 @@ interface Selection {
   price?: number;
   referral?: string;
 }
-function requestMessage(error: unknown) {
-  if (
-    typeof error === 'object' &&
-    error &&
-    'message' in error &&
-    typeof error.message === 'string' &&
-    /^(O estoque mudou|O preço mudou|Um anúncio saiu|Escolha anúncios|Limite de solicitações|Entre com uma conta|Confira as quantidades|Revise a solicitação)/.test(
-      error.message,
-    )
-  )
-    return error.message;
-  return 'Não foi possível confirmar o envio do pré-pedido. Tente novamente.';
-}
 function Basket({ review }: { review: boolean }) {
   const { cart, removeFromCart, updateQuantity, clearCart } = useCart();
-  const { user, userType, isLoading } = useAuth();
+  const { user } = useAuth();
   const [params] = useSearchParams();
-  const { pathname, search } = useLocation();
-  const navigate = useNavigate();
-  const cache = useQueryClient();
-  const [attempt, setAttempt] = useState<{ key: string; id: string } | null>(null);
   const direct = review && params.has('produto');
   const chosen: Selection[] = direct
     ? [
@@ -89,55 +72,23 @@ function Basket({ review }: { review: boolean }) {
         i.offer.loja_id !== user?.id,
     );
   const subtotal = rows.reduce((sum, i) => sum + (i.offer?.preco ?? 0) * i.quantity, 0);
-  const send = useMutation({
-    retry: false,
-    mutationFn: async () => {
-      if (!valid || !user) throw Error();
-      const lines = rows
-        .map((i) => ({
-          id: i.id,
-          quantity: i.quantity,
-          price: i.offer!.preco,
-          referral: validProductId(i.referral ?? null) ? i.referral! : null,
-        }))
-        .sort((a, b) => a.id.localeCompare(b.id));
-      const key = JSON.stringify([user.id, lines]);
-      let id = attempt?.key === key ? attempt.id : crypto.randomUUID();
-      try {
-        const last = JSON.parse(sessionStorage.getItem('market-request-attempt') || 'null');
-        if (last?.key === key && validProductId(last.id)) id = last.id;
-        sessionStorage.setItem('market-request-attempt', JSON.stringify({ key, id }));
-      } catch {
-        /* Use the same attempt in memory if storage is unavailable. */
-      }
-      setAttempt({ key, id });
-      const { error } = await supabase.rpc('marketplace_request', { p_batch: id, p_lines: lines });
-      if (error) throw error;
-      return id;
-    },
-    onSuccess: async (id) => {
-      await cache.invalidateQueries({ queryKey: ['market-requests'] });
-      if (!direct) clearCart();
-      try {
-        sessionStorage.removeItem('market-request-attempt');
-      } catch {}
-      navigate('/minhas-compras?solicitacao=' + id, { replace: true });
-    },
-    onError: () => {
-      void query.refetch();
-    },
-  });
   return (
     <>
       <Link className="mk-back" to="/marketplace">
         <ChevronLeft size={16} /> Continuar comprando
       </Link>
-      <h1>{review ? 'Revisar compra' : 'Meu carrinho'}</h1>
+      <h1>{review ? 'Finalizar compra' : 'Meu carrinho'}</h1>
+      {review && chosen.length === 0 && <StepNav step={-1} />}
       {chosen.length === 0 ? (
         <div className="mk-empty">
           <ShoppingCart />
           <div>
             <h2>Seu carrinho está vazio</h2>
+            {review && (
+              <p>
+                Escolha um anúncio para conferir o endereço, comparar entregas e revisar o total de cada loja.
+              </p>
+            )}
             <Link className="ux-link" to="/marketplace">
               Explorar Marketplace
             </Link>
@@ -164,6 +115,13 @@ function Basket({ review }: { review: boolean }) {
             Tentar novamente
           </button>
         </p>
+      ) : review && valid ? (
+        <CheckoutFlow
+          rows={rows}
+          clear={() => {
+            if (!direct) clearCart();
+          }}
+        />
       ) : (
         <div className="mk-basket">
           <div>
@@ -239,46 +197,17 @@ function Basket({ review }: { review: boolean }) {
               Subtotal dos produtos <strong>{formatCurrency(subtotal)}</strong>
             </p>
             <small>Frete calculado à parte por loja e CEP.</small>
-            {review ? (
-              <>
-                <h3>Pré-pedido sem cobrança</h3>
-                <p>
-                  O pagamento protegido ainda está indisponível. A loja pode confirmar a disponibilidade. O
-                  pré-pedido não reserva estoque nem autoriza o envio.
-                </p>
-                {!user && !isLoading ? (
-                  <Link className="mk-primary" to="/login" state={{ from: { pathname, search } }}>
-                    Entrar para enviar pré-pedido
-                  </Link>
-                ) : (
-                  <button
-                    className="mk-primary"
-                    disabled={!valid || !user || isLoading || userType === 'admin' || send.isPending}
-                    onClick={() => send.mutate()}
-                  >
-                    {send.isPending ? 'Enviando…' : 'Enviar pré-pedido'}
-                  </button>
-                )}
-                {send.isError && <p role="alert">{requestMessage(send.error)}</p>}
-                <Link
-                  className="ux-link"
-                  to={
-                    direct && validProductId(chosen[0].id)
-                      ? '/marketplace/produto/' +
-                        chosen[0].id +
-                        (validProductId(chosen[0].referral ?? null) ? '?ref=' + chosen[0].referral : '')
-                      : '/carrinho'
-                  }
-                >
-                  Alterar itens
-                </Link>
-              </>
-            ) : valid ? (
+            {valid ? (
               <Link className="mk-primary" to="/checkout">
                 Continuar compra
               </Link>
             ) : (
-              <p>Revise os itens para continuar.</p>
+              <p>
+                Revise os itens para continuar.{' '}
+                <Link className="ux-link" to={direct ? '/marketplace' : '/carrinho'}>
+                  Alterar itens
+                </Link>
+              </p>
             )}
           </aside>
         </div>

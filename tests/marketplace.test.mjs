@@ -30,7 +30,7 @@ test('marketplace groups listings and purchase requests by seller and keeps the 
     { id: b, quantity: 1, price: 22, referral: link },
   ];
   try {
-    await db.exec(`create role anon;create role authenticated;create schema auth;create schema instalei_commerce;create schema instalei_partners;
+    await db.exec(`create role anon;create role authenticated;create role service_role;create schema cron;create function cron.schedule(text,text,text) returns integer language sql as $$select 1$$;create schema auth;create schema instalei_commerce;create schema instalei_partners;
     create table auth.users(id uuid primary key);create table public.usuarios(id uuid,nome text,papel text);
     create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
     create function public.instalei_account_role() returns text language sql stable as $$select papel from public.usuarios where id=auth.uid()$$;
@@ -77,6 +77,8 @@ test('marketplace groups listings and purchase requests by seller and keeps the 
       f.endsWith('_marketplace_ofertas_compatibilidade.sql'),
     );
     await db.exec(await readFile(new URL(discovery, dir), 'utf8'));
+    const checkout = (await readdir(dir)).find((f) => f.endsWith('_marketplace_checkout_asaas.sql'));
+    await db.exec(await readFile(new URL(checkout, dir), 'utf8'));
     let reqA, reqB;
     await t.test('visitors browse only active listings and search without accents', async () => {
       await sign(null);
@@ -144,6 +146,61 @@ test('marketplace groups listings and purchase requests by seller and keeps the 
         'Compatível com este modelo.',
       );
     });
+    await t.test(
+      'confirmation rechecks price, ownership, expiry, cancellation and duplicate attempts',
+      async () => {
+        await db.exec('reset role');
+        const id = randomUUID();
+        const choices = {
+          [shopA]: { subtotal: 106.5, service: 'Transportadora', freight: 11.25, days: 2, method: 'PIX' },
+          [shopB]: {
+            subtotal: 22,
+            service: 'A combinar',
+            freight: null,
+            days: null,
+            method: 'NONE',
+            preferred: 'CREDIT_CARD',
+          },
+        };
+        const save = (q, exp = false) =>
+          db.query(
+            "insert into market_checkout_quotes(id,buyer_id,lines,address,shops,created_at) values($1,$2,$3,'{}',$4,now()-($5::int*interval '1 minute'))",
+            [q, buyer, JSON.stringify(lines), JSON.stringify(choices), exp ? 15 : 0],
+          );
+        await save(id);
+        const expired = randomUUID();
+        await save(expired, true);
+        await sign(other);
+        await assert.rejects(read('select market_checkout_confirm($1)', [id]), /indisponível/);
+        await sign(buyer);
+        await assert.rejects(read('select market_checkout_confirm($1)', [expired]), /expirada/);
+        await read('select market_checkout_confirm($1)', [id]);
+        await read('select market_checkout_confirm($1)', [id]);
+        const mine = await read(
+          'select request_id,shop_id,total,preferred_method from market_checkout_details',
+        );
+        assert.equal(mine.length, 2);
+        const order = mine.find((o) => o.shop_id === shopA);
+        assert.equal(Number(order.total), 117.75);
+        assert.equal(mine.find((o) => o.shop_id === shopB).total, null);
+        assert.equal(mine.find((o) => o.shop_id === shopB).preferred_method, 'CREDIT_CARD');
+        await sign(shopB);
+        assert.equal((await read('select request_id from market_checkout_details')).length, 1);
+        await sign(other);
+        assert.equal((await read('select request_id from market_checkout_details')).length, 0);
+        await db.exec('reset role');
+        assert.equal(
+          (await read('select market_checkout_claim($1,$2) as ok', [order.request_id, buyer]))[0].ok,
+          true,
+        );
+        assert.equal(
+          (await read('select market_checkout_claim($1,$2) as ok', [order.request_id, buyer]))[0].ok,
+          false,
+        );
+        await sign(buyer);
+        await assert.rejects(change(order.request_id, 'cancelled'), /pagamento/);
+      },
+    );
     await t.test(
       'storefront matches declared machines and only displays observed in-stock price drops',
       async () => {

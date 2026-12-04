@@ -4,8 +4,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { formatCurrency } from '@/lib/format';
-import type { RequestStatus } from '@/lib/marketplace';
+import { validProductId, type RequestStatus } from '@/lib/marketplace';
 import './marketplace.css';
+import { OrderPayment } from './OrderPayment';
 
 const labels: Record<RequestStatus, string> = {
   requested: 'Aguardando resposta da loja',
@@ -17,12 +18,14 @@ export default function Requests({ buyer }: { buyer: boolean }) {
   const { user } = useAuth();
   const [params] = useSearchParams();
   const open = params.get('solicitacao');
+  const retorno = params.get('pagamento');
+  const selected = buyer && validProductId(retorno) ? retorno : null;
   const cache = useQueryClient();
   const [limit, setLimit] = useState(10);
   const query = useQuery({
-    queryKey: ['market-requests', user?.id, buyer, limit],
+    queryKey: ['market-requests', user?.id, buyer, limit, selected],
     enabled: !!user,
-    refetchInterval: 60000,
+    refetchInterval: 20000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('marketplace_requests')
@@ -32,7 +35,30 @@ export default function Requests({ buyer }: { buyer: boolean }) {
         .order('id')
         .limit(limit + 1);
       if (error) throw error;
-      return data ?? [];
+      if (selected && data && !data.some((r) => r.id === selected)) {
+        const target = await supabase
+          .from('marketplace_requests')
+          .select('id,batch_id,created_at,status,subtotal,buyer_name,shop_name,items')
+          .eq('id', selected)
+          .eq('buyer_id', user!.id)
+          .maybeSingle();
+        if (target.error) throw target.error;
+        if (target.data) data.unshift(target.data);
+      } else if (selected && data) {
+        data.sort((a, b) => Number(b.id === selected) - Number(a.id === selected));
+      }
+      if (!data?.length) return [];
+      const details = await supabase
+        .from('market_checkout_details')
+        .select(
+          'request_id,buyer_id,shop_id,address,shipping,freight,days,total,method,state,max_installments,preferred_method',
+        )
+        .in(
+          'request_id',
+          data.map((r) => r.id),
+        );
+      if (details.error) throw details.error;
+      return data.map((r) => ({ ...r, checkout: details.data.find((d) => d.request_id === r.id) }));
     },
   });
   const change = useMutation({
@@ -55,9 +81,9 @@ export default function Requests({ buyer }: { buyer: boolean }) {
   if (!query.data.length) return null;
   return (
     <section className="mk-requests">
-      <h2>{buyer ? 'Meus pré-pedidos' : 'Pré-pedidos recebidos'}</h2>
+      <h2>{buyer ? 'Pedidos do Marketplace' : 'Pedidos recebidos pelo Marketplace'}</h2>
       {buyer && open && query.data.some((row) => row.batch_id === open) && (
-        <p role="status">Pré-pedido registrado. Acompanhe a resposta da loja aqui.</p>
+        <p role="status">Pedido registrado. Confira a entrega e a situação do pagamento abaixo.</p>
       )}
       {query.data.slice(0, limit).map((row) => (
         <article key={row.id}>
@@ -66,8 +92,8 @@ export default function Requests({ buyer }: { buyer: boolean }) {
             <span>{labels[row.status]}</span>
           </div>
           <small>
-            Pré-pedido {row.id.slice(0, 8).toUpperCase()} ·{' '}
-            {new Date(row.created_at).toLocaleDateString('pt-BR')}
+            {row.checkout?.method && row.checkout.method !== 'NONE' ? 'Pedido de teste' : 'Pré-pedido'}{' '}
+            {row.id.slice(0, 8).toUpperCase()} · {new Date(row.created_at).toLocaleDateString('pt-BR')}
           </small>
           <ul>
             {row.items.map((i) => (
@@ -78,39 +104,51 @@ export default function Requests({ buyer }: { buyer: boolean }) {
             ))}
           </ul>
           <p>
-            <strong>{formatCurrency(row.subtotal)}</strong> em produtos · Sem cobrança
+            <strong>{formatCurrency(row.subtotal)}</strong> em produtos
           </p>
-          {row.status === 'available' && (
+          {row.checkout && (
+            <OrderPayment
+              buyer={buyer}
+              order={row.checkout}
+              active={['requested', 'available'].includes(row.status)}
+            />
+          )}
+          {!row.checkout && row.status === 'available' && (
             <p>A loja confirmou a disponibilidade. O pagamento protegido ainda está indisponível.</p>
           )}
           <div className="mk-links">
-            {buyer && ['requested', 'available'].includes(row.status) && (
-              <button
-                className="ux-link"
-                disabled={change.isPending}
-                onClick={() => change.mutate({ id: row.id, status: 'cancelled' })}
-              >
-                Cancelar pré-pedido
-              </button>
-            )}
-            {!buyer && row.status === 'requested' && (
-              <>
-                <button
-                  className="mk-secondary"
-                  disabled={change.isPending}
-                  onClick={() => change.mutate({ id: row.id, status: 'available' })}
-                >
-                  Confirmar disponibilidade
-                </button>
+            {buyer &&
+              (!row.checkout ||
+                ['ready', 'unavailable', 'expired', 'refunded'].includes(row.checkout.state)) &&
+              ['requested', 'available'].includes(row.status) && (
                 <button
                   className="ux-link"
                   disabled={change.isPending}
-                  onClick={() => change.mutate({ id: row.id, status: 'unavailable' })}
+                  onClick={() => change.mutate({ id: row.id, status: 'cancelled' })}
                 >
-                  Informar indisponibilidade
+                  Cancelar pré-pedido
                 </button>
-              </>
-            )}
+              )}
+            {!buyer &&
+              (!row.checkout || ['unavailable', 'ready'].includes(row.checkout.state)) &&
+              row.status === 'requested' && (
+                <>
+                  <button
+                    className="mk-secondary"
+                    disabled={change.isPending}
+                    onClick={() => change.mutate({ id: row.id, status: 'available' })}
+                  >
+                    Confirmar disponibilidade
+                  </button>
+                  <button
+                    className="ux-link"
+                    disabled={change.isPending}
+                    onClick={() => change.mutate({ id: row.id, status: 'unavailable' })}
+                  >
+                    Informar indisponibilidade
+                  </button>
+                </>
+              )}
           </div>
         </article>
       ))}

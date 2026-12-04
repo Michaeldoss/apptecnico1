@@ -143,11 +143,11 @@ export default function CompanyOrders({ buyer = false }: { buyer?: boolean }) {
           <Package aria-hidden="true" />
           <h2>
             {buyer
-              ? "Você ainda não tem compras"
-              : "Sua loja ainda não recebeu pedidos"}
+              ? "Nenhuma compra enviada"
+              : "Nenhum envio registrado pela loja"}
           </h2>
           <p>
-            Os pedidos com pagamento confirmado e o acompanhamento das entregas aparecem aqui.
+            Pedidos liberados para envio e o histórico de entregas aparecem aqui.
           </p>
           <Link className="ux-link" to={buyer ? "/marketplace" : "/loja/products"}>
             {buyer ? "Explorar Marketplace" : "Ver meus anúncios"}

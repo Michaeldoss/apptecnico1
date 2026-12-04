@@ -1,4 +1,4 @@
-import type { MarketOffer, MarketRequest } from '@/lib/marketplace';
+import type { MarketOffer, MarketRequest, CheckoutDetail } from '@/lib/marketplace';
 import type { MediationCase, MediationEntry } from '@/types/mediation'
 import type { Job, JobDraft, Application, JobMessage } from '@/types/opportunities'
 import type {StoreOrder,StoreParcel} from '@/types/shopOrders'
@@ -19,6 +19,7 @@ export type Database = {
   }
   public: {
     Tables: {
+      market_checkout_details: { Row: CheckoutDetail; Insert:never; Update:never; Relationships:[] }
       marketplace_questions: { Row: { id:string; shop_id:string; buyer_id:string; product_id:string; product_name:string; question:string; answer:string|null; created_at:string; answered_at:string|null }; Insert:never; Update:never; Relationships:[] }
       marketplace_requests: { Row: MarketRequest; Insert: never; Update: never; Relationships: [] }
       vagas: {
@@ -1686,6 +1687,7 @@ export type Database = {
     Functions: {
       marketplace_ask: { Args: {p_id:string; p_product:string; p_question:string}; Returns: undefined }
       marketplace_answer: { Args: {p_id:string; p_answer:string}; Returns: undefined }
+      market_checkout_confirm: {Args:{p_quote:string};Returns:undefined}
       marketplace_request: { Args: {p_batch: string; p_lines: Json}; Returns: undefined }
       marketplace_request_update: { Args: {p_id: string; p_status: string}; Returns: undefined }
       pode_revisar_mediacao_os:{Args:Record<never,never>;Returns:boolean}

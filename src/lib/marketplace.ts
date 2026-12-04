@@ -68,3 +68,8 @@ export type MarketRequest = {
   updated_at: string;
   fingerprint: string;
 };
+
+export type CheckoutDetail = {
+ request_id:string; buyer_id:string; shop_id:string; address:{cep:string;endereco:string;numero:string;complemento:string;bairro:string;cidade:string;estado:string};
+ shipping:string; freight:number|null; days:number|null;total:number|null;method:'PIX'|'CREDIT_CARD'|'NONE';state:string;max_installments:number;preferred_method:'PIX'|'CREDIT_CARD'|'NONE';
+};
