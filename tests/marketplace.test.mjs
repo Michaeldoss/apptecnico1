@@ -79,6 +79,8 @@ test('marketplace groups listings and purchase requests by seller and keeps the 
     await db.exec(await readFile(new URL(discovery, dir), 'utf8'));
     const checkout = (await readdir(dir)).find((f) => f.endsWith('_marketplace_checkout_asaas.sql'));
     await db.exec(await readFile(new URL(checkout, dir), 'utf8'));
+    const delivery = (await readdir(dir)).find((f) => f.endsWith('_marketplace_recebimento_pecas.sql'));
+    await db.exec(await readFile(new URL(delivery, dir), 'utf8'));
     let reqA, reqB;
     await t.test('visitors browse only active listings and search without accents', async () => {
       await sign(null);
@@ -109,7 +111,10 @@ test('marketplace groups listings and purchase requests by seller and keeps the 
         await assert.rejects(send(randomUUID(), [{ ...lines[1], quantity: 21 }]), /estoque mudou/);
         await assert.rejects(send(randomUUID(), [{ ...lines[0], id: paused }]), /saiu de venda/);
         assert.equal((await read('select * from marketplace_requests')).length, 2);
-        assert.equal((await read('select estoque from marketplace_offers where id=$1', [a]))[0].estoque, 20);
+        assert.equal(
+          (await read('select estoque from marketplace_offers where id=$1', [a]))[0].estoque,
+          20,
+        );
       },
     );
     await t.test(
@@ -199,6 +204,44 @@ test('marketplace groups listings and purchase requests by seller and keeps the 
         );
         await sign(buyer);
         await assert.rejects(change(order.request_id, 'cancelled'), /pagamento/);
+        const record = async (person, result, ids = []) =>
+          (
+            await read('select market_checkout_delivery($1,$2,$3,$4) as ok', [
+              order.request_id,
+              person,
+              result,
+              ids,
+            ])
+          )[0].ok;
+        await assert.rejects(record(buyer, 'complete', ['esc_1']), /permission denied/);
+        await db.exec('reset role');
+        assert.equal(await record(buyer, 'complete', ['esc_1']), false);
+        await db.query("update market_checkout_details set state='held' where request_id=$1", [
+          order.request_id,
+        ]);
+        assert.equal(await record(shopA, 'complete', ['esc_1']), false);
+        assert.equal(await record(other, 'missing'), false);
+        assert.equal(await record(buyer, 'complete'), false);
+        assert.equal(await record(buyer, 'complete', ['esc_1', 'esc_1']), false);
+        await db.exec('begin');
+        assert.equal(await record(buyer, 'partial'), true);
+        assert.equal(await record(buyer, 'complete', ['esc_1']), false);
+        await db.exec('rollback');
+        assert.equal(await record(buyer, 'complete', ['esc_1']), true);
+        assert.equal(await record(buyer, 'complete', ['esc_1']), false);
+        await sign(buyer);
+        assert.equal(
+          (
+            await read('select delivery_state from market_checkout_details where request_id=$1', [
+              order.request_id,
+            ])
+          )[0].delivery_state,
+          'complete',
+        );
+        await assert.rejects(
+          read('select release_escrows from market_checkout_details'),
+          /permission denied/,
+        );
       },
     );
     await t.test(
@@ -206,8 +249,8 @@ test('marketplace groups listings and purchase requests by seller and keeps the 
       async () => {
         await db.exec('reset role');
         const previous = async () =>
-          (await read('select preco_anterior from marketplace_offers where id=$1', [a]))[0]?.preco_anterior ??
-          null;
+          (await read('select preco_anterior from marketplace_offers where id=$1', [a]))[0]
+            ?.preco_anterior ?? null;
         assert.equal(await previous(), null);
         await db.query(
           "update produtos set modelos_compativeis=array['Pólar-1801'],preco_anterior_publicado=199 where id=$1",

@@ -4,6 +4,7 @@ import {
   cardBody,
   linesOf,
   paymentState,
+  receiveOrder,
   refFor,
   sandboxUrl,
   shopSummary,
@@ -38,11 +39,14 @@ const headers = {
 };
 const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), { headers, status });
 const table = 'market_checkout_details';
-const fields = 'request_id,buyer_id,shop_id,state,method,total,provider_id,pay_url,max_installments';
+const fields =
+  'request_id,buyer_id,shop_id,state,method,total,provider_id,pay_url,max_installments,delivery_state,release_escrows,escrow_until';
 async function reconcile(row: any, external = false) {
   if (!row.provider_id || row.state === 'refunded' || (row.state === 'expired' && !external))
     return row.state;
-  const observed = await paymentState(asaasClient(key, customer), row, customer);
+  const escrows = new Map<string, string>();
+  const observed = await paymentState(asaasClient(key, customer), row, customer, escrows);
+  const until = observed === 'held' ? [...escrows.values()].sort()[0] : row.escrow_until;
   const state =
     row.state === 'expired'
       ? observed === 'pending'
@@ -51,19 +55,27 @@ async function reconcile(row: any, external = false) {
           ? 'refunded'
           : 'review'
       : observed;
-  if (state === row.state) return state;
+  if (state === row.state && until === row.escrow_until) return state;
   // Concurrent events re-read the provider. A slower response must not overwrite a newer result.
   const change = await db
     .from(table)
-    .update({ state, updated_at: new Date().toISOString() })
+    .update({ state, escrow_until: until, updated_at: new Date().toISOString() })
     .eq('request_id', row.request_id)
     .eq('state', row.state)
     .select('state')
     .maybeSingle();
   if (change.error) throw Error();
-  if (change.data) return state;
-  const latest = await db.from(table).select('state').eq('request_id', row.request_id).single();
+  if (change.data) {
+    row.escrow_until = until;
+    return state;
+  }
+  const latest = await db
+    .from(table)
+    .select('state,escrow_until,delivery_state')
+    .eq('request_id', row.request_id)
+    .single();
   if (latest.error) throw Error();
+  Object.assign(row, latest.data);
   return latest.data.state;
 }
 async function webhook(req: Request, input: any) {
@@ -200,14 +212,15 @@ Deno.serve(async (req) => {
         rates = (await response.json()).quotes || [];
       }
       const shops = shopSummary(lines, offers.data, input.choices, rates, (s: string) => eligible(me, s));
-      for (const s of Object.values(shops) as any[]) s.maxInstallments = s.method === 'CREDIT_CARD' ? cap : 1;
+      for (const s of Object.values(shops) as any[])
+        s.maxInstallments = s.method === 'CREDIT_CARD' ? cap : 1;
       const save = await db
         .from('market_checkout_quotes')
         .insert({ id: input.id, buyer_id: me, lines, address, shops });
       if (save.error) return reply({ error: 'Revisão não confirmada. Tente novamente.' }, 409);
       return reply({ id: input.id, shops, expires: new Date(Date.now() + 600000).toISOString() });
     }
-    if (!['pay', 'status'].includes(input.action) || !uuid(input.id)) return reply({}, 400);
+    if (!['pay', 'status', 'delivery'].includes(input.action) || !uuid(input.id)) return reply({}, 400);
     const lookup = await db
       .from(table)
       .select(fields)
@@ -284,6 +297,23 @@ Deno.serve(async (req) => {
         if (save.data) Object.assign(row, save.data);
       }
     }
+    if (input.action === 'delivery') {
+      await receiveOrder(api, row, customer, input.result, async (result: string, escrows: string[]) => {
+        const claim = await db.rpc('market_checkout_delivery', {
+          p_request: row.request_id,
+          p_buyer: me,
+          p_result: result,
+          p_escrows: escrows,
+        });
+        if (claim.error) throw Error();
+        return claim.data === true;
+      });
+      const latest = await db.from(table).select(fields).eq('request_id', row.request_id).single();
+      if (latest.error) throw Error();
+      Object.assign(row, latest.data);
+      if (row.delivery_state !== input.result)
+        return reply({ error: 'Confira a situação atual da entrega.' }, 409);
+    }
     const state = await reconcile(row);
     let pix = null;
     if (state === 'pending' && row.method === 'PIX') {
@@ -299,6 +329,8 @@ Deno.serve(async (req) => {
     }
     return reply({
       state,
+      delivery: row.delivery_state,
+      escrowUntil: row.escrow_until,
       pix,
       link: state === 'pending' && row.pay_url ? sandboxUrl(row.pay_url, row.provider_id) : null,
     });

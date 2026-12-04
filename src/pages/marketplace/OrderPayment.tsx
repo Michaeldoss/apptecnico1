@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { checkoutCall } from './CheckoutFlow';
 import { formatCurrency } from '@/lib/format';
-import type { CheckoutDetail } from '@/lib/marketplace';
+import type { CheckoutDetail, DeliveryState } from '@/lib/marketplace';
 const labels: Record<string, string> = {
   unavailable: 'Pré-pedido sem cobrança',
   ready: 'Aguardando início do pagamento',
@@ -11,10 +11,24 @@ const labels: Record<string, string> = {
   received: 'Pagamento recebido · garantia a verificar',
   held: 'Pagamento recebido em garantia',
   review: 'Pagamento em análise',
+  releasing: 'Entrega confirmada · aguardando confirmação do repasse',
+  released: 'Repasse de teste confirmado pelo Asaas',
   expired: 'Pagamento encerrado',
   refunded: 'Estorno confirmado',
 };
-type Response = { state: string; link: string | null; pix: { code: string; image: string } | null };
+const deliveryLabels: Record<Exclude<DeliveryState, 'awaiting'>, string> = {
+  complete: 'Comprador confirmou o recebimento de todas as peças.',
+  partial: 'Comprador informou que faltaram peças.',
+  damaged: 'Comprador informou um problema com as peças recebidas.',
+  missing: 'Comprador informou que a compra não chegou.',
+};
+type Response = {
+  state: string;
+  delivery?: DeliveryState;
+  escrowUntil?: string | null;
+  link: string | null;
+  pix: { code: string; image: string } | null;
+};
 export function OrderPayment({
   order,
   buyer,
@@ -27,12 +41,15 @@ export function OrderPayment({
   const cache = useQueryClient();
   const [copied, setCopied] = useState('');
   const [attempted, setAttempted] = useState(false);
+  const [choice, setChoice] = useState<DeliveryState>('awaiting');
   const test = order.method !== 'NONE';
   const q = useQuery({
     queryKey: ['market-checkout-state', order.request_id],
     enabled: buyer && test && (attempted || !['ready', 'refunded'].includes(order.state)),
     refetchInterval: (data) =>
-      ['creating', 'pending', 'received'].includes(data.state.data?.state ?? order.state) ? 20000 : false,
+      ['creating', 'pending', 'received', 'releasing'].includes(data.state.data?.state ?? order.state)
+        ? 20000
+        : false,
     staleTime: 10000,
     retry: false,
     queryFn: () => checkoutCall<Response>({ action: 'status', id: order.request_id }),
@@ -50,7 +67,25 @@ export function OrderPayment({
       void q.refetch();
     },
   });
-  const s = q.data?.state ?? order.state;
+  const state = q.data?.state ?? order.state;
+  const until = q.data?.escrowUntil ?? order.escrow_until;
+  const s =
+    state === 'held' && (!until || until <= new Date().toISOString().slice(0, 10)) ? 'review' : state;
+  const receipt = useMutation({
+    retry: false,
+    mutationFn: (result: DeliveryState) =>
+      checkoutCall<Response>({ action: 'delivery', id: order.request_id, result }),
+    onSuccess: (r) => {
+      cache.setQueryData(['market-checkout-state', order.request_id], r);
+      setChoice('awaiting');
+    },
+    onSettled: () => {
+      void cache.invalidateQueries({ queryKey: ['market-requests'] });
+      void q.refetch();
+    },
+  });
+  const delivery =
+    order.delivery_state !== 'awaiting' ? order.delivery_state : (q.data?.delivery ?? 'awaiting');
   const a = order.address;
   return (
     <div className="co-pay">
@@ -80,6 +115,59 @@ export function OrderPayment({
         <p>
           {order.method === 'PIX' ? 'Pix' : 'Cartão de crédito'} · Simulação sem envio de mercadoria ou
           repasse real.
+        </p>
+      )}
+      {test && s === 'held' && until && (
+        <p>
+          Garantia do Asaas até {until.split('-').reverse().join('/')}. Ao vencer, o Asaas pode liberar o
+          valor mesmo com entrega pendente.
+        </p>
+      )}
+      {test && delivery !== 'awaiting' && (
+        <p role="status">
+          {deliveryLabels[delivery]}{' '}
+          {delivery !== 'complete' &&
+            'Ocorrência registrada. O Instalei bloqueou a solicitação de repasse.'}
+        </p>
+      )}
+      {test && buyer && active && delivery === 'awaiting' && ['held', 'received', 'review'].includes(s) && (
+        <div>
+          <label>
+            Recebimento das peças desta loja
+            <select
+              value={choice}
+              disabled={receipt.isPending}
+              onChange={(e) => setChoice(e.target.value as DeliveryState)}
+            >
+              <option value="awaiting">Informe como foi a entrega</option>
+              {s === 'held' && <option value="complete">Conferi e recebi todas as peças</option>}
+              <option value="partial">Faltaram peças ou volumes</option>
+              <option value="damaged">Recebi peças erradas ou danificadas</option>
+              <option value="missing">Meu pedido não chegou</option>
+            </select>
+          </label>
+          {choice !== 'awaiting' && (choice !== 'complete' || s === 'held') && (
+            <>
+              {choice === 'complete' && (
+                <p>Ao confirmar, você autoriza o repasse de teste para esta loja.</p>
+              )}
+              <button
+                type="button"
+                className="mk-secondary"
+                disabled={receipt.isPending}
+                onClick={() => receipt.mutate(choice)}
+              >
+                {choice === 'complete'
+                  ? 'Confirmar recebimento e autorizar repasse de teste'
+                  : 'Registrar problema na entrega'}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      {receipt.isError && (
+        <p role="alert">
+          Consulte a situação atual do pedido para verificar o registro da entrega e do repasse.
         </p>
       )}
       {buyer && active && s === 'ready' && (

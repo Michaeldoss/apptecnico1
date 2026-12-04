@@ -7,6 +7,7 @@ import {
   cardBody,
   sandboxUrl,
   paymentState,
+  receiveOrder,
   refFor,
 } from '../supabase/functions/market-checkout/checkout.mjs';
 const id = '5efbd62f-fbc1-4503-9fbb-c06fbc217ae0',
@@ -26,7 +27,8 @@ test('delivery quote binds items, transport, term, amount and eligible shop', ()
   );
   assert.throws(() => addressOf({ cep: '12345' }), /endereço/);
   assert.equal(
-    shopSummary(lines, offers, { [shop]: { service: null, method: 'NONE' } }, [], () => false)[shop].freight,
+    shopSummary(lines, offers, { [shop]: { service: null, method: 'NONE' } }, [], () => false)[shop]
+      .freight,
     null,
   );
 });
@@ -34,7 +36,10 @@ test('hosted card uses only its seller installment limit and a sandbox link for 
   const order = { request_id: id, total: 72.75, max_installments: 3 };
   const payload = cardBody(order, 'https://instalei.com.br');
   assert.deepEqual(payload.installment, { maxInstallmentCount: 3 });
-  assert.equal(cardBody({ ...order, max_installments: 1 }, 'https://instalei.com.br').installment, undefined);
+  assert.equal(
+    cardBody({ ...order, max_installments: 1 }, 'https://instalei.com.br').installment,
+    undefined,
+  );
   assert.equal(payload.items[0].value, 72.75);
   assert.equal(payload.externalReference, refFor(id));
   assert.equal(sandboxUrl('https://example.com/' + id, id), null);
@@ -51,7 +56,7 @@ test('Pix requires the right buyer, amount, reference and active guarantee', asy
     value: 72.75,
   };
   const api = (p) => async (url) =>
-    url.endsWith('/escrow') ? { status: 'ACTIVE', expirationDate: '2099-12-12' } : p;
+    url.endsWith('/escrow') ? { id: 'esc_1', status: 'ACTIVE', expirationDate: '2099-12-12' } : p;
   assert.equal(await paymentState(api(pay), order, 'cus_test'), 'held');
   assert.equal(await paymentState(api({ ...pay, value: 72 }), order, 'cus_test'), 'review');
   assert.equal(await paymentState(api(pay), order, 'cus_other'), 'review');
@@ -74,8 +79,112 @@ test('card reconciliation verifies every installment and its full order value', 
     status: 'CONFIRMED',
   }));
   const api = async (path) =>
-    path.endsWith('/escrow') ? { status: 'ACTIVE', expirationDate: '2099-12-12' } : { data };
+    path.endsWith('/escrow') ? { id: 'esc_1', status: 'ACTIVE', expirationDate: '2099-12-12' } : { data };
   assert.equal(await paymentState(api, order), 'held');
   data.pop();
   assert.equal(await paymentState(api, order), 'review');
+});
+
+test('only an authenticated full receipt with an active matching guarantee can request release once', async () => {
+  const row = {
+    request_id: id,
+    method: 'PIX',
+    provider_id: 'pay_1',
+    total: 72.75,
+    state: 'held',
+    delivery_state: 'awaiting',
+  };
+  const payment = {
+    id: 'pay_1',
+    customer: 'cus_1',
+    externalReference: refFor(id),
+    value: 72.75,
+    billingType: 'PIX',
+    status: 'RECEIVED',
+  };
+  let guarantee = { id: 'esc_1', status: 'ACTIVE', expirationDate: '2099-12-12' };
+  const sent = [];
+  const api = async (path, body) => {
+    if (body) {
+      sent.push(path);
+      return {};
+    }
+    return path.endsWith('/escrow') ? guarantee : payment;
+  };
+  const claims = [];
+  const claim = async (type, ids) => {
+    claims.push([type, ids]);
+    return true;
+  };
+  for (const type of ['missing', 'partial', 'damaged']) {
+    await receiveOrder(api, row, 'cus_1', type, claim);
+    assert.deepEqual(claims.at(-1), [type, []]);
+    await receiveOrder(api, { ...row, delivery_state: type }, 'cus_1', 'complete', claim);
+  }
+  await receiveOrder(api, row, 'cus_1', 'complete', async () => false);
+  assert.deepEqual(sent, []);
+  guarantee.expirationDate = '2020-01-01';
+  await assert.rejects(receiveOrder(api, row, 'cus_1', 'complete', claim));
+  guarantee.expirationDate = '2099-12-12';
+  payment.refunds = [{ status: 'PENDING' }];
+  await assert.rejects(receiveOrder(api, row, 'cus_1', 'complete', claim));
+  delete payment.refunds;
+  await assert.rejects(receiveOrder(api, row, 'cus_other', 'complete', claim));
+  await receiveOrder(api, row, 'cus_1', 'complete', claim);
+  assert.deepEqual(claims.at(-1), ['complete', ['esc_1']]);
+  assert.deepEqual(sent, ['/escrow/esc_1/finish']);
+  const accepted = { ...row, delivery_state: 'complete', release_escrows: ['esc_1'] };
+  assert.equal(await paymentState(api, accepted, 'cus_1'), 'releasing');
+  guarantee = { ...guarantee, status: 'DONE', finishReason: 'REQUESTED_BY_CUSTOMER' };
+  assert.equal(await paymentState(api, accepted, 'cus_1'), 'released');
+  assert.equal(await paymentState(api, row, 'cus_1'), 'review');
+  guarantee.finishReason = 'EXPIRED';
+  assert.equal(await paymentState(api, accepted, 'cus_1'), 'review');
+});
+
+test('installment release checks all pieces of the charge, deduplicates a shared escrow and handles partial completion', async () => {
+  const row = {
+    request_id: id,
+    method: 'CREDIT_CARD',
+    provider_id: 'session',
+    max_installments: 3,
+    total: 60,
+    state: 'held',
+    delivery_state: 'awaiting',
+  };
+  const payments = [0, 1, 2].map((i) => ({
+    id: 'pay_' + i,
+    installment: 'inst',
+    billingType: 'CREDIT_CARD',
+    checkoutSession: 'session',
+    value: 20,
+    status: 'CONFIRMED',
+  }));
+  const base = { status: 'ACTIVE', expirationDate: '2099-12-12' };
+  const escrows = [
+    { ...base, id: 'esc_a' },
+    { ...base, id: 'esc_a' },
+    { ...base, id: 'esc_b' },
+  ];
+  const sent = [];
+  const api = async (path, body) => {
+    if (body) {
+      sent.push(path);
+      return {};
+    }
+    return path.includes('?') ? { data: payments } : escrows[Number(path.split('/')[2].slice(-1))];
+  };
+  await receiveOrder(api, row, null, 'complete', async (_, ids) => {
+    assert.deepEqual(ids, ['esc_a', 'esc_b']);
+    return true;
+  });
+  assert.deepEqual(sent, ['/escrow/esc_a/finish', '/escrow/esc_b/finish']);
+  Object.assign(row, { delivery_state: 'complete', release_escrows: ['esc_a', 'esc_b'] });
+  for (const escrow of escrows.slice(0, 2))
+    Object.assign(escrow, { status: 'DONE', finishReason: 'REQUESTED_BY_CUSTOMER' });
+  assert.equal(await paymentState(api, row), 'releasing');
+  escrows[2].id = 'esc_unknown';
+  assert.equal(await paymentState(api, row), 'review');
+  escrows[2] = { ...escrows[0] };
+  assert.equal(await paymentState(api, row), 'review');
 });

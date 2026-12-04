@@ -1,4 +1,5 @@
-export const uuid = (v) => typeof v === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
+export const uuid = (v) =>
+  typeof v === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
 export const cents = (n) => (Number.isFinite(n) ? Math.round(n * 100) : NaN);
 export const sameMoney = (a, b) => cents(a) === cents(b);
 export function addressOf(raw) {
@@ -122,7 +123,7 @@ export function cardBody(order, returnOrigin) {
     ],
   };
 }
-export async function paymentState(api, order, customer) {
+export async function paymentState(api, order, customer, escrows = new Map()) {
   const card = order.method === 'CREDIT_CARD';
   let payment;
   if (card) {
@@ -150,15 +151,20 @@ export async function paymentState(api, order, customer) {
       )
         return 'review';
       if (group.every((p) => p.status === 'REFUNDED')) return 'refunded';
+      if (group.some((p) => p.refunds?.length || p.chargeback)) return 'review';
       if (!group.every((p) => ['CONFIRMED', 'RECEIVED'].includes(p.status))) return 'review';
-      for (const p of group) {
-        const state = await escrowState(api, p.id);
-        if (state !== 'held') return state;
-      }
-      return 'held';
+      const states = [];
+      for (const p of group) states.push(await escrowState(api, p.id, order, escrows));
+      if (order.release_escrows?.length && escrows.size !== order.release_escrows.length) return 'review';
+      if (states.every((s) => s === 'held')) return 'held';
+      if (states.every((s) => s === 'released')) return 'released';
+      if (states.every((s) => ['releasing', 'released'].includes(s))) return 'releasing';
+      if (states.every((s) => s === 'received')) return 'received';
+      return 'review';
     }
     payment = await api('/payments/' + encodeURIComponent(payments.data[0].id));
-    if (payment.checkoutSession !== order.provider_id || payment.id !== payments.data[0].id) return 'review';
+    if (payment.checkoutSession !== order.provider_id || payment.id !== payments.data[0].id)
+      return 'review';
   } else {
     payment = await api('/payments/' + encodeURIComponent(order.provider_id));
     if (
@@ -172,6 +178,8 @@ export async function paymentState(api, order, customer) {
   if (payment.status === 'REFUNDED') return 'refunded';
   if (
     payment.deleted ||
+    payment.refunds?.length ||
+    payment.chargeback ||
     [
       'REFUND_REQUESTED',
       'REFUND_IN_PROGRESS',
@@ -184,20 +192,44 @@ export async function paymentState(api, order, customer) {
   if (['PENDING', 'AWAITING_RISK_ANALYSIS'].includes(payment.status)) return 'pending';
   if (payment.status === 'OVERDUE') return 'review';
   if (!['RECEIVED', 'CONFIRMED'].includes(payment.status)) return 'review';
-  return await escrowState(api, payment.id);
+  if (order.release_escrows?.length > 1) return 'review';
+  return await escrowState(api, payment.id, order, escrows);
 }
-async function escrowState(api, id) {
+async function escrowState(api, id, order, escrows) {
   try {
     const escrow = await api('/payments/' + encodeURIComponent(id) + '/escrow');
+    if (typeof escrow.id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(escrow.id)) return 'review';
+    escrows.set(escrow.id, escrow.expirationDate);
+    const claimed = order.delivery_state === 'complete' && order.release_escrows?.includes(escrow.id);
+    if (order.release_escrows?.length && !claimed) return 'review';
+    if (escrow.status === 'DONE')
+      return claimed && escrow.finishReason === 'REQUESTED_BY_CUSTOMER' ? 'released' : 'review';
     if (
       escrow.status === 'ACTIVE' &&
       /^\d{4}-\d{2}-\d{2}$/.test(escrow.expirationDate) &&
       escrow.expirationDate > new Date().toISOString().slice(0, 10)
     )
-      return 'held';
+      return claimed ? 'releasing' : 'held';
     return 'review';
   } catch (e) {
     if (e.httpStatus === 404) return 'received';
     throw e;
   }
+}
+
+// No scheduler, seller action, shipping label or elapsed date can initiate this call.
+export async function receiveOrder(api, row, customer, result, claim) {
+  if (!['complete', 'partial', 'damaged', 'missing'].includes(result)) throw Error('Confira a entrega.');
+  if (row.delivery_state !== 'awaiting') return;
+  if (result !== 'complete') {
+    await claim(result, []);
+    return;
+  }
+  const escrows = new Map();
+  if (row.state !== 'held' || (await paymentState(api, row, customer, escrows)) !== 'held')
+    throw Error('Confira a situação da garantia antes de confirmar a entrega.');
+  if (!(await claim(result, [...escrows.keys()]))) return;
+  // Timeouts and partial installment releases are reconciled by reading the provider.
+  // The reservation is never replayed blindly.
+  for (const id of escrows.keys()) await api('/escrow/' + encodeURIComponent(id) + '/finish', {});
 }

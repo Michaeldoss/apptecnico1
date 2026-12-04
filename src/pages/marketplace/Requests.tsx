@@ -51,7 +51,7 @@ export default function Requests({ buyer }: { buyer: boolean }) {
       const details = await supabase
         .from('market_checkout_details')
         .select(
-          'request_id,buyer_id,shop_id,address,shipping,freight,days,total,method,state,max_installments,preferred_method',
+          'request_id,buyer_id,shop_id,address,shipping,freight,days,total,method,state,max_installments,preferred_method,delivery_state,delivery_recorded_at,escrow_until',
         )
         .in(
           'request_id',
