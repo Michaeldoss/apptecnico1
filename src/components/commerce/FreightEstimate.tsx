@@ -1,3 +1,4 @@
+import { savePreference, useMarketPreference } from '@/lib/market-preferences';
 import { useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -56,8 +57,10 @@ function BuyerFreight({
   area: "cliente" | "loja" | "tecnico";
   items: Item[];
 }) {
-  const [manual, setManual] = useState<string | null>(null),
-    [editing, setEditing] = useState(false),
+  const [preferred] = useMarketPreference(userId, "cep");
+  const [oneTime, setOneTime] = useState<string | undefined>();
+  const manual = oneTime ?? preferred;
+  const [editing, setEditing] = useState(false),
     [draft, setDraft] = useState("");
   const table =
     area === "cliente" ? "clientes" : area === "tecnico" ? "tecnicos" : "lojas";
@@ -74,7 +77,7 @@ function BuyerFreight({
     },
   });
   const saved = normalize(address.data?.cep ?? ""),
-    cep = manual ?? saved;
+    cep = manual || saved;
   const lines = items
     .map(({ id, quantity }) => ({ id, quantity }))
     .sort((a, b) => a.id.localeCompare(b.id));
@@ -101,7 +104,7 @@ function BuyerFreight({
     e.preventDefault();
     const value = normalize(draft);
     if (valid(value)) {
-      setManual(value);
+      setOneTime(savePreference(userId, "cep", value) ? undefined : value);
       setEditing(false);
     }
   }
@@ -111,7 +114,7 @@ function BuyerFreight({
       <h3 className="ux-inline">
         <Truck size={20} aria-hidden="true" /> Frete e prazo
       </h3>
-      {address.isPending && manual === null && (
+      {address.isPending && !manual && (
         <p role="status">Buscando o endereço do seu cadastro…</p>
       )}
       {address.isError && (
@@ -134,7 +137,7 @@ function BuyerFreight({
               {formatted(cep)}
             </strong>
           </p>
-          {manual === null && a && (
+          {!manual && a && (
             <p>
               {[
                 a.endereco,
@@ -189,12 +192,12 @@ function BuyerFreight({
           </div>
         </form>
       )}
-      {manual !== null && valid(saved) && (
+      {!!manual && valid(saved) && (
         <button
           type="button"
           className="ux-link"
           onClick={() => {
-            setManual(null);
+            setOneTime(savePreference(userId, "cep", "") ? undefined : "");
             setEditing(false);
           }}
         >

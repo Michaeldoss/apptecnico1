@@ -48,6 +48,7 @@ export interface MarketplaceProduct {
 
 export type ProductCategory = 
   | 'equipamento-usado'
+  | 'tintas'
   | 'damper'
   | 'capping'
   | 'wiper'

@@ -1,5 +1,6 @@
 import type { ProductCategory } from '@/types/marketplace';
 export const categoryOptions: { value: ProductCategory; label: string }[] = [
+  { value: 'tintas', label: 'Tintas' },
   { value: 'damper', label: 'Dampers' },
   { value: 'capping', label: 'Cappings' },
   { value: 'wiper', label: 'Wipers' },

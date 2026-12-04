@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { savePreference, useMarketPreference } from '@/lib/market-preferences';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ShoppingCart, Store } from 'lucide-react';
+import { ChevronLeft, Heart, ShoppingCart, Store } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/hooks/useCart';
 import { supabase } from '@/integrations/supabase/client';
@@ -44,6 +45,12 @@ function Listing({ id }: { id: string }) {
       );
     },
   });
+  const favorites = useMarketPreference(user?.id, 'favorites');
+  const [favoriteError, setFavoriteError] = useState(false);
+  const seenId = query.data?.id;
+  useEffect(() => {
+    if (seenId) savePreference(user?.id, 'seen', seenId);
+  }, [seenId, user?.id]);
   if (query.isPending) return <p role="status">Abrindo anúncio…</p>;
   if (query.isError)
     return (
@@ -91,7 +98,17 @@ function Listing({ id }: { id: string }) {
           <Link to={'/marketplace?categoria=' + encodeURIComponent(p.categoria ?? '')}>
             {categoryLabel(p.categoria)}
           </Link>
-          <h1>{p.nome}</h1>
+          <div className="ret-product-heading">
+            <h1>{p.nome}</h1>
+            <button
+              aria-label={favorites.includes(p.id) ? 'Remover dos favoritos' : 'Salvar nos favoritos'}
+              aria-pressed={favorites.includes(p.id)}
+              onClick={() => setFavoriteError(!savePreference(user?.id, 'favorites', p.id, true))}
+            >
+              <Heart size={22} />
+            </button>
+          </div>
+          {favoriteError && <p role="alert">Não foi possível salvar neste navegador.</p>}
           <Link className="mk-seller-link" to={'/marketplace?loja=' + p.loja_id}>
             <Store size={16} />
             {p.loja}{' '}

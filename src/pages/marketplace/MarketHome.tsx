@@ -1,19 +1,20 @@
+import RetailHome from './RetailHome';
+import { useAuth } from '@/context/AuthContext';
+import { useMarketPreference } from '@/lib/market-preferences';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Boxes, ChevronLeft, ChevronRight, Store } from 'lucide-react';
+import { Boxes, ChevronLeft, ChevronRight, Store } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { categoryOptions, categoryLabel, normalizeSearch, validProductId } from '@/lib/marketplace';
 import { formatCurrency } from '@/lib/format';
 import MarketLayout, { OfferPhoto, SellLink } from './MarketLayout';
 
 const pageSize = 12;
-const departments = [
-  { value: 'cabeca-impressao', title: 'Cabeças de impressão', photo: '/marca/pecas.webp' },
-  { value: 'pecas-dtf', title: 'Peças DTF', photo: '/fotografia/impressao-textil-720.webp' },
-  { value: 'equipamento-usado', title: 'Máquinas usadas', photo: '/fotografia/impressora.webp' },
-];
 export default function MarketHome() {
   const [params, setParams] = useSearchParams();
+  const { user } = useAuth();
+  const favorites = useMarketPreference(user?.id, 'favorites');
+  const isFavorites = params.get('lista') === 'favoritos';
   const term = (params.get('q') || '').trim().slice(0, 100);
   const category = params.get('categoria') || '';
   const shop = params.get('loja');
@@ -28,13 +29,15 @@ export default function MarketHome() {
     setParams(next);
   }
   const results = useQuery({
-    queryKey: ['market-offers', term, category, shop, sort, page, available],
+    queryKey: ['market-offers', term, category, shop, sort, page, available, isFavorites ? favorites : null],
     queryFn: async () => {
       let query = supabase
         .from('marketplace_offers')
         .select('id,nome,preco,estoque,categoria,marca,modelo,capa,loja,loja_id,cidade,estado', {
           count: 'exact',
         });
+      if (isFavorites && !favorites.length) return { offers: [], count: 0 };
+      if (isFavorites) query = query.in('id', favorites);
       if (term)
         for (const word of normalizeSearch(term).split(/\s+/).slice(0, 10)) {
           query = query.ilike('busca', '%' + word.replace(/[\\%_]/g, '\\$&') + '%');
@@ -65,45 +68,24 @@ export default function MarketHome() {
       return data;
     },
   });
-  const filtered = !!(term || category || shop || available || page > 1);
+  const filtered = !!(term || category || shop || available || isFavorites || page > 1);
   return (
     <MarketLayout>
       {!filtered ? (
-        <>
-          <section className="mk-cover">
-            <div>
-              <h1>
-                Marketplace da{' '}
-                <br />
-                impressão digital
-              </h1>
-              <p>Peças, suprimentos e máquinas das lojas do setor.</p>
-              <a className="mk-light" href="#anuncios">
-                Explorar anúncios <ArrowRight size={17} />
-              </a>
-            </div>
-          </section>
-          <nav className="mk-depts" aria-label="Departamentos em destaque">
-            {departments.map((d) => (
-              <Link key={d.value} to={'/marketplace?categoria=' + d.value}>
-                <img src={d.photo} alt="" loading="lazy" />
-                <span>{d.title}</span>
-                <ChevronRight size={16} />
-              </Link>
-            ))}
-          </nav>
-        </>
+        <RetailHome />
       ) : (
         <div className="mk-list-title">
           <Link to="/marketplace">Marketplace</Link>
           <h1>
-            {term
-              ? 'Resultados para “' + term + '”'
-              : shop
-                ? seller.data?.nome_empresa || 'Anúncios da loja'
-                : category
-                  ? categoryLabel(category)
-                  : 'Anúncios disponíveis'}
+            {isFavorites
+              ? 'Meus favoritos'
+              : term
+                ? 'Resultados para “' + term + '”'
+                : shop
+                  ? seller.data?.nome_empresa || 'Anúncios da loja'
+                  : category
+                    ? categoryLabel(category)
+                    : 'Anúncios disponíveis'}
           </h1>
           {seller.data && <p>{[seller.data.cidade, seller.data.estado].filter(Boolean).join(' · ')}</p>}
         </div>
@@ -186,11 +168,19 @@ export default function MarketHome() {
           <div className="mk-empty">
             <Boxes size={30} aria-hidden="true" />
             <div>
-              <h3>{filtered ? 'Nenhum anúncio para esta seleção' : 'Ainda não há anúncios publicados'}</h3>
+              <h3>
+                {isFavorites && !favorites.length
+                  ? 'Você ainda não salvou favoritos'
+                  : filtered
+                    ? 'Nenhum anúncio para esta seleção'
+                    : 'Ainda não há anúncios publicados'}
+              </h3>
               <p>
-                {filtered
-                  ? 'Experimente outra categoria ou procure pelo modelo da máquina.'
-                  : 'Os produtos aparecem aqui assim que uma loja publica. Você também pode consultar os códigos das peças no catálogo de referência.'}
+                {isFavorites && !favorites.length
+                  ? 'Use o coração na página de um anúncio para guardá-lo neste navegador.'
+                  : filtered
+                    ? 'Experimente outra categoria ou procure pelo modelo da máquina.'
+                    : 'Os produtos aparecem aqui assim que uma loja publica. Você também pode consultar os códigos das peças no catálogo de referência.'}
               </p>
               {filtered ? (
                 <Link className="ux-link" to="/marketplace">
