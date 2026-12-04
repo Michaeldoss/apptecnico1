@@ -26,7 +26,7 @@ export default function ProductCreate() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('produtos')
-        .select('id,nome,categoria,descricao,marca,modelo,preco,estoque,imagens_url,updated_at,peso_kg,altura_cm,largura_cm,comprimento_cm,peso_liquido_kg,caixas_por_quantidade')
+        .select('id,nome,categoria,descricao,marca,modelo,modelos_compativeis,preco,estoque,imagens_url,updated_at,peso_kg,altura_cm,largura_cm,comprimento_cm,peso_liquido_kg,caixas_por_quantidade')
         .eq('loja_id', user!.id)
         .eq('id', id!)
         .maybeSingle();
@@ -81,7 +81,12 @@ export default function ProductCreate() {
     let boxes;
     try{boxes=readBoxes(form);}catch(err){setProblem((err as Error).message);return;}
     if(measure('peso_kg')!==null && Number(measure('peso_liquido_kg'))>Number(measure('peso_kg'))){setProblem('Confira o peso líquido e o peso bruto da unidade.');return;}
+    const models = [...new Set(read('compatibilidade').split(/[,;\n]/).map(m=>m.trim()).filter(Boolean))];
+    if(models.length>40 || models.some(m=>m.length>80)){
+      setProblem('Informe até 40 modelos, com até 80 caracteres por modelo.'); return;
+    }
     const record = {
+      modelos_compativeis:models,
       caixas_por_quantidade:boxes, peso_liquido_kg:measure('peso_liquido_kg'),
       peso_kg:measure('peso_kg'), altura_cm:measure('altura_cm'), largura_cm:measure('largura_cm'), comprimento_cm:measure('comprimento_cm'),
       nome: read('nome'),
@@ -167,8 +172,13 @@ export default function ProductCreate() {
             <input name="marca" defaultValue={row?.marca ?? ''} />
           </label>
           <label>
-            Modelo ou compatibilidade
+            Modelo do produto
             <input name="modelo" defaultValue={row?.modelo ?? ''} />
+          </label>
+          <label className="ux-wide">
+            Máquinas compatíveis
+            <textarea name="compatibilidade" rows={2} maxLength={3240} placeholder="Um modelo por linha" defaultValue={row?.modelos_compativeis?.join('\n') ?? ''} />
+            <small>Informe apenas os modelos cuja compatibilidade você confirmou. Eles aparecem na busca por máquina.</small>
           </label>
           <label className="ux-wide">
             Descrição e condições

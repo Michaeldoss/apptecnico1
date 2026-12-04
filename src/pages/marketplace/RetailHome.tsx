@@ -1,3 +1,4 @@
+import { ShoppingTools } from './Discovery';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight, Package, Search, Store } from 'lucide-react';
@@ -198,6 +199,7 @@ export default function RetailHome() {
           </Link>
         ))}
       </nav>
+      <ShoppingTools />
       <section className="ret-tech">
         <h2>Compre por tecnologia</h2>
         <div>

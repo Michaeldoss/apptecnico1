@@ -7,7 +7,8 @@ import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/hooks/useCart';
 import { supabase } from '@/integrations/supabase/client';
 import { categoryLabel, publicPhoto, validProductId } from '@/lib/marketplace';
-import { formatCurrency } from '@/lib/format';
+import { Price } from './Discovery';
+import { CompareToggle, CompareBar } from './Compare';
 import FreightEstimate from '@/components/commerce/FreightEstimate';
 import Questions from './Questions';
 import MarketLayout, { OfferPhoto } from './MarketLayout';
@@ -24,7 +25,9 @@ function Listing({ id }: { id: string }) {
     queryFn: async () => {
       const { data: offer, error } = await supabase
         .from('marketplace_offers')
-        .select('id,loja_id,loja,cidade,estado,nome,preco,estoque,categoria,marca,modelo')
+        .select(
+          'id,loja_id,loja,cidade,estado,nome,preco,estoque,categoria,marca,modelo,modelos_compativeis,preco_anterior',
+        )
         .eq('id', id)
         .maybeSingle();
       if (error) throw error;
@@ -45,6 +48,7 @@ function Listing({ id }: { id: string }) {
       );
     },
   });
+  const compare = useMarketPreference(user?.id, 'compare');
   const favorites = useMarketPreference(user?.id, 'favorites');
   const [favoriteError, setFavoriteError] = useState(false);
   const seenId = query.data?.id;
@@ -115,7 +119,8 @@ function Listing({ id }: { id: string }) {
             {[p.cidade, p.estado].filter(Boolean).join(' / ') &&
               ' · ' + [p.cidade, p.estado].filter(Boolean).join(' / ')}
           </Link>
-          <strong className="mk-price">{formatCurrency(p.preco)}</strong>
+          <Price current={p.preco} previous={p.preco_anterior} />
+          <CompareToggle id={p.id} ids={compare} scope={user?.id} />
           {owned ? (
             <Link className="mk-primary" to={'/loja/products/create?editar=' + p.id}>
               Editar meu anúncio
@@ -182,6 +187,7 @@ function Listing({ id }: { id: string }) {
               ['Categoria', categoryLabel(p.categoria)],
               ['Marca', p.marca],
               ['Modelo', p.modelo],
+              ['Máquinas compatíveis informadas pela loja', p.modelos_compativeis?.join(', ')],
             ]
               .filter(([, v]) => v)
               .map(([k, v]) => (
@@ -191,6 +197,14 @@ function Listing({ id }: { id: string }) {
                 </div>
               ))}
           </dl>
+          {!p.modelos_compativeis?.length && (
+            <p>
+              A loja ainda não informou os modelos de máquina compatíveis.{' '}
+              <a className="ux-link" href="#perguntas">
+                Ver perguntas ao vendedor
+              </a>
+            </p>
+          )}
           {p.descricao && (
             <>
               <h2>Descrição</h2>
@@ -202,7 +216,10 @@ function Listing({ id }: { id: string }) {
           <FreightEstimate items={[{ id: p.id, quantity: qty }]} />
         )}
       </div>
-      <Questions product={p.id} seller={owned} />
+      <div id="perguntas">
+        <Questions product={p.id} seller={owned} />
+      </div>
+      <CompareBar />
     </>
   );
 }

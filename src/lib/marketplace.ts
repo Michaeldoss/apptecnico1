@@ -49,6 +49,9 @@ export type MarketOffer = {
   estoque: number | null;
   created_at: string;
   busca: string;
+  modelos_compativeis: string[];
+  modelos_busca: string[];
+  preco_anterior: number | null;
 };
 export type RequestStatus = 'requested' | 'available' | 'cancelled' | 'unavailable';
 export type MarketRequest = {

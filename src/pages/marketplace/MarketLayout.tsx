@@ -21,6 +21,7 @@ import { categoryOptions, publicPhoto } from '@/lib/marketplace';
 import { savePreference, useMarketPreference } from '@/lib/market-preferences';
 import './marketplace.css';
 import './market-retail.css';
+import './market-discovery.css';
 
 export function OfferPhoto({ src, name }: { src?: string | null; name: string }) {
   const [broken, setBroken] = useState('');
@@ -172,6 +173,7 @@ export default function MarketLayout({ children }: { children: ReactNode }) {
                 </div>
               </PopoverContent>
             </Popover>
+            <Link to="/marketplace?ofertas=1">Ofertas</Link>
             <Link to="/marketplace?estoque=1">Em estoque</Link>
             <Link to="/marketplace?categoria=equipamento-usado">Máquinas</Link>
             <Link to="/lojas-parceiras">Afiliados</Link>

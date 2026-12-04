@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { validProductId } from './marketplace';
 
-type Preference = 'favorites' | 'seen' | 'searches' | 'cep';
+type Preference = 'favorites' | 'compare' | 'seen' | 'searches' | 'cep';
 function key(scope: string | undefined, name: Preference) {
   return 'instalei.market.' + (scope || 'visitante') + '.' + name;
 }
@@ -26,13 +26,14 @@ function values(raw: string, name: Preference): string[] {
               ? v.length <= 100 && !!v.trim()
               : validProductId(v)),
       )
-      .slice(0, 40);
+      .slice(0, name === 'compare' ? 3 : 40);
   } catch {
     return [];
   }
 }
 export function savePreference(scope: string | undefined, name: Preference, value: string, toggle = false) {
   const previous = values(stored(scope, name), name);
+  if (name === 'compare' && !previous.includes(value) && previous.length >= 3 && value) return false;
   const others = previous.filter((v) => v !== value);
   const next = value && !(toggle && previous.includes(value)) ? [value, ...others] : value ? others : [];
   try {

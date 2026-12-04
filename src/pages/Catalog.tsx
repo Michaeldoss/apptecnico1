@@ -37,7 +37,9 @@ export default function Catalog({ mode = 'parts' }: { mode?: 'parts' | 'publish'
   const catalogUrl = (path: string) => (referral ? path + '?ref=' + encodeURIComponent(referral) : path);
   const inquiry = (subject: string, body: string) =>
     whatsappDraft(subject, referral ? body + '\n\nIndicação Instalei: ' + referral : body);
-  const [term, setTerm] = useState('');
+  const urlTerm = (params.get('q') || '').slice(0,100);
+  const [term, setTerm] = useState(urlTerm);
+  useEffect(() => setTerm(urlTerm), [urlTerm]);
   const match = (s: string) => fold(s).includes(fold(term.trim()));
   const references = products.filter((p) => match(p.nome + ' ' + p.codigo + ' ' + p.categoria));
   const ref = products.find((p) => p.codigo === codigo);

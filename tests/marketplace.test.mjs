@@ -73,6 +73,10 @@ test('marketplace groups listings and purchase requests by seller and keeps the 
     ]);
     await db.query('insert into instalei_partners.partner_offers values($1,$2)', [shopA, a]);
     await db.exec(sql);
+    const discovery = (await readdir(dir)).find((f) =>
+      f.endsWith('_marketplace_ofertas_compatibilidade.sql'),
+    );
+    await db.exec(await readFile(new URL(discovery, dir), 'utf8'));
     let reqA, reqB;
     await t.test('visitors browse only active listings and search without accents', async () => {
       await sign(null);
@@ -140,6 +144,43 @@ test('marketplace groups listings and purchase requests by seller and keeps the 
         'Compatível com este modelo.',
       );
     });
+    await t.test(
+      'storefront matches declared machines and only displays observed in-stock price drops',
+      async () => {
+        await db.exec('reset role');
+        const previous = async () =>
+          (await read('select preco_anterior from marketplace_offers where id=$1', [a]))[0]?.preco_anterior ??
+          null;
+        assert.equal(await previous(), null);
+        await db.query(
+          "update produtos set modelos_compativeis=array['Pólar-1801'],preco_anterior_publicado=199 where id=$1",
+          [a],
+        );
+        assert.equal(await previous(), null);
+        assert.equal(
+          (await read("select id from marketplace_offers where modelos_busca @> array['polar1801']"))[0].id,
+          a,
+        );
+        await db.query('update produtos set preco=30 where id=$1', [a]);
+        assert.equal(Number(await previous()), 35.5);
+        await db.query('update produtos set estoque=1 where id=$1', [a]);
+        assert.equal(Number(await previous()), 35.5);
+        await db.query('update produtos set estoque=0 where id=$1', [a]);
+        assert.equal(await previous(), null);
+        await db.query('update produtos set estoque=3,preco=25 where id=$1', [a]);
+        assert.equal(await previous(), null);
+        await db.query('update produtos set preco=20 where id=$1', [a]);
+        assert.equal(Number(await previous()), 25);
+        await db.query('update produtos set preco=22 where id=$1', [a]);
+        assert.equal(await previous(), null);
+        await db.query('update produtos set nome=$1,preco=19 where id=$2', ['Novo produto', a]);
+        assert.equal(await previous(), null);
+        await assert.rejects(
+          db.query("update produtos set modelos_compativeis=array[''] where id=$1", [a]),
+          /modelos/,
+        );
+      },
+    );
   } finally {
     await db.close();
   }

@@ -1024,6 +1024,9 @@ export type Database = {
       }
       produtos: {
         Row: {
+          modelos_compativeis: string[]
+          preco_anterior_publicado: number | null
+          preco_reduzido_em: string | null
           peso_liquido_kg: number | null
           caixas_por_quantidade: Json
           peso_kg: number | null
@@ -1045,6 +1048,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          modelos_compativeis?: string[]
           peso_liquido_kg?: number | null
           caixas_por_quantidade?: Json
           peso_kg?: number | null
@@ -1066,6 +1070,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          modelos_compativeis?: string[]
           peso_liquido_kg?: number | null
           caixas_por_quantidade?: Json
           peso_kg?: number | null

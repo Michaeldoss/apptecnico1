@@ -42,6 +42,7 @@ const OrderAlerts=React.lazy(()=>import('@/pages/OrderAlerts'));
 const OrderInbox=React.lazy(()=>import('@/pages/OrderInbox'));
 const Contacts=React.lazy(()=>import('@/pages/technician/Contacts'));
 const MarketSeller = React.lazy(() => import('@/pages/marketplace/MarketSeller'));
+const MarketCompare = React.lazy(() => import('@/pages/marketplace/Compare'));
 const MarketHome = React.lazy(() => import('@/pages/marketplace/MarketHome'));
 const MarketProduct = React.lazy(() => import('@/pages/marketplace/MarketProduct'));
 const MarketBasket = React.lazy(() => import('@/pages/marketplace/MarketBasket'));
@@ -130,6 +131,7 @@ function App() {
               <Route path="/catalogo-de-pecas" element={<Catalog mode="parts"/>} />
               <Route path="/store/product/:codigo" element={<Catalog mode="reference"/>} />
               <Route path="/marketplace" element={<MarketHome/>} />
+              <Route path="/marketplace/comparar" element={<MarketCompare/>}/>
               <Route path="/marketplace/vender" element={<MarketSeller/>}/>
               <Route path="/marketplace/produto/:id" element={<MarketProduct/>}/>
               <Route path="/produto/:id" element={<MarketProduct/>}/>

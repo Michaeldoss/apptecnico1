@@ -6,7 +6,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Boxes, ChevronLeft, ChevronRight, Store } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { categoryOptions, categoryLabel, normalizeSearch, validProductId } from '@/lib/marketplace';
-import { formatCurrency } from '@/lib/format';
+import { DetailedFilters, Price, readPrice, modelKey } from './Discovery';
+import { CompareToggle, CompareBar } from './Compare';
+import ReferenceMatches from './ReferenceMatches';
 import MarketLayout, { OfferPhoto, SellLink } from './MarketLayout';
 
 const pageSize = 12;
@@ -14,6 +16,17 @@ export default function MarketHome() {
   const [params, setParams] = useSearchParams();
   const { user } = useAuth();
   const favorites = useMarketPreference(user?.id, 'favorites');
+  const compare = useMarketPreference(user?.id, 'compare');
+  const deals = params.get('ofertas') === '1';
+  const min = readPrice(params.get('min')),
+    max = readPrice(params.get('max'));
+  const brand = (params.get('marca') || '').trim().slice(0, 80);
+  const machine = (params.get('maquina') || '').trim().slice(0, 80);
+  const invalid =
+    Number.isNaN(min) ||
+    Number.isNaN(max) ||
+    (min !== null && max !== null && min > max) ||
+    (!!machine && !modelKey(machine));
   const isFavorites = params.get('lista') === 'favoritos';
   const term = (params.get('q') || '').trim().slice(0, 100);
   const category = params.get('categoria') || '';
@@ -29,19 +42,42 @@ export default function MarketHome() {
     setParams(next);
   }
   const results = useQuery({
-    queryKey: ['market-offers', term, category, shop, sort, page, available, isFavorites ? favorites : null],
+    queryKey: [
+      'market-offers',
+      term,
+      category,
+      shop,
+      sort,
+      page,
+      available,
+      deals,
+      params.get('min'),
+      params.get('max'),
+      brand,
+      machine,
+      isFavorites ? favorites : null,
+    ],
     queryFn: async () => {
+      if (invalid) return { offers: [], count: 0 };
       let query = supabase
         .from('marketplace_offers')
-        .select('id,nome,preco,estoque,categoria,marca,modelo,capa,loja,loja_id,cidade,estado', {
-          count: 'exact',
-        });
+        .select(
+          'id,nome,preco,estoque,categoria,marca,modelo,capa,loja,loja_id,cidade,estado,preco_anterior,modelos_compativeis',
+          {
+            count: 'exact',
+          },
+        );
       if (isFavorites && !favorites.length) return { offers: [], count: 0 };
       if (isFavorites) query = query.in('id', favorites);
       if (term)
         for (const word of normalizeSearch(term).split(/\s+/).slice(0, 10)) {
           query = query.ilike('busca', '%' + word.replace(/[\\%_]/g, '\\$&') + '%');
         }
+      if (deals) query = query.not('preco_anterior', 'is', null);
+      if (min !== null) query = query.gte('preco', min);
+      if (max !== null) query = query.lte('preco', max);
+      if (brand) query = query.ilike('marca', '%' + brand.replace(/[\\%_]/g, '\\$&') + '%');
+      if (machine) query = query.contains('modelos_busca', [modelKey(machine)]);
       if (category) query = query.eq('categoria', category);
       if (shop && !validProductId(shop)) return { offers: [], count: 0 };
       if (shop) query = query.eq('loja_id', shop);
@@ -68,7 +104,19 @@ export default function MarketHome() {
       return data;
     },
   });
-  const filtered = !!(term || category || shop || available || isFavorites || page > 1);
+  const filtered = !!(
+    term ||
+    category ||
+    shop ||
+    available ||
+    isFavorites ||
+    deals ||
+    min !== null ||
+    max !== null ||
+    brand ||
+    machine ||
+    page > 1
+  );
   return (
     <MarketLayout>
       {!filtered ? (
@@ -79,14 +127,20 @@ export default function MarketHome() {
           <h1>
             {isFavorites
               ? 'Meus favoritos'
-              : term
-                ? 'Resultados para “' + term + '”'
-                : shop
-                  ? seller.data?.nome_empresa || 'Anúncios da loja'
-                  : category
-                    ? categoryLabel(category)
-                    : 'Anúncios disponíveis'}
+              : deals
+                ? 'Ofertas das lojas'
+                : machine
+                  ? 'Peças para ' + machine
+                  : term
+                    ? 'Resultados para “' + term + '”'
+                    : shop
+                      ? seller.data?.nome_empresa || 'Anúncios da loja'
+                      : category
+                        ? categoryLabel(category)
+                        : 'Anúncios disponíveis'}
           </h1>
+          {deals && <p>Anúncios em estoque cujo preço caiu nos últimos 30 dias.</p>}
+          {machine && <p>Compatibilidade informada pela loja para este modelo.</p>}
           {seller.data && <p>{[seller.data.cidade, seller.data.estado].filter(Boolean).join(' · ')}</p>}
         </div>
       )}
@@ -133,7 +187,10 @@ export default function MarketHome() {
             </Link>
           )}
         </div>
-        {results.isPending ? (
+        <DetailedFilters key={params.toString()} params={params} apply={setParams} />
+        {invalid ? (
+          <p role="alert">Confira o modelo e os limites de preço nos filtros.</p>
+        ) : results.isPending ? (
           <p role="status">Carregando anúncios…</p>
         ) : results.isError ? (
           <p role="alert">
@@ -153,7 +210,7 @@ export default function MarketHome() {
                   <div className="mk-card-info">
                     <small>{categoryLabel(o.categoria)}</small>
                     <h3>{o.nome}</h3>
-                    <strong>{formatCurrency(o.preco)}</strong>
+                    <Price current={o.preco} previous={o.preco_anterior} />
                     <span>{(o.estoque ?? 0) > 0 ? 'Em estoque' : 'Esgotado'}</span>
                   </div>
                 </Link>
@@ -161,6 +218,7 @@ export default function MarketHome() {
                   <Store size={15} />
                   {o.loja}
                 </Link>
+                <CompareToggle id={o.id} scope={user?.id} ids={compare} />
               </article>
             ))}
           </div>
@@ -171,9 +229,11 @@ export default function MarketHome() {
               <h3>
                 {isFavorites && !favorites.length
                   ? 'Você ainda não salvou favoritos'
-                  : filtered
-                    ? 'Nenhum anúncio para esta seleção'
-                    : 'Ainda não há anúncios publicados'}
+                  : deals
+                    ? 'Nenhuma oferta para esta seleção'
+                    : filtered
+                      ? 'Nenhum anúncio para esta seleção'
+                      : 'Ainda não há anúncios publicados'}
               </h3>
               <p>
                 {isFavorites && !favorites.length
@@ -182,6 +242,13 @@ export default function MarketHome() {
                     ? 'Experimente outra categoria ou procure pelo modelo da máquina.'
                     : 'Os produtos aparecem aqui assim que uma loja publica. Você também pode consultar os códigos das peças no catálogo de referência.'}
               </p>
+              {machine && (
+                <p>
+                  <Link className="ux-link" to={'/marketplace?' + new URLSearchParams({ q: machine })}>
+                    Procurar “{machine}” nos anúncios
+                  </Link>
+                </p>
+              )}
               {filtered ? (
                 <Link className="ux-link" to="/marketplace">
                   Ver todos os anúncios
@@ -212,6 +279,10 @@ export default function MarketHome() {
           </nav>
         )}
       </section>
+      {results.isSuccess && results.data.count === 0 && !invalid && !isFavorites && !shop && !deals && (
+        <ReferenceMatches term={term || machine} />
+      )}
+      <CompareBar />
     </MarketLayout>
   );
 }
