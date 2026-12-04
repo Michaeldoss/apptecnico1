@@ -218,10 +218,10 @@ export default function Index() {
                 <br /> uma peça?
               </h2>
               <p>
-                Consulte o catálogo e confira as peças para o seu equipamento.
+                Encontre anúncios de lojas de impressão e compare peças para o seu equipamento.
               </p>
-              <Link to="/store" className="btn ink-button">
-                Ver catálogo de peças <ArrowRight />
+              <Link to="/marketplace" className="btn ink-button">
+                Acessar Marketplace <ArrowRight />
               </Link>
             </div>
           </section>

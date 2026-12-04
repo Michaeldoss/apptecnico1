@@ -1,3 +1,4 @@
+import type { MarketOffer, MarketRequest } from '@/lib/marketplace';
 import type { MediationCase, MediationEntry } from '@/types/mediation'
 import type { Job, JobDraft, Application, JobMessage } from '@/types/opportunities'
 import type {StoreOrder,StoreParcel} from '@/types/shopOrders'
@@ -18,6 +19,8 @@ export type Database = {
   }
   public: {
     Tables: {
+      marketplace_questions: { Row: { id:string; shop_id:string; buyer_id:string; product_id:string; product_name:string; question:string; answer:string|null; created_at:string; answered_at:string|null }; Insert:never; Update:never; Relationships:[] }
+      marketplace_requests: { Row: MarketRequest; Insert: never; Update: never; Relationships: [] }
       vagas: {
         Row: Job & {empresa_id:string}
         Insert: JobDraft & {id?:string}
@@ -1619,6 +1622,7 @@ export type Database = {
       }
     }
     Views: {
+      marketplace_offers: { Row: MarketOffer; Relationships: [] }
       rastreio_os: {
         Row: Pick<Database["public"]["Tables"]["ordens_servico"]["Row"], "id" | "cliente_id" | "tecnico_id" | "titulo" | "descricao" | "status" | "endereco_servico" | "data_agendada" | "created_at" | "valor_total" | "categoria" | "avaliacao" | "versao_etapa" | "aceite_final_em" | "updated_at" | "data_conclusao" | "valor_servico"> & { etapa_anterior:string | null; cotacao: string | null; financeiro: string; valor_retido: number | null; valor_tecnico:number|null; valor_cliente:number|null; taxa_decisao:string|null; houve_chegada:boolean;mediacao_ativa:string|null }
         Relationships: []
@@ -1675,6 +1679,10 @@ export type Database = {
       }
     }
     Functions: {
+      marketplace_ask: { Args: {p_id:string; p_product:string; p_question:string}; Returns: undefined }
+      marketplace_answer: { Args: {p_id:string; p_answer:string}; Returns: undefined }
+      marketplace_request: { Args: {p_batch: string; p_lines: Json}; Returns: undefined }
+      marketplace_request_update: { Args: {p_id: string; p_status: string}; Returns: undefined }
       pode_revisar_mediacao_os:{Args:Record<never,never>;Returns:boolean}
       estado_acesso_mediacao_os:{Args:Record<never,never>;Returns:string}
       ativar_revisao_os:{Args:Record<never,never>;Returns:undefined}

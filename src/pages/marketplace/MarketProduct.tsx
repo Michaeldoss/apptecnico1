@@ -1,0 +1,202 @@
+import { useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { ChevronLeft, ShoppingCart, Store } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import { useCart } from '@/hooks/useCart';
+import { supabase } from '@/integrations/supabase/client';
+import { categoryLabel, publicPhoto, validProductId } from '@/lib/marketplace';
+import { formatCurrency } from '@/lib/format';
+import FreightEstimate from '@/components/commerce/FreightEstimate';
+import Questions from './Questions';
+import MarketLayout, { OfferPhoto } from './MarketLayout';
+
+function Listing({ id }: { id: string }) {
+  const [params] = useSearchParams();
+  const [photo, setPhoto] = useState(0);
+  const [qty, setQty] = useState(1);
+  const { user } = useAuth();
+  const { addToCart, cart } = useCart();
+  const navigate = useNavigate();
+  const query = useQuery({
+    queryKey: ['market-detail', id],
+    queryFn: async () => {
+      const { data: offer, error } = await supabase
+        .from('marketplace_offers')
+        .select('id,loja_id,loja,cidade,estado,nome,preco,estoque,categoria,marca,modelo')
+        .eq('id', id)
+        .maybeSingle();
+      if (error) throw error;
+      if (!offer) return null;
+      const { data: detail, error: detailError } = await supabase
+        .from('produtos')
+        .select('imagens_url,descricao')
+        .eq('id', id)
+        .eq('ativo', true)
+        .maybeSingle();
+      if (detailError) throw detailError;
+      return (
+        detail && {
+          ...offer,
+          descricao: detail.descricao,
+          photos: Array.isArray(detail.imagens_url) ? detail.imagens_url.filter(publicPhoto) : [],
+        }
+      );
+    },
+  });
+  if (query.isPending) return <p role="status">Abrindo anúncio…</p>;
+  if (query.isError)
+    return (
+      <p role="alert">
+        Não foi possível carregar o anúncio.{' '}
+        <button className="ux-link" onClick={() => void query.refetch()}>
+          Tentar novamente
+        </button>
+      </p>
+    );
+  const p = query.data;
+  if (!p) return <h1>Anúncio indisponível</h1>;
+  const stock = p.estoque ?? 0;
+  const ref = params.get('ref');
+  const selected = cart.items.find((item) => item.product.id === p.id)?.quantity ?? 0;
+  const owned = user?.id === p.loja_id;
+  function buy() {
+    const url = new URLSearchParams({ produto: id, qtd: String(qty) });
+    if (validProductId(ref)) url.set('ref', ref);
+    navigate('/checkout?' + url);
+  }
+  return (
+    <>
+      <div className="mk-detail">
+        <section className="mk-gallery" aria-label="Fotos do produto">
+          <div className="mk-main-photo">
+            <OfferPhoto src={p.photos[photo]} name={p.nome} />
+          </div>
+          {p.photos.length > 1 && (
+            <div className="mk-thumbs">
+              {p.photos.map((src, i) => (
+                <button
+                  key={i}
+                  aria-label={'Ver foto ' + (i + 1)}
+                  aria-pressed={i === photo}
+                  onClick={() => setPhoto(i)}
+                >
+                  <img src={src} alt="" />
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+        <section className="mk-buy">
+          <Link to={'/marketplace?categoria=' + encodeURIComponent(p.categoria ?? '')}>
+            {categoryLabel(p.categoria)}
+          </Link>
+          <h1>{p.nome}</h1>
+          <Link className="mk-seller-link" to={'/marketplace?loja=' + p.loja_id}>
+            <Store size={16} />
+            {p.loja}{' '}
+            {[p.cidade, p.estado].filter(Boolean).join(' / ') &&
+              ' · ' + [p.cidade, p.estado].filter(Boolean).join(' / ')}
+          </Link>
+          <strong className="mk-price">{formatCurrency(p.preco)}</strong>
+          {owned ? (
+            <Link className="mk-primary" to={'/loja/products/create?editar=' + p.id}>
+              Editar meu anúncio
+            </Link>
+          ) : stock > 0 ? (
+            <>
+              <label>
+                Quantidade{' '}
+                <input
+                  type="number"
+                  min="1"
+                  max={Math.min(stock, 999999)}
+                  value={qty || ''}
+                  onChange={(e) => setQty(Number(e.target.value))}
+                />
+              </label>
+              <small>
+                {stock} {stock === 1 ? 'unidade disponível' : 'unidades disponíveis'}
+              </small>
+              <p className="mk-finance-note">
+                O pagamento protegido ainda está indisponível. Você pode enviar um pré-pedido à loja sem
+                cobrança.
+              </p>
+              <button
+                className="mk-primary"
+                disabled={!Number.isInteger(qty) || qty < 1 || qty > Math.min(stock, 999999)}
+                onClick={buy}
+              >
+                Revisar compra
+              </button>
+              <button
+                className="mk-secondary"
+                disabled={!Number.isInteger(qty) || qty < 1 || qty + selected > Math.min(stock, 999999)}
+                onClick={() =>
+                  addToCart(
+                    {
+                      id: p.id,
+                      nome: p.nome,
+                      preco: p.preco,
+                      quantidadeEstoque: stock,
+                      imagemPrincipal: p.photos[0]?.startsWith('https://') ? p.photos[0] : '',
+                      vendorName: p.loja,
+                      tipoEquipamento: [],
+                      referral: validProductId(ref) ? ref : undefined,
+                    },
+                    qty,
+                  )
+                }
+              >
+                <ShoppingCart size={17} /> Adicionar ao carrinho
+              </button>
+              {selected > 0 && <Link to="/carrinho">Ver carrinho ({selected} deste produto)</Link>}
+            </>
+          ) : (
+            <p className="mk-finance-note">Produto esgotado</p>
+          )}
+        </section>
+      </div>
+      <div className="mk-columns">
+        <section className="mk-panel">
+          <h2>Características do produto</h2>
+          <dl>
+            {[
+              ['Categoria', categoryLabel(p.categoria)],
+              ['Marca', p.marca],
+              ['Modelo', p.modelo],
+            ]
+              .filter(([, v]) => v)
+              .map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+          </dl>
+          {p.descricao && (
+            <>
+              <h2>Descrição</h2>
+              <p className="mk-description">{p.descricao}</p>
+            </>
+          )}
+        </section>
+        {!owned && stock > 0 && Number.isInteger(qty) && qty >= 1 && qty <= Math.min(stock, 999999) && (
+          <FreightEstimate items={[{ id: p.id, quantity: qty }]} />
+        )}
+      </div>
+      <Questions product={p.id} seller={owned} />
+    </>
+  );
+}
+export default function MarketProduct() {
+  const { id } = useParams();
+  return (
+    <MarketLayout>
+      <Link to="/marketplace" className="mk-back">
+        <ChevronLeft size={16} /> Voltar ao Marketplace
+      </Link>
+      {validProductId(id ?? null) && id ? <Listing key={id} id={id} /> : <h1>Anúncio indisponível</h1>}
+    </MarketLayout>
+  );
+}

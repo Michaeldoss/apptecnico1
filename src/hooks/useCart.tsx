@@ -1,13 +1,13 @@
 
 import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
-import { MarketplaceProduct, Cart, CartItem } from '@/types/marketplace';
+import { Cart, CartItem } from '@/types/marketplace';
 import { toast } from '@/hooks/use-toast';
 
 interface CartContextType {
   cart: Cart;
   addToCart: (product: CartItem['product'], quantity?: number) => void;
   removeFromCart: (productId: string) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
+  updateQuantity: (productId: string, quantity: number, available?: number) => void;
   clearCart: () => void;
   getCartTotal: () => number;
   getCartItemCount: () => number;
@@ -33,6 +33,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [cart]);
 
   const addToCart = (product: CartItem['product'], quantity: number = 1) => {
+    if (!Number.isSafeInteger(quantity) || quantity < 1) return;
     setCart(prevCart => {
       const existingItemIndex = prevCart.items.findIndex(item => item.product.id === product.id);
       let newItems: CartItem[];
@@ -54,6 +55,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
         newItems[existingItemIndex] = {
           ...newItems[existingItemIndex],
+          product: { ...product, referral: newItems[existingItemIndex].product.referral || product.referral },
           quantity: newQuantity,
           subtotal: newQuantity * product.preco
         };
@@ -111,7 +113,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
-  const updateQuantity = (productId: string, quantity: number) => {
+  const updateQuantity = (productId: string, quantity: number, available?: number) => {
+    if (!Number.isSafeInteger(quantity)) return;
     if (quantity <= 0) {
       removeFromCart(productId);
       return;
@@ -120,7 +123,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setCart(prevCart => {
       const newItems = prevCart.items.map(item => {
         if (item.product.id === productId) {
-          if (quantity > item.product.quantidadeEstoque) {
+          if (quantity > (available ?? item.product.quantidadeEstoque)) {
             toast({
               title: "Estoque insuficiente",
               description: `Apenas ${item.product.quantidadeEstoque} unidades disponíveis.`,
@@ -131,6 +134,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
           
           return {
             ...item,
+            product: { ...item.product, quantidadeEstoque: available ?? item.product.quantidadeEstoque },
             quantity,
             subtotal: quantity * item.product.preco
           };

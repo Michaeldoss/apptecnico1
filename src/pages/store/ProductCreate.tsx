@@ -6,35 +6,14 @@ import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import StoreLayout from '@/components/layout/StoreLayout';
 import { prepareProductPhoto } from '@/lib/productPhoto';
-import type { ProductCategory } from '@/types/marketplace';
+import { categoryOptions } from '@/lib/marketplace';
 const packageFields = [
   {key:'peso_kg',label:'Peso embalado (kg)',step:'0.001'},
   {key:'altura_cm',label:'Altura (cm)',step:'0.01'},
   {key:'largura_cm',label:'Largura (cm)',step:'0.01'},
   {key:'comprimento_cm',label:'Comprimento (cm)',step:'0.01'},
 ] as const;
-const categoryOptions: { value: ProductCategory; label: string }[] = [
-  { value: 'damper', label: 'Dampers' },
-  { value: 'capping', label: 'Cappings' },
-  { value: 'wiper', label: 'Wipers' },
-  { value: 'flat-cable', label: 'Flat Cables' },
-  { value: 'cabeca-impressao', label: 'Cabeças de Impressão' },
-  { value: 'filtros', label: 'Filtros' },
-  { value: 'rolos', label: 'Rolos' },
-  { value: 'placas', label: 'Placas' },
-  { value: 'motores', label: 'Motores' },
-  { value: 'sensores', label: 'Sensores' },
-  { value: 'fusores', label: 'Fusores' },
-  { value: 'bombas', label: 'Bombas' },
-  { value: 'correias', label: 'Correias' },
-  { value: 'pecas-uv', label: 'Peças UV' },
-  { value: 'pecas-dtf', label: 'Peças DTF' },
-  { value: 'eco-solvente', label: 'Eco-solvente' },
-  { value: 'sublimacao', label: 'Sublimação' },
-  { value: 'cnc', label: 'CNC' },
-  { value: 'equipamento-usado', label: 'Máquina usada' },
-  { value: 'outros', label: 'Outros' },
-];
+
 
 export default function ProductCreate() {
   const { user } = useAuth();

@@ -1,3 +1,5 @@
+import Questions from '@/pages/marketplace/Questions';
+import Requests from '@/pages/marketplace/Requests';
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useStoreOrders } from "@/hooks/useStoreOrders";
@@ -125,6 +127,8 @@ export default function CompanyOrders({ buyer = false }: { buyer?: boolean }) {
           : "Acompanhe as vendas recebidas pelo Instalei e o envio de cada pedido."
       }
     >
+      <Requests buyer={buyer}/>
+      <Questions seller={!buyer}/>
       {orders.isLoading ? (
         <p role="status">Consultando pedidos…</p>
       ) : orders.isError ? (
@@ -143,11 +147,10 @@ export default function CompanyOrders({ buyer = false }: { buyer?: boolean }) {
               : "Sua loja ainda não recebeu pedidos"}
           </h2>
           <p>
-            O checkout com pagamento protegido está em preparação. As cotações
-            continuam disponíveis no catálogo.
+            Os pedidos com pagamento confirmado e o acompanhamento das entregas aparecem aqui.
           </p>
-          <Link className="ux-link" to={buyer ? "/store" : "/loja/products"}>
-            {buyer ? "Ver catálogo" : "Ver meus produtos"}
+          <Link className="ux-link" to={buyer ? "/marketplace" : "/loja/products"}>
+            {buyer ? "Explorar Marketplace" : "Ver meus anúncios"}
           </Link>
         </section>
       ) : (

@@ -34,7 +34,7 @@ for (const [area, role] of Object.entries(profiles)) {
         if ([...Object.keys(profiles), 'store'].some(prefix => path.startsWith('/' + prefix + '/'))) {
           assert.ok(route.protected, path);
           assert.equal(route.role, role, path);
-        } else if (path !== '/oportunidades') {
+        } else if (!['/oportunidades','/marketplace'].includes(path)) {
           assert.ok(route.protected, path);
         }
       }

@@ -26,7 +26,7 @@ const formatted = (cep: string) =>
 
 export default function FreightEstimate({ items }: { items: Item[] }) {
   const { user, userType, isLoading } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   if (isLoading || (user && !userType))
     return <p role="status">Carregando endereço de entrega…</p>;
   const area = areaForRole(userType);
@@ -35,7 +35,7 @@ export default function FreightEstimate({ items }: { items: Item[] }) {
       <section className="ux-order-sheet">
         <h3>Frete e prazo</h3>
         {!user ? (
-          <Link className="ux-link" to="/login" state={{ from: { pathname } }}>
+          <Link className="ux-link" to="/login" state={{ from: { pathname, search } }}>
             Entrar para consultar o frete
           </Link>
         ) : (

@@ -41,6 +41,10 @@ const OrderTracking=React.lazy(()=>import('@/pages/OrderTracking'));
 const OrderAlerts=React.lazy(()=>import('@/pages/OrderAlerts'));
 const OrderInbox=React.lazy(()=>import('@/pages/OrderInbox'));
 const Contacts=React.lazy(()=>import('@/pages/technician/Contacts'));
+const MarketSeller = React.lazy(() => import('@/pages/marketplace/MarketSeller'));
+const MarketHome = React.lazy(() => import('@/pages/marketplace/MarketHome'));
+const MarketProduct = React.lazy(() => import('@/pages/marketplace/MarketProduct'));
+const MarketBasket = React.lazy(() => import('@/pages/marketplace/MarketBasket'));
 const Catalog = React.lazy(() => import('@/pages/Catalog'));
 const CategoryPage = React.lazy(() => import('@/pages/store/CategoryPage'));
 const Services = React.lazy(() => import('@/pages/Services'));
@@ -122,17 +126,19 @@ function App() {
               <Route path="/lojas-parceiras" element={<PartnerMarket mode="directory" />} />
               <Route path="/lojas-parceiras/:shopId" element={<PartnerMarket mode="shop" />} />
               <Route path="/indicacao/:linkId" element={<PartnerMarket mode="referral" />} />
-              <Route path="/store" element={<Catalog mode="parts"/>} />
+              <Route path="/store" element={<MarketHome/>} />
+              <Route path="/catalogo-de-pecas" element={<Catalog mode="parts"/>} />
               <Route path="/store/product/:codigo" element={<Catalog mode="reference"/>} />
-              <Route path="/marketplace" element={<Catalog mode="parts"/>} />
-              <Route path="/marketplace/produto/:id" element={<Catalog mode="item"/>}/>
-              <Route path="/produto/:id" element={<Catalog mode="item"/>}/>
+              <Route path="/marketplace" element={<MarketHome/>} />
+              <Route path="/marketplace/vender" element={<MarketSeller/>}/>
+              <Route path="/marketplace/produto/:id" element={<MarketProduct/>}/>
+              <Route path="/produto/:id" element={<MarketProduct/>}/>
               <Route path="/minhas-compras" element={<ProtectedRoute><CompanyOrders buyer /></ProtectedRoute>}/>
-              <Route path="/carrinho" element={<Catalog mode="cart"/>}/>
-              <Route path="/checkout" element={<Catalog mode="cart"/>}/>
+              <Route path="/carrinho" element={<MarketBasket/>}/>
+              <Route path="/checkout" element={<MarketBasket review/>}/>
               <Route path="/store/register" element={<Navigate to="/loja/register" replace/>}/>
               <Route path="/store/category/:categorySlug" element={<CategoryPage />} />
-              <Route path="/sell-equipment" element={<Catalog mode="machines"/>} />
+              <Route path="/sell-equipment" element={<Navigate to="/marketplace?categoria=equipamento-usado" replace/>} />
               <Route path="/sell-equipment/create" element={<Catalog mode="publish"/>} />
               <Route path="/services" element={<Services />} />
               <Route path="/servicos" element={<Services />} />

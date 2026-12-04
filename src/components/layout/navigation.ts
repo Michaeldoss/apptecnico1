@@ -55,6 +55,7 @@ const item = (label: string, to: string, icon: LucideIcon, ...aliases: string[])
 });
 
 export const publicMenu: MenuGroup[] = [
+  { label: 'Marketplace', items: [item('Marketplace', '/marketplace', ShoppingBag, '/store')] },
   {
     label: 'Assistência',
     items: [
@@ -67,7 +68,7 @@ export const publicMenu: MenuGroup[] = [
   {
     label: 'Equipamentos',
     items: [
-      item('Catálogo de peças', '/store', Boxes),
+      item('Catálogo de referência', '/catalogo-de-pecas', Boxes),
       item('Lojas com afiliados', '/lojas-parceiras', Handshake),
       item('Compra e venda de máquinas', '/sell-equipment', Store),
       item('Anunciar equipamento', '/sell-equipment/create', Plus),
@@ -135,6 +136,7 @@ export const areas: Record<Area, { label: string; home: string; profile: string;
           item('Carteira', '/cliente/carteira', Wallet),
           item('Prontuário técnico', '/cliente/clientes', UsersRound),
           item('Relatórios', '/cliente/relatorios', ChartColumn),
+          item('Marketplace', '/marketplace', Store),
           item('Minhas compras', '/minhas-compras', ShoppingBag),
           item('Vagas e oportunidades', '/oportunidades', BriefcaseBusiness),
           item('Vagas da minha empresa', '/oportunidades/empresa', Store),
@@ -178,6 +180,7 @@ export const areas: Record<Area, { label: string; home: string; profile: string;
           item('Minhas candidaturas', '/oportunidades/candidaturas', FileText),
           item('Ganhos', '/tecnico/pagamentos', Wallet, '/tecnico/payments'),
           item('Planos', '/tecnico/planos', BadgeCheck, '/tecnico/subscription'),
+          item('Marketplace', '/marketplace', Store),
           item('Minhas compras', '/minhas-compras', ShoppingBag),
           item('Afiliados', '/tecnico/afiliados', Handshake),
           item('Meu perfil', '/tecnico/perfil', UserRound, '/tecnico/profile'),
@@ -210,6 +213,7 @@ export const areas: Record<Area, { label: string; home: string; profile: string;
           item('Financeiro', '/loja/financeiro', Wallet, '/loja/financial'),
           item('Avaliações', '/loja/avaliacoes', BadgeCheck),
           item('Afiliados', '/loja/afiliados', Handshake),
+          item('Marketplace', '/marketplace', Store),
           item('Minhas compras', '/minhas-compras', ShoppingBag),
           item('Perfil da loja', '/loja/profile', Store, '/store/profile'),
           item('Configurações', '/loja/configuracoes', Settings),
@@ -291,14 +295,15 @@ export function destinationAfterLogin(role: string, requested?: string) {
   const path = requested.split(/[?#]/)[0];
   if (/^\/(?:lojas-parceiras|indicacao|marketplace\/produto|produto)\/[a-f0-9-]{36}$/i.test(path)) return requested;
   if (path === '/oportunidades' || /^\/oportunidades\/(?:[0-9a-f-]{36}|candidaturas|empresa(?:\/(?:nova|[0-9a-f-]{36}(?:\/editar)?))?)$/i.test(path)) return requested;
-  if (['/lojas-parceiras','/minhas-compras','/carrinho','/checkout'].includes(path)) return requested;
+  if (['/marketplace','/marketplace/vender','/lojas-parceiras','/minhas-compras','/carrinho','/checkout'].includes(path)) return requested;
   return activePage(areas[area].groups, path) ? requested : areas[area].home;
 }
 export const extraPages = [
   item('Recuperar senha', '/forgot-password', UserRound),
-  item('Minha lista de cotação', '/carrinho', ShoppingBag, '/checkout'),
+  item('Carrinho', '/carrinho', ShoppingBag),
+  item('Revisar compra', '/checkout', ShoppingBag),
   item('Privacidade', '/privacy', ShieldCheck),
   item('Termos de uso', '/terms', FileText),
-  item('Marketplace', '/marketplace', Store),
+  item('Central do vendedor', '/marketplace/vender', Store),
   item('Início', '/', Compass),
 ];

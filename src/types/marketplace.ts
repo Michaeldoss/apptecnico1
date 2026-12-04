@@ -80,7 +80,7 @@ export type EquipmentType =
   | 'Outros';
 
 export interface CartItem {
-  product: Pick<MarketplaceProduct, 'id'|'nome'|'preco'|'imagemPrincipal'|'quantidadeEstoque'|'vendorName'|'tipoEquipamento'>;
+  product: Pick<MarketplaceProduct, 'id'|'nome'|'preco'|'imagemPrincipal'|'quantidadeEstoque'|'vendorName'|'tipoEquipamento'> & { referral?: string };
   quantity: number;
   subtotal: number;
 }

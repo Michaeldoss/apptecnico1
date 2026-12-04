@@ -211,6 +211,7 @@ function Referral({ id }: { id: string }) {
           {o.shop}
         </Link>
         <h2>{o.product}</h2>
+        <Link className="ux-link" to={'/marketplace/produto/' + o.product_id + '?ref=' + id}>Ver anúncio no Marketplace</Link>
         <OfferPhoto offer={o} />
         <p>{o.description}</p>
         <strong>{formatCurrency(o.price)}</strong>
