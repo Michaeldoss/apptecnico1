@@ -6,8 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import StoreLayout from '@/components/layout/StoreLayout';
 import { prepareProductPhoto } from '@/lib/productPhoto';
-import { categoryOptions, categoryGroups, productTypes } from '@/lib/marketplace';
-import type { ProductCategory } from '@/types/marketplace';
+import { categoryOptions, categoryGroups, normalizeSearch, typesForCategory } from '@/lib/marketplace';
 const packageFields = [
   {key:'peso_kg',label:'Peso embalado (kg)',step:'0.001'},
   {key:'altura_cm',label:'Altura (cm)',step:'0.01'},
@@ -15,6 +14,28 @@ const packageFields = [
   {key:'comprimento_cm',label:'Comprimento (cm)',step:'0.01'},
 ] as const;
 
+
+function ProductTypeField({category, initial}: {category:string; initial:string}) {
+  const types = typesForCategory(category);
+  const known = types.find(type => normalizeSearch(type) === normalizeSearch(initial));
+  const [selected, setSelected] = useState(known ?? (initial ? 'outros' : ''));
+  const [custom, setCustom] = useState(known ? '' : initial);
+  const other = selected === 'outros';
+  return <>
+    <label>Tipo dentro da categoria
+      <select aria-label="Tipo dentro da categoria" disabled={!category} name={other ? undefined : 'tipo_peca'}
+        value={selected} onChange={e => setSelected(e.target.value)}>
+        <option value="">{category ? 'Selecione o tipo' : 'Escolha a categoria primeiro'}</option>
+        {types.map(type => <option key={type}>{type}</option>)}
+        <option value="outros">Outros</option>
+      </select>
+    </label>
+    {other && <label>Qual é o tipo do produto?
+      <input name="tipo_peca" required pattern={'.*\\S.*'} maxLength={100} value={custom}
+        onChange={e => setCustom(e.target.value)} placeholder={category === 'sensores' ? 'Ex.: Sensor de pressão' : 'Digite o nome do tipo'}/>
+    </label>}
+  </>;
+}
 
 export default function ProductCreate() {
   const { user } = useAuth();
@@ -174,13 +195,8 @@ export default function ProductCreate() {
               ))}</optgroup>)}
             </select>
           </label>
-          <label>
-            Tipo dentro da categoria
-            <input key={category} name="tipo_peca" list="tipos-produto" maxLength={100}
-              defaultValue={category === row?.categoria ? row.tipo_peca ?? '' : ''}
-              placeholder={category === 'sensores' ? 'Ex.: Fim de curso' : 'Selecione ou digite o tipo'} />
-            <datalist id="tipos-produto">{(productTypes[category as ProductCategory] ?? []).map(t => <option key={t} value={t}/>)}</datalist>
-          </label>
+          <ProductTypeField key={category} category={category}
+            initial={category === row?.categoria ? row.tipo_peca ?? '' : ''}/>
           <label>
             Código ou referência da peça
             <input name="codigo_peca" maxLength={100} defaultValue={row?.codigo_peca ?? ''} placeholder="Ex.: LC-042 ou HR-120"/>

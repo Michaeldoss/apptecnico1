@@ -6,7 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Boxes, ChevronLeft, ChevronRight, Store } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { categoryGroups, categoryLabel, dispatchLabel, normalizeSearch, validProductId } from '@/lib/marketplace';
+import { categoryGroups, categoryLabel, typesForCategory, dispatchLabel, normalizeSearch, validProductId } from '@/lib/marketplace';
 import { DetailedFilters, Price, readPrice, modelKey } from './Discovery';
 import { CompareToggle, CompareBar } from './Compare';
 import ReferenceMatches from './ReferenceMatches';
@@ -32,6 +32,7 @@ export default function MarketHome() {
   const term = (params.get('q') || '').trim().slice(0, 100);
   const category = params.get('categoria') || '';
   const type = category ? (params.get('tipo') || '').slice(0,100) : '';
+  const otherTypes = !!category && !type && params.get('grupo_tipo') === 'outros';
   const pickup = params.get('retirada') === '1';
   const types = useQuery({
     queryKey: ['market-category-types',category],
@@ -55,7 +56,8 @@ export default function MarketHome() {
   const page = Math.max(1, Math.min(10000, parseInt(params.get('pagina') || '1', 10) || 1));
   function change(key: string, value: string) {
     const next = new URLSearchParams(params);
-    if (key === 'categoria') next.delete('tipo');
+    if (key === 'categoria' || key === 'tipo') next.delete('grupo_tipo');
+    if (key === 'categoria' || key === 'grupo_tipo') next.delete('tipo');
     if (key !== 'pagina') next.delete('pagina');
     if (value) next.set(key, value);
     else next.delete(key);
@@ -65,7 +67,7 @@ export default function MarketHome() {
     queryKey: [
       'market-offers',
       term,
-      category, type, pickup,
+      category, type, otherTypes, pickup,
       shop,
       sort,
       page,
@@ -99,6 +101,10 @@ export default function MarketHome() {
       if (brand) query = query.ilike('marca', '%' + brand.replace(/[\\%_]/g, '\\$&') + '%');
       if (machine) query = query.contains('modelos_busca', [modelKey(machine)]);
       if (type) query = query.eq('tipo_busca', type);
+      if (otherTypes) {
+        const standard = typesForCategory(category).map(name => '"' + normalizeSearch(name) + '"');
+        if (standard.length) query = query.or('tipo_busca.is.null,tipo_busca.not.in.(' + standard.join(',') + ')');
+      }
       if (pickup) query = query.eq('retirada_local', true);
       if (category) query = query.eq('categoria', category);
       if (shop && !validProductId(shop)) return { offers: [], count: 0 };
@@ -183,14 +189,21 @@ export default function MarketHome() {
               ))}</optgroup>)}
             </select>
           </label>
-          {category && (type || types.data?.length) ? <label>
+          {category && <label>
             Tipo de produto
-            <select aria-label="Tipo de produto" value={type} onChange={e => change('tipo', e.target.value)}>
+            <select aria-label="Tipo de produto" value={type ? 'tipo:' + type : otherTypes ? 'outros' : ''}
+              onChange={e => {
+                const selected = e.target.value;
+                if (selected === 'outros') change('grupo_tipo', 'outros');
+                else change('tipo', selected.slice(5));
+              }}>
               <option value="">Todos os tipos</option>
-              {type && !types.data?.some(t => t.tipo_busca === type) && <option value={type}>{type}</option>}
-              {types.data?.map(t => <option key={t.tipo_busca} value={t.tipo_busca}>{t.tipo_peca}</option>)}
+              {type && !types.data?.some(t => t.tipo_busca === type) && <option value={'tipo:' + type}>{type}</option>}
+              {types.data?.filter(t => t.tipo_busca !== 'outros' || t.tipo_busca === type).map(t =>
+                <option key={t.tipo_busca} value={'tipo:' + t.tipo_busca}>{t.tipo_peca}</option>)}
+              <option value="outros">Outros</option>
             </select>
-          </label> : null}
+          </label>}
           <label>
             Ordenar por
             <select aria-label="Ordenar por" value={sort} onChange={(e) => change('ordem', e.target.value)}>

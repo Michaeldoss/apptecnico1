@@ -34,7 +34,7 @@ export const categoryGroups = [
   {label:'Peças e componentes', categories:categoryOptions.filter(c => !materials.has(c.value) && !equipment.has(c.value))},
   {label:'Equipamentos e aplicações', categories:categoryOptions.filter(c => equipment.has(c.value))},
 ];
-export const productTypes: Partial<Record<ProductCategory, string[]>> = {
+const productTypes: Record<ProductCategory, string[]> = {
   tintas: ['DTF têxtil', 'Sublimática', 'Eco-solvente', 'UV'],
   'pet-film': ['PET para DTF têxtil', 'Filme A para DTF UV', 'Filme B para DTF UV'],
   solventes: ['Para tintas', 'Para limpeza'],
@@ -44,7 +44,27 @@ export const productTypes: Partial<Record<ProductCategory, string[]>> = {
   sensores: ['Encoder', 'Fim de curso', 'Óptico', 'Presença de mídia'],
   damper: ['Simples', 'Duplo', 'Pressurizado'],
   capping: ['Individual', 'Duplo', 'Estação completa'],
+  wiper: ['Lâmina', 'Conjunto completo'],
+  'flat-cable': ['Para cabeça de impressão', 'Para placa'],
+  'cabeca-impressao': ['Piezoelétrica', 'Térmica'],
+  filtros: ['Disco', 'Cápsula', 'Em linha'],
+  rolos: ['Pressão', 'Tração', 'Alimentação'],
+  placas: ['Principal', 'Carro de impressão', 'Potência'],
+  motores: ['Passo', 'Servo', 'Corrente contínua'],
+  fusores: ['Unidade completa', 'Rolo fusor', 'Película'],
+  bombas: ['Tinta', 'Limpeza', 'Vácuo'],
+  correias: ['Dentada', 'Lisa'],
+  'pecas-uv': ['Lâmpada UV', 'Módulo LED', 'Sistema de refrigeração'],
+  'pecas-dtf': ['Agitador de tinta', 'Circulador de tinta', 'Resistência do forno'],
+  'eco-solvente': ['Impressora', 'Peça de reposição', 'Suprimento'],
+  sublimacao: ['Impressora sublimática', 'Calandra', 'Prensa térmica'],
+  cnc: ['Router CNC', 'Spindle', 'Fresa'],
+  'equipamento-usado': ['Impressora digital', 'Plotter de recorte', 'Router CNC', 'Máquina de corte a laser', 'Máquina de costura'],
+  outros: [],
 };
+export function typesForCategory(category: string): string[] {
+  return Object.prototype.hasOwnProperty.call(productTypes, category) ? productTypes[category as ProductCategory] : [];
+}
 export const dispatchLabel = (days: number | null) =>
   days == null ? null : days === 0 ? 'Postagem no mesmo dia útil' :
     'Postagem em até ' + days + (days === 1 ? ' dia útil' : ' dias úteis');
