@@ -1,3 +1,4 @@
+import FormAutofill from '@/components/address/FormAutofill';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -259,6 +260,9 @@ function JobForm({ job, company }: { job?: Job; company: string }) {
         </label>
       </div>
       <div className="jobs-pair">
+        <label>
+          CEP do local de trabalho (opcional)<input name="cep" maxLength={9} inputMode="numeric" autoComplete="postal-code"/></label>
+        <FormAutofill cep="cep" address={false} fields={{cidade:'cidade',estado:'uf'}}/>
         <label>
           Cidade{mode === 'remoto' ? ' (opcional)' : ''}
           <input

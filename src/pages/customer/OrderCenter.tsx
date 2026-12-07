@@ -1,3 +1,5 @@
+import FormAutofill from '@/components/address/FormAutofill';
+import ReceivingBank from '@/components/payments/ReceivingBank';
 import ServiceMediation from '@/components/service-orders/ServiceMediation';
 import AttendanceIssue from '@/components/service-orders/AttendanceIssue';
 import { orderTone } from '@/lib/status-tone';
@@ -222,6 +224,8 @@ export function OrderRequest() {
             placeholder="O que a máquina está fazendo? Quando começou?"
           />
         </label>
+        <label>CEP do atendimento <small>opcional</small><input name="cep" autoComplete="postal-code" maxLength={9} inputMode="numeric"/></label>
+        <FormAutofill cep="cep" address={false} fields={{local:'address'}}/>
         <label>
           Cidade ou endereço do serviço
           <input name="address" autoComplete="street-address" maxLength={260} required />
@@ -316,6 +320,7 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
         </Link>
       }
     >
+      {view==='payments' && <ReceivingBank profile="/cliente/perfil"/>}
       {loading ? (
         <p role="status" className="ux-empty">
           Carregando…

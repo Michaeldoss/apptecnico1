@@ -1,3 +1,4 @@
+import FormAutofill from '@/components/address/FormAutofill';
 import { savePreference, useMarketPreference } from '@/lib/market-preferences';
 import { useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -178,6 +179,7 @@ function BuyerFreight({
               required
             />
           </label>
+          <FormAutofill cep="cep" address={false}/>
           <div className="ux-inline">
             <button className="ux-primary">Calcular frete</button>
             {editing && valid(cep) && (

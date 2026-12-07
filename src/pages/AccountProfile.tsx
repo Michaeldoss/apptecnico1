@@ -1,3 +1,4 @@
+import FormAutofill from '@/components/address/FormAutofill';
 import IdentityVerification from '@/components/verification/IdentityVerification';
 import ServiceBase from '@/components/technician/ServiceBase';
 import { useState, type FormEvent } from 'react';
@@ -65,9 +66,9 @@ export default function AccountProfile({ area }: { area: Area }) {
       const common = { cep:field('cep') || null,endereco:field('endereco') || null, numero:field('numero') || null, complemento:field('complemento') || null, bairro:field('bairro') || null, cidade: field('city'), estado: field('state'), telefone: field('phone') };
       const extra =
         area === 'loja'
-          ? { nome_empresa: field('name'), nome_contato: field('contact'), descricao: field('about') }
+          ? { cnpj:field('businessId') || null, nome_empresa: field('name'), nome_contato: field('contact'), descricao: field('about') }
           : area === 'tecnico'
-            ? { nome: field('name'), especialidades: data.getAll('specialty').map(String) }
+            ? { cpf_cnpj:field('businessId') || null, nome: field('name'), especialidades: data.getAll('specialty').map(String) }
             : { nome: field('name') };
       const { error } = await supabase
         .from(table)
@@ -103,6 +104,8 @@ export default function AccountProfile({ area }: { area: Area }) {
         </div>
       ) : (
         <form id="contato-cadastral" className="ux-form ux-order-form" onSubmit={submit}>
+          <FormAutofill cep="cep" cnpj="businessId" fields={{cidade:'city',estado:'state',fantasia:area==='loja'?'name':'empresa'}}/>
+          <label>{area==='loja'?'CNPJ da loja':'CPF ou CNPJ'}<input name="businessId" maxLength={18} defaultValue={('cnpj' in p ? p.cnpj : p.cpf_cnpj) ?? ''}/></label>
           <label>
             {area === 'loja' ? 'Nome da loja' : 'Nome'}
             <input name="name" defaultValue={p.name} required maxLength={160} />

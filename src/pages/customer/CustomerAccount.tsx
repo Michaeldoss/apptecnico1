@@ -1,3 +1,4 @@
+import FormAutofill from '@/components/address/FormAutofill';
 import IdentityVerification from '@/components/verification/IdentityVerification';
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -86,6 +87,7 @@ export default function CustomerProfile() {
         </div>
       ) : (
         <form id="contato-cadastral" key={user?.id} className="cp-profile ux-form" onSubmit={save} onChange={() => setFeedback('')}>
+          <FormAutofill cep="cep" cnpj="cpf_cnpj" fields={{fantasia:'empresa'}}/>
           <fieldset>
             <legend>Identificação</legend>
             <div className="cp-fields">

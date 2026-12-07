@@ -8,27 +8,35 @@ const labels: Record<string, string> = {
   os: 'Ordem de serviço',
   relatorio: 'Relatório técnico',
   nf: 'Nota fiscal',
+  orcamento: 'Orçamento',
 };
-const storage = supabase.storage.from('documentos-atendimento');
+
 
 export default function OrderDocuments({
   order,
   technician = false,
+  context = 'atendimento',
 }: {
   order: string;
   technician?: boolean;
+  context?: 'atendimento' | 'marketplace' | 'loja';
 }) {
+  const purchase = context!=='atendimento';
+  const options = purchase ? {nf:labels.nf,orcamento:labels.orcamento} : labels;
+  const storage = supabase.storage.from(purchase?'documentos-pedido':'documentos-atendimento');
+  const folder = purchase ? context+'/'+order : order;
   const { user } = useAuth();
+  const [kindChoice,setKindChoice] = useState(purchase?'nf':'os');
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const docs = useQuery({
-    queryKey: ['documentos-os', user?.id, order],
+    queryKey: ['documentos-os', user?.id, context, order],
     enabled: open && !!user,
     queryFn: async () => {
       const files = [];
       for (let offset = 0; ; offset += 100) {
-        const { data, error } = await storage.list(order, {
+        const { data, error } = await storage.list(folder, {
           limit: 100,
           offset,
           sortBy: { column: 'created_at', order: 'desc' },
@@ -50,25 +58,31 @@ export default function OrderDocuments({
       !(file instanceof File) ||
       !file.size ||
       file.size > 8 * 1024 * 1024 ||
-      !Object.prototype.hasOwnProperty.call(labels, kind)
+      !Object.prototype.hasOwnProperty.call(options, kind)
     ) {
-      setNotice('Selecione um PDF de até 8 MB.');
+      setNotice('Selecione um arquivo de até 8 MB.');
       return;
     }
     setBusy(true);
     setNotice('');
     try {
-      if ((await file.slice(0, 5).text()) !== '%PDF-') {
+      const xml = kind==='nf' && /\.xml$/i.test(file.name);
+      if (xml) {
+        const text=await file.text();
+        if(/<!DOCTYPE/i.test(text) || new DOMParser().parseFromString(text,'application/xml').querySelector('parsererror')) {
+          setNotice('Confira o XML da nota fiscal.'); return;
+        }
+      } else if ((await file.slice(0, 5).text()) !== '%PDF-') {
         setNotice('O arquivo selecionado precisa estar em PDF.');
         return;
       }
       const { error } = await storage.upload(
-        order + '/' + kind + '-' + crypto.randomUUID() + '.pdf',
+        folder + '/' + kind + '-' + crypto.randomUUID() + (xml?'.xml':'.pdf'),
         file,
-        { contentType: 'application/pdf', upsert: false },
+        { contentType: xml?'application/xml':'application/pdf', upsert: false },
       );
       if (error) throw error;
-      form.reset();
+      form.reset(); setKindChoice(purchase?'nf':'os');
       await docs.refetch();
       setNotice('Documento disponível para o cliente.');
     } catch {
@@ -82,7 +96,7 @@ export default function OrderDocuments({
     setBusy(true);
     setNotice('');
     try {
-      const { data, error } = await storage.download(order + '/' + name);
+      const { data, error } = await storage.download(folder + '/' + name);
       if (error || !data) throw error;
       const link = document.createElement('a'),
         url = URL.createObjectURL(data);
@@ -105,7 +119,7 @@ export default function OrderDocuments({
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >
       <summary>
-        <FileText size={18} /> Documentos do atendimento
+        <FileText size={18} /> {purchase?'Documentos do pedido':'Documentos do atendimento'}
       </summary>
       {open && (
         <div>
@@ -127,14 +141,15 @@ export default function OrderDocuments({
               ))}
             </ul>
           ) : (
-            <p>O técnico ainda não anexou documentos.</p>
+            <p>{purchase?'A loja ainda não anexou documentos.':'O técnico ainda não anexou documentos.'}</p>
           )}
           {technician && (
             <form className="ux-form" onSubmit={upload}>
+              <p>{purchase?'Envie a nota fiscal já emitida em PDF ou XML. Para orçamento, use PDF.':'Use PDF para os documentos ou XML para a nota fiscal. O cliente aprova o orçamento na proposta do chamado.'}</p>
               <label>
                 Tipo de documento
-                <select name="kind">
-                  {Object.entries(labels).map(([key, value]) => (
+                <select name="kind" value={kindChoice} onChange={e=>setKindChoice(e.target.value)}>
+                  {Object.entries(options).map(([key, value]) => (
                     <option key={key} value={key}>
                       {value}
                     </option>
@@ -142,11 +157,11 @@ export default function OrderDocuments({
                 </select>
               </label>
               <label>
-                Arquivo PDF (até 8 MB)
-                <input required name="file" type="file" accept=".pdf,application/pdf" />
+                {kindChoice==='nf'?'Nota fiscal em PDF ou XML':'Arquivo PDF'} (até 8 MB)
+                <input required key={kindChoice} name="file" type="file" accept={kindChoice==='nf'?'.pdf,.xml,application/pdf,application/xml,text/xml':'.pdf,application/pdf'} />
               </label>
               <button disabled={busy} className="ux-secondary">
-                Anexar ao atendimento
+                {purchase?'Enviar ao comprador':'Enviar ao cliente'}
               </button>
             </form>
           )}

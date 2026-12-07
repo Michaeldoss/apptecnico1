@@ -1,3 +1,4 @@
+import FormAutofill from '@/components/address/FormAutofill';
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -164,6 +165,7 @@ export default function StoreShipping() {
                   inputMode="numeric" defaultValue={profile.data.cep_postagem ?? ""}/>
                 <button className="ux-primary" disabled={saving}>{saving ? "Salvando…" : "Salvar CEP"}</button>
               </div>
+              <FormAutofill cep="origem" address={false}/>
               {profile.data.cep && <p>CEP do cadastro usado quando o campo fica em branco: {profile.data.cep}.</p>}
               {originNotice && <p role="status">{originNotice}</p>}
             </form>}

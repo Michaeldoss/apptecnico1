@@ -24,7 +24,8 @@ const Privacy = () => {
                 </p>
                 <ul className="list-disc list-inside text-gray-primary font-inter space-y-2">
                   <li>Informações de cadastro (nome, email, telefone, endereço)</li>
-                  <li>Para conferir a titularidade, solicitamos CPF ou CNPJ, identificação, comprovante de endereço e, conforme o perfil, documentos de representação e qualificação técnica.</li>
+                  <li>Para conferir a titularidade, solicitamos CPF ou CNPJ, identificação, comprovante de endereço e, conforme o perfil, documentos de representação e qualificação técnica. Quem desejar complementar a pontuação pode enviar selfie com documento e provas de atividade para conferência humana.</li>
+                  <li>O CPF ou CNPJ do titular vincula a conta bancária de recebimento. Os dados bancários são armazenados de forma restrita. Consultas de autopreenchimento enviam o CEP ao ViaCEP e o CNPJ à BrasilAPI.</li>
                   <li>Informações de pagamento (processadas por terceiros seguros)</li>
                   <li>Descrições de problemas técnicos e serviços solicitados</li>
                   <li>Comunicações conosco (chat, email, telefone)</li>

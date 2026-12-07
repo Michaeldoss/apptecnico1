@@ -172,3 +172,5 @@
   .portal-actions { grid-template-columns:minmax(0,1fr); }
   .portal-actions .portal-featured-action { grid-row:auto; min-height:115px; }
 }
+
+.br-lookup-note{grid-column:1/-1;font-size:.875rem;color:#29465b}.br-lookup-note:empty{display:none}

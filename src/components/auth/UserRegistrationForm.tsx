@@ -1,3 +1,5 @@
+import { lookupKey } from '@/lib/brasil-cadastro';
+import FormAutofill from '@/components/address/FormAutofill';
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, Eye, EyeOff, Mail } from 'lucide-react';
@@ -44,12 +46,14 @@ export default function UserRegistrationForm({ userType }: { userType: Kind }) {
       input.reportValidity();
       return;
     }
+    if(value('cnpj') && !lookupKey('cnpj',value('cnpj'))) {setProblem('Confira o CNPJ informado.'); return;}
     const email = value('email').toLowerCase();
     const details = {
       type: profile.type,
-      nome: value('nome'),
+      nome: value('nome'), ...Object.fromEntries(['cep','cidade','estado','endereco','bairro','numero'].map(k=>[k,value(k)]).filter(([,v])=>v)),
+      ...(value('cnpj') && (userType==='store' ? {cnpj:value('cnpj').toUpperCase()} : {cpf_cnpj:value('cnpj').toUpperCase()})),
       ...(userType === 'store' && { nome_contato: value('nome'), nome_empresa: value('loja') }),
-      ...(userType === 'technician' && { cidade: value('cidade'), estado: value('estado'), especialidades: [value('equipamento')] }),
+      ...(userType === 'technician' && { especialidades: [value('equipamento')] }),
     };
     setBusy(true);
     try {
@@ -106,7 +110,7 @@ export default function UserRegistrationForm({ userType }: { userType: Kind }) {
           <button className="account-back" type="button" onClick={() => {
             const values = formRef.current && new FormData(formRef.current);
             const registrationDraft = { ...draft };
-            for (const key of ['nome', 'email', 'loja', 'cidade', 'estado', 'equipamento']) {
+            for (const key of ['nome', 'email', 'loja', 'cidade', 'estado', 'equipamento','cnpj','cep','bairro','endereco','numero']) {
               if (values?.has(key)) registrationDraft[key] = String(values.get(key) ?? '');
             }
             navigate('/register', { state: { ...state, registrationDraft } });
@@ -119,11 +123,17 @@ export default function UserRegistrationForm({ userType }: { userType: Kind }) {
           <form ref={formRef} className="ux-form-fields" onSubmit={submit}
             onInput={() => (formRef.current?.elements.namedItem('confirm') as HTMLInputElement | null)?.setCustomValidity('')}>
             <fieldset className="account-fields"><legend>{userType === 'store' ? 'Dados da loja' : userType === 'technician' ? 'Dados de atendimento' : 'Seus dados'}</legend>
+            <label>{userType==='store'?'CNPJ da loja':'CNPJ, se atuar por empresa'}<input name="cnpj" maxLength={18} defaultValue={draft.cnpj ?? ''} autoCapitalize="characters"/></label>
             {userType === 'store' && <label>Nome da loja<input name="loja" defaultValue={draft.loja ?? ''} required autoComplete="organization" minLength={2} maxLength={120} /></label>}
             <label>{userType === 'store' ? 'Nome do responsável' : 'Seu nome'}<input name="nome" defaultValue={draft.nome ?? ''} required autoComplete="name" minLength={2} maxLength={100} /></label>
+            <label>CEP<input name="cep" autoComplete="postal-code" placeholder="00000-000" maxLength={9} pattern="[0-9]{5}-?[0-9]{3}" defaultValue={draft.cep ?? ''}/></label>
+            <FormAutofill cep="cep" cnpj="cnpj" fields={{fantasia:'loja'}}/>
+            <label>Rua ou avenida<input name="endereco" maxLength={160} defaultValue={draft.endereco ?? ''}/></label>
+            <label>Número<input name="numero" maxLength={20} defaultValue={draft.numero ?? ''}/></label>
+            <label>Bairro<input name="bairro" maxLength={100} defaultValue={draft.bairro ?? ''}/></label>
+              <label>{userType==='technician'?'Cidade de atendimento':'Cidade'}<input name="cidade" defaultValue={draft.cidade ?? ''} required={userType==='technician'} autoComplete="address-level2" minLength={2} maxLength={100} /></label>
+              <label>Estado<select name="estado" required={userType==='technician'} defaultValue={draft.estado ?? ''}><option value="">Selecione o estado</option>{brazilianStates.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label>
             {userType === 'technician' && <>
-              <label>Cidade de atendimento<input name="cidade" defaultValue={draft.cidade ?? ''} required autoComplete="address-level2" minLength={2} maxLength={100} /></label>
-              <label>Estado<select name="estado" required defaultValue={draft.estado ?? ''}><option value="">Selecione o estado</option>{brazilianStates.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label>
               <label>Equipamento principal<select name="equipamento" required defaultValue={draft.equipamento ?? ''}><option value="">Selecione o equipamento</option>{Object.entries(equipmentTypeLabels).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
               <p className="text-sm">Seu nome e suas especialidades aparecem na busca. Sua cidade e seu estado indicam a região no mapa. Depois, você pode marcar sua base de atendimento no perfil.</p>
             </>}

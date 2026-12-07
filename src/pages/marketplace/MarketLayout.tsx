@@ -1,3 +1,4 @@
+import FormAutofill from '@/components/address/FormAutofill';
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -81,7 +82,7 @@ function DeliveryLocation({ scope }: { scope?: string }) {
             CEP para calcular o frete
             <input
               inputMode="numeric"
-              autoComplete="postal-code"
+              name="cep" autoComplete="postal-code"
               placeholder="00000-000"
               maxLength={9}
               required
@@ -89,6 +90,7 @@ function DeliveryLocation({ scope }: { scope?: string }) {
               onChange={(e) => setDraft(e.target.value)}
             />
           </label>
+          <FormAutofill cep="cep" address={false}/>
           <button className="mk-primary">Usar CEP</button>
         </form>
         {error && <p role="alert">{error}</p>}

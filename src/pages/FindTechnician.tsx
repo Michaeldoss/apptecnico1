@@ -1,3 +1,4 @@
+import FormAutofill from '@/components/address/FormAutofill';
 import { useState } from 'react';
 import DirectoryMap from '@/components/maps/DirectoryMap';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -148,14 +149,15 @@ export default function FindTechnician() {
             </select>
           </label>
           <label>
-            Cidade
+            Cidade ou CEP
             <input
               name="cidade"
-              placeholder="Digite a cidade"
+              placeholder="Cidade ou CEP"
               defaultValue={city}
               autoComplete="address-level2"
             />
           </label>
+          <FormAutofill cep="cidade" citySearch address={false} fields={{estado:'estado'}}/>
           <button className="ux-primary">
             <Search size={17} /> Buscar técnicos
           </button>

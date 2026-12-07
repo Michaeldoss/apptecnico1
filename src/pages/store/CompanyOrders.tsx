@@ -1,3 +1,4 @@
+import OrderDocuments from '@/components/service-orders/OrderDocuments';
 import Questions from '@/pages/marketplace/Questions';
 import Requests from '@/pages/marketplace/Requests';
 import { useEffect, useState } from "react";
@@ -31,7 +32,7 @@ const date = (s: string) =>
     dateStyle: "short",
     timeStyle: "short",
   });
-function Details({ order }: { order: StoreOrder }) {
+function Details({ order, buyer }: { order: StoreOrder; buyer:boolean }) {
   const { user } = useAuth();
   const parcels = useQuery({
     queryKey: ["store-parcels", user?.id, order.id],
@@ -47,6 +48,7 @@ function Details({ order }: { order: StoreOrder }) {
   });
   return (
     <div className="ux-records">
+      <OrderDocuments order={order.id} technician={!buyer} context="loja"/>
       <ul>
         {order.items.map((p, i) => (
           <li key={i}>
@@ -191,7 +193,7 @@ export default function CompanyOrders({ buyer = false }: { buyer?: boolean }) {
                     ? "Fechar detalhes"
                     : order.method === "pickup" ? "Ver itens e retirada" : "Ver itens e rastreamento"}
                 </button>
-                {open === order.id && <Details order={order} />}
+                {open === order.id && <Details order={order} buyer={buyer} />}
               </section>
             ))}
             {!rows?.length && <p>Nenhum pedido encontrado.</p>}

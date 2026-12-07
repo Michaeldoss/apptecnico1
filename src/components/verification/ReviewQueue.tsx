@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { categories, verificationError, type Category, type Review } from './model';
+import { documentLabel, extras, verificationError, type Category, type Review } from './model';
 
 export default function ReviewQueue({id}: {id: string}) {
   const [open, setOpen] = useState(false);
@@ -33,7 +33,7 @@ export default function ReviewQueue({id}: {id: string}) {
     const approve=form.get('decisao')==='aprovar';
     setBusy(true); setNote('');
     try {
-      const {error}=await supabase.rpc('decidir_verificacao',{p_conta:row.conta,p_versao:row.versao,p_aprovar:approve,p_motivo:String(form.get('motivo')??'')});
+      const {error}=await supabase.rpc('decidir_documentos',{p_conta:row.conta,p_versao:row.versao,p_aprovar:approve,p_itens:approve?form.getAll('bonus').map(String):[],p_motivo:String(form.get('motivo')??'')});
       if(error) throw error;
       await queue.refetch(); setNote(approve?'Identidade aprovada.':'Correção solicitada.');
     } catch(err) {setNote(verificationError(err));} finally {setBusy(false);}
@@ -44,10 +44,11 @@ export default function ReviewQueue({id}: {id: string}) {
       <p>Confira titularidade, autenticidade no emissor, endereço e vínculo do representante. Para técnicos, confira também a qualificação informada.</p>
       <button type="button" className="ux-link" onClick={()=>void queue.refetch()}>Atualizar fila</button>
       {queue.isError ? <p role="alert">Não foi possível consultar a fila.</p> : queue.isPending ? <p>Consultando…</p> : !queue.data.length ? <p>Nenhum cadastro de outra pessoa aguarda sua análise.</p> : queue.data.map(row=>
-        <details key={row.conta+row.versao}><summary>{row.nome} · {row.perfil} · {row.pessoa}</summary>
-          <dl>{[[row.pessoa==='PF'?'CPF':'CNPJ',row.documento],['Dados do perfil para comparação',row.cadastro],['Representante',row.responsavel],['Atividade',row.atividade],['Emissor',row.emissor],['Registro',row.registro]].filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-          <ul>{row.arquivos.map(category=><li key={category}><button className="ux-link" disabled={busy} onClick={()=>void download(row,category)}>Baixar {categories[category].toLowerCase()}</button></li>)}</ul>
-          <form className="id-form" onSubmit={e=>void decide(e,row)}><label>Decisão<select name="decisao" required defaultValue=""><option disabled value="">Selecione</option><option value="corrigir">Solicitar correção</option><option value="aprovar">Aprovar titularidade</option></select></label>
+        <details key={row.conta+row.versao}><summary>{row.nome} · {row.perfil} · {row.pessoa}{row.complemento_em_analise?' · Complementos':''}</summary>
+          <dl>{[[row.pessoa==='PF'?'CPF':'CNPJ',row.documento],['Dados do perfil para comparação',row.cadastro],['Representante',row.responsavel],['CPF do representante',row.cpf_responsavel],['Constituição',row.constituicao],['Vínculo',row.vinculo],['Inscrição estadual',row.inscricao_estadual],['Atividade',row.atividade],['Emissor',row.emissor],['Registro',row.registro]].filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+          <ul>{row.arquivos.map(category=><li key={category}><button className="ux-link" disabled={busy} onClick={()=>void download(row,category)}>Baixar {documentLabel(category,row).toLowerCase()}</button></li>)}</ul>
+          <form className="id-form" onSubmit={e=>void decide(e,row)}>{row.arquivos.filter(k=>extras.includes(k)).map(k=><label className="id-bonus" key={k}><input type="checkbox" name="bonus" value={k}/>Comprovante conferido para pontuar · {documentLabel(k,row)}</label>)}
+            <label>Decisão<select name="decisao" required defaultValue=""><option disabled value="">Selecione</option><option value="corrigir">Solicitar correção</option><option value="aprovar">{row.complemento_em_analise?'Concluir conferência dos complementos':'Aprovar titularidade'}</option></select></label>
             <label>Parecer visível ao titular<textarea name="motivo" required minLength={5} maxLength={500} placeholder="Informe o que foi conferido ou o que precisa ser corrigido."/></label>
             <button className="ux-primary" disabled={busy}>Registrar decisão</button>
           </form>

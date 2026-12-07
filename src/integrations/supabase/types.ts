@@ -1685,6 +1685,9 @@ export type Database = {
       }
     }
     Functions: {
+      decidir_documentos: {Args: {p_conta:string;p_versao:number;p_aprovar:boolean;p_motivo:string;p_itens:string[]}; Returns:undefined}
+      conta_recebimento: {Args:Record<never,never>; Returns:Json}
+      alterar_conta_recebimento: {Args:{p_banco:Json|null;p_versao:string|null}; Returns:undefined}
       cadastro_verificacao: {Args: Record<never, never>; Returns: Json}
       salvar_identificacao: {Args: {p_dados: Json; p_versao: number}; Returns: undefined}
       anexar_prova_cadastro: {Args: {p_categoria: string; p_arquivo: string | null; p_versao: number}; Returns: undefined}

@@ -1,3 +1,4 @@
+import OrderDocuments from '@/components/service-orders/OrderDocuments';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -116,6 +117,7 @@ export default function Requests({ buyer }: { buyer: boolean }) {
           {!row.checkout && row.status === 'available' && (
             <p>A loja confirmou a disponibilidade. O pagamento protegido ainda está indisponível.</p>
           )}
+          <OrderDocuments order={row.id} technician={!buyer} context="marketplace"/>
           <div className="mk-links">
             {buyer &&
               (!row.checkout ||

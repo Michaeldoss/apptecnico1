@@ -1,3 +1,4 @@
+import FormAutofill from '@/components/address/FormAutofill';
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -335,6 +336,7 @@ function Flow({
                       />
                     </label>
                   ))}
+                  <FormAutofill cep="cep"/>
                   <button className="mk-primary">Continuar para entrega</button>
                 </form>
               )}

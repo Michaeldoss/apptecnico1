@@ -1,3 +1,4 @@
+import FormAutofill from '@/components/address/FormAutofill';
 import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, ChevronDown, MapPin, Search, Settings2 } from 'lucide-react';
@@ -78,13 +79,14 @@ export default function AssistanceFinder() {
           </span>
         </label>
         <label className="sh-field">
-          <span>Cidade</span>
+          <span>Cidade ou CEP</span>
           <span className="sh-control">
             <MapPin size={18} aria-hidden="true" />
-            <input name="cidade" maxLength={100} autoComplete="address-level2" placeholder="Digite a cidade" />
+            <input name="cidade" maxLength={100} autoComplete="address-level2" placeholder="Cidade ou CEP" />
           </span>
         </label>
         <button className="sh-button sh-search" type="submit"><Search size={19} aria-hidden="true" />Buscar técnicos</button>
+        <FormAutofill cep="cidade" citySearch address={false}/>
       </div>
     </form>
   );

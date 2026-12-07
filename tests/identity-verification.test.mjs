@@ -60,10 +60,22 @@ test('PF and PJ submissions, private evidence, independent review, resubmission 
     create table public.produtos(loja_id uuid,ativo boolean);
     create table public.orcamentos(tecnico_id uuid);
     create table public.contratacoes_os(cliente_id uuid,tecnico_id uuid);
-    create table public.marketplace_requests(buyer_id uuid,shop_id uuid);
-    create table instalei_commerce.orders(buyer uuid,shop_id uuid);
+    create table public.marketplace_requests(buyer_id uuid,shop_id uuid,id uuid default gen_random_uuid());
+    create table instalei_commerce.orders(buyer uuid,shop_id uuid,id uuid default gen_random_uuid());
+    create schema vault; create table vault.secrets(id uuid primary key default gen_random_uuid(),secret text);
+    create function vault.create_secret(text) returns uuid language sql as $$insert into vault.secrets(secret) values($1) returning id$$;
+    create function vault.update_secret(uuid,text) returns void language sql as $$update vault.secrets set secret=$2 where id=$1$$;
+    create schema storage; create table storage.buckets(id text,name text,public boolean,file_size_limit int,allowed_mime_types text[]);
+    create table storage.objects(name text,bucket_id text);
+    alter table storage.objects enable row level security;
+    create policy "Responsável anexa documentos da OS" on storage.objects for insert to authenticated with check(false);
+    create table public.ordens_servico(id uuid,tecnico_id uuid,cliente_id uuid);
+    grant usage on schema storage,auth to authenticated; grant select,insert on storage.objects to authenticated;
+    grant select on public.ordens_servico to authenticated;
+
   `);
   await db.exec(await migration(verificationMigration));await db.exec(await migration(guardMigration));
+  for (const file of ['20261207180000_perfis_e_pontos.sql','20261207180100_conta_recebimento.sql','20261207180200_documentos_dos_pedidos.sql','20261207180300_xml_de_nota_fiscal.sql']) await db.exec(await migration(file));
   const buyer=randomUUID(),tech=randomUUID(),shop=randomUUID(),reviewer=randomUUID();
   const as=id=>db.query("select set_config('app.uid',$1,false)",[id]);
   const status=async()=> (await db.query('select cadastro_verificacao() s')).rows[0].s;
@@ -86,9 +98,10 @@ test('PF and PJ submissions, private evidence, independent review, resubmission 
   await assert.rejects(db.query('insert into orcamentos values($1)',[tech]),/pendente/);
   await assert.rejects(db.query('insert into contratacoes_os values($1,$2)',[buyer,tech]),/pendente/);
   assert.equal((await db.query("select instalei_private.documento_valido('PJ','12ABC34501DE35') ok")).rows[0].ok,true);
-  for (const [id,person,cats] of [[buyer,'PF',['identidade','endereco']],[tech,'PF',['identidade','endereco','qualificacao','registro']],[shop,'PJ',['identidade','endereco','empresa','representacao']]]) {
+  for (const [id,person,cats] of [[buyer,'PF',['identidade','endereco']],[tech,'PF',['identidade','endereco']],[shop,'PJ',['identidade','endereco','empresa','constitutivo','representacao']]]) {
     await as(id);
-    const fields={nome:'Titular fictício',pessoa:person,documento:person==='PF'?'529.982.247-25':'12.ABC.345/01DE-35',responsavel:person==='PJ'?'Representante fictício':'',atividade:'Manutenção',registro:id===tech?'Registro de teste':''};
+    const fields={nome:'Titular fictício',pessoa:person,documento:person==='PF'?'529.982.247-25':'12.ABC.345/01DE-35',constituicao:'sociedade',vinculo:'procurador',cpf_responsavel:'52998224725',responsavel:person==='PJ'?'Representante fictício':'',atividade:'Manutenção',registro:id===tech?'Registro de teste':''};
+    if(id===shop) await assert.rejects(db.query('select salvar_identificacao($1,0)',[JSON.stringify({...fields,pessoa:'PF'})]),/CNPJ/);
     await db.query('select salvar_identificacao($1,0)',[JSON.stringify(fields)]);
     let version=(await status()).ficha.versao;
     await assert.rejects(db.query('select encaminhar_cadastro($1,false)',[version]),/obrigatórios/);
@@ -103,19 +116,55 @@ test('PF and PJ submissions, private evidence, independent review, resubmission 
       await db.query('select decidir_verificacao($1,$2,false,$3)',[id,version++,'Enviar cópia mais legível.']);
       await as(id);
       assert.equal((await status()).ficha.estado,'ajustes');
-      await db.query('select anexar_prova_cadastro($1,$2,$3)',['qualificacao',file,version++]);
+      await db.query('select anexar_prova_cadastro($1,$2,$3)',['identidade',file,version++]);
       await db.query('select encaminhar_cadastro($1,false)',[version++]);
       await as(reviewer);
     }
     for(const cat of cats) assert.equal((await db.query('select ler_prova_cadastro($1,$2,$3) f',[id,cat,version])).rows[0].f.formato,'pdf');
     await db.query('select decidir_verificacao($1,$2,true,$3)',[id,version,'Titularidade conferida.']);
     await as(id); assert.equal((await status()).ficha.estado,'aprovado'); assert.deepEqual((await status()).arquivos,[]);
+    assert.equal((await status()).ficha.pontos,70);
+    if(id===tech) {
+      version=(await status()).ficha.versao;
+      await assert.rejects(db.query('select anexar_prova_cadastro($1,$2,$3)',['selfie',file,version]),/JPG/);
+      await db.query('select anexar_prova_cadastro($1,$2,$3)',['selfie',Buffer.from('89504e470d0a1a0a','hex').toString('base64'),version++]);
+      await db.query('select anexar_prova_cadastro($1,$2,$3)',['qualificacao',file,version++]);
+      await db.query('select encaminhar_cadastro($1,false)',[version++]);
+      assert.equal((await status()).ficha.pontos,70);
+      await as(reviewer);
+      for(const cat of ['selfie','qualificacao']) await db.query('select ler_prova_cadastro($1,$2,$3)',[tech,cat,version]);
+      await db.query("select decidir_documentos($1,$2,true,'Complementos conferidos.',array['selfie','qualificacao'])",[tech,version]);
+      await as(tech);assert.equal((await status()).ficha.pontos,100);assert.deepEqual((await status()).arquivos,[]);
+    }
   }
   await db.query('insert into produtos values($1,true)',[shop]);
   await db.query('insert into contratacoes_os values($1,$2)',[buyer,tech]);
   await db.query('insert into marketplace_requests values($1,$2)',[buyer,shop]);
   await db.query('insert into instalei_commerce.orders values($1,$2)',[buyer,shop]);
   await db.query('insert into orcamentos values($1)',[tech]);
+  await as(shop);
+  const bank={banco:'001',agencia:'0001',conta:'12345-6',tipo:'corrente',titular_documento:'12ABC34501DE35'};
+  await assert.rejects(db.query('select alterar_conta_recebimento($1,null)',[JSON.stringify({...bank,titular_documento:'OUTRO'})]),/titularidade/);
+  await db.query('select alterar_conta_recebimento($1,null)',[JSON.stringify(bank)]);
+  const summary=(await db.query('select conta_recebimento() s')).rows[0].s;
+  assert.equal(summary.conta.final,'3456');assert.equal(JSON.stringify(summary).includes('12345-6'),false);
+  await as(buyer);assert.equal((await db.query('select conta_recebimento() s')).rows[0].s.conta,null);
+  await as(shop);await db.query('select alterar_conta_recebimento(null,$1)',[summary.conta.versao]);
+  assert.equal((await db.query('select count(*)::int n from vault.secrets')).rows[0].n,0);
+  for(const [context,table] of [['marketplace','public.marketplace_requests'],['loja','instalei_commerce.orders']]){
+    const [{id}]=(await db.query('select id from '+table+' limit 1')).rows;
+    const path=context+'/'+id+'/nf-'+randomUUID()+'.pdf';
+    await as(shop); await db.exec('set role authenticated');
+    await db.query("insert into storage.objects values($1,'documentos-pedido')",[path]);
+    await db.query("insert into storage.objects values($1,'documentos-pedido')",[path.replace('.pdf','.xml')]);
+    await assert.rejects(db.query("insert into storage.objects values($1,'documentos-pedido')",[path.replace('/nf-','/orcamento-').replace('.pdf','.xml')]),/policy/);
+    await db.exec('reset role');await as(buyer);await db.exec('set role authenticated');
+    assert.equal((await db.query('select name from storage.objects where name=$1',[path])).rows.length,1);
+    await assert.rejects(db.query("insert into storage.objects values($1,'documentos-pedido')",[path]),/policy/);
+    await db.exec('reset role');await as(tech);await db.exec('set role authenticated');
+    assert.equal((await db.query('select name from storage.objects where name=$1',[path])).rows.length,0);
+    await db.exec('reset role');
+  }
   await as(tech); await db.query('select encaminhar_cadastro($1,true)',[(await status()).ficha.versao]);
   assert.equal((await db.query('select verificado from tecnicos where id=$1',[tech])).rows[0].verificado,false);
   await assert.rejects(db.query('insert into orcamentos values($1)',[tech]),/pendente/);

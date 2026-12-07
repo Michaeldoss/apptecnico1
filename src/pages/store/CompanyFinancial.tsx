@@ -1,3 +1,4 @@
+import ReceivingBank from '@/components/payments/ReceivingBank';
 import { Link } from 'react-router-dom';
 import StoreLayout from '@/components/layout/StoreLayout';
 import { useStoreOrders } from '@/hooks/useStoreOrders';
@@ -8,6 +9,7 @@ export default function CompanyFinancial() {
   const orders = useStoreOrders(false);
   return <StoreLayout title="Financeiro da loja" subtitle="Consulte os valores registrados em cada pedido."
     action={<Link className="ux-secondary" to="/loja/orders">Ver pedidos</Link>}>
+    <ReceivingBank profile="/loja/profile"/>
     {orders.isPending ? <p role="status">Consultando pedidos…</p> :
       orders.isError ? <p className="ux-empty" role="alert">Não foi possível consultar os valores. <button className="ux-link" onClick={() => void orders.refetch()}>Tentar novamente</button></p> :
       orders.data.length === 0 ? <section className="ux-order-sheet"><h2>Nenhum pedido registrado</h2>
