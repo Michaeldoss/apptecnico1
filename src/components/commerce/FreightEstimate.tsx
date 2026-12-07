@@ -16,7 +16,7 @@ interface Item {
 interface StoreQuote {
   shopId: string;
   shop: string;
-  options?: { service: string; price: number; days: number; volumeCount?: number }[];
+  options?: { service: string; price: number; days: number | null; volumeCount?: number }[];
   message?: string;
   estimated?: boolean;
   parcels?: {cartonName?:string; width:number; length:number; height:number; weight:number; items:{id:string;name:string;quantity:number}[]}[];
@@ -237,15 +237,14 @@ function BuyerFreight({
                     <ul>{p.items.map(item => <li key={item.id}>{item.quantity} × {item.name}</li>)}</ul>
                   </li>)}</ol>
                 </details> : shop.estimated && <p>Volumes estimados pelo Melhor Envio para as peças desta loja.</p>}
-                {shop.message ? (
-                  <p>{shop.message}</p>
-                ) : (
+                {shop.message && <p>{shop.message}</p>}
+                {!!shop.options?.length && (
                   <ul>
                     {shop.options?.map((o) => (
                       <li key={o.service}>
                         {o.service}{o.volumeCount ? " · " + o.volumeCount + (o.volumeCount === 1 ? " volume" : " volumes") : ""} · <strong>{formatCurrency(o.price)}</strong>{" "}
                         ·{" "}
-                        {o.days === 0
+                        {o.days === null ? "Combine o local e o horário com a loja" : o.days === 0
                           ? "no dia da postagem"
                           : o.days +
                             " " +

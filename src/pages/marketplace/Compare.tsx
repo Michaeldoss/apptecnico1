@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Columns3, Check, X, ArrowRight } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { savePreference, useMarketPreference } from '@/lib/market-preferences';
 import { supabase } from '@/integrations/supabase/client';
-import { categoryLabel } from '@/lib/marketplace';
+import { categoryLabel, dispatchLabel, validProductId } from '@/lib/marketplace';
 import { formatCurrency } from '@/lib/format';
 import MarketLayout, { OfferPhoto } from './MarketLayout';
 
@@ -41,8 +41,15 @@ export function CompareBar() {
 }
 export default function Compare() {
   const { user } = useAuth();
-  const ids = useMarketPreference(user?.id, 'compare');
+  const savedIds = useMarketPreference(user?.id, 'compare');
+  const [params, setParams] = useSearchParams();
+  const explicitIds = params.get('itens');
+  const ids = explicitIds === null ? savedIds :
+    [...new Set(explicitIds.split(',').filter(validProductId))].slice(0,3);
   const [error, setError] = useState(false);
+  const [savedCep] = useMarketPreference(user?.id, 'cep');
+  const [draftCep, setDraftCep] = useState<string>();
+  const [quoteCep, setQuoteCep] = useState('');
   const q = useQuery({
     queryKey: ['market-comparison', ids],
     enabled: ids.length > 0,
@@ -50,7 +57,7 @@ export default function Compare() {
       const { data, error } = await supabase
         .from('marketplace_offers')
         .select(
-          'id,nome,capa,preco,preco_anterior,categoria,marca,modelo,modelos_compativeis,estoque,loja,cidade,estado,loja_id',
+          'id,nome,capa,preco,preco_anterior,categoria,marca,modelo,modelos_compativeis,estoque,loja,cidade,estado,loja_id,tipo_peca,codigo_peca,retirada_local,prazo_postagem_dias',
         )
         .in('id', ids);
       if (error) throw error;
@@ -58,6 +65,29 @@ export default function Compare() {
     },
   });
   const offers = ids.map((id) => q.data?.find((p) => p.id === id));
+  // Each listing is an alternative purchase, including listings from the same shop.
+  const shipping = useQuery({
+    queryKey: ['compare-shipping', user?.id, quoteCep, ids],
+    enabled: !!user && !!quoteCep && !!q.data?.length,
+    staleTime: 180000, retry: false,
+    queryFn: async () => Object.fromEntries(await Promise.all(offers.filter(o => !!o).map(async o => {
+      if (!o.estoque) return [o.id, 'Esgotado'];
+      try {
+        const {data,error} = await supabase.functions.invoke<{quotes:{
+          shopId: string; options?: {service:string;days:number|null;price:number}[]; message?:string;
+        }[]}>('store-freight', {body:{cep:quoteCep,items:[{id:o.id,quantity:1}]}});
+        if (error) throw error;
+        const quote = data?.quotes?.find(shop => shop.shopId === o.loja_id);
+        const fastest = quote?.options?.filter(r => r.days != null && Number.isFinite(r.price))
+          .sort((a,b) => a.days! - b.days! || a.price - b.price)[0];
+        if (!fastest) return [o.id, quote?.message || 'Sem cotação de entrega'];
+        const days = fastest.days! + (o.prazo_postagem_dias ?? 0);
+        const time = days === 0 ? 'No mesmo dia útil' : days + (days === 1 ? ' dia útil' : ' dias úteis');
+        return [o.id, time + (o.prazo_postagem_dias == null ? ' após a postagem' : ' incluindo a postagem') +
+          ' · ' + fastest.service + ' · ' + formatCurrency(fastest.price)];
+      } catch { return [o.id, 'Cotação indisponível']; }
+    }))),
+  });
   return (
     <MarketLayout>
       <div className="mk-list-title">
@@ -99,7 +129,10 @@ export default function Compare() {
                     )}
                     <button
                       aria-label={'Remover ' + (o?.nome ?? 'anúncio indisponível')}
-                      onClick={() => setError(!savePreference(user?.id, 'compare', ids[i], true))}
+                      onClick={() => {
+                        if (explicitIds !== null) setParams({itens:ids.filter(id=>id!==ids[i]).join(',')});
+                        else setError(!savePreference(user?.id, 'compare', ids[i], true));
+                      }}
                     >
                       <X size={13} /> Remover
                     </button>
@@ -111,6 +144,7 @@ export default function Compare() {
               {[
                 'Preço',
                 'Categoria',
+                'Tipo de produto', 'Código da peça', 'Postagem', 'Retirada',
                 'Marca',
                 'Modelo do produto',
                 'Máquinas compatíveis',
@@ -126,6 +160,8 @@ export default function Compare() {
                         ? [
                             formatCurrency(o.preco),
                             categoryLabel(o.categoria),
+                            o.tipo_peca, o.codigo_peca, dispatchLabel(o.prazo_postagem_dias),
+                            o.retirada_local ? 'Disponível · ' + ([o.cidade,o.estado].filter(Boolean).join('/') || 'a combinar') : 'Não oferecida',
                             o.marca,
                             o.modelo,
                             o.modelos_compativeis?.join(', '),
@@ -140,10 +176,20 @@ export default function Compare() {
                   ))}
                 </tr>
               ))}
+              {quoteCep && user && <tr><th scope="row">Entrega mais rápida para {quoteCep.slice(0,5)}-{quoteCep.slice(5)} (1 un.)</th>
+                {offers.map((o,i)=><td key={ids[i]}>{!o ? '—' : shipping.isFetching ? 'Cotando…' : shipping.data?.[o.id] || 'Indisponível'}</td>)}
+              </tr>}
             </tbody>
           </table>
         </div>
       )}
+      {!!q.data?.length && (user ? <form className="mk-filters" onSubmit={e=>{
+        e.preventDefault(); const next=(draftCep ?? savedCep ?? '').replace(/\D/g,'');
+        if (next === quoteCep) void shipping.refetch(); else setQuoteCep(next);
+      }}><label>CEP de entrega<input aria-label="CEP de entrega" inputMode="numeric" pattern="[0-9]{5}-?[0-9]{3}" maxLength={9} required placeholder="00000-000"
+        value={draftCep ?? savedCep ?? ''} onChange={e=>setDraftCep(e.target.value)}/></label>
+        <button className="mk-secondary" disabled={shipping.isFetching}>Comparar prazos de entrega</button></form>
+        : <Link className="ux-link" to="/login" state={{from:{pathname:'/marketplace/comparar',search:'?'+new URLSearchParams({itens:ids.join(',')})}}}>Entrar para comparar a entrega ao meu CEP</Link>)}
       {error && <p role="alert">Não foi possível remover o anúncio.</p>}
       <Link className="mk-secondary md-back" to="/marketplace?estoque=1">
         Escolher anúncios

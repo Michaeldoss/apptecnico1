@@ -295,7 +295,7 @@ export function destinationAfterLogin(role: string, requested?: string) {
   const path = requested.split(/[?#]/)[0];
   if (/^\/(?:lojas-parceiras|indicacao|marketplace\/produto|produto)\/[a-f0-9-]{36}$/i.test(path)) return requested;
   if (path === '/oportunidades' || /^\/oportunidades\/(?:[0-9a-f-]{36}|candidaturas|empresa(?:\/(?:nova|[0-9a-f-]{36}(?:\/editar)?))?)$/i.test(path)) return requested;
-  if (['/marketplace','/marketplace/vender','/lojas-parceiras','/minhas-compras','/carrinho','/checkout'].includes(path)) return requested;
+  if (['/marketplace','/marketplace/comparar','/marketplace/vender','/lojas-parceiras','/minhas-compras','/carrinho','/checkout'].includes(path)) return requested;
   return activePage(areas[area].groups, path) ? requested : areas[area].home;
 }
 export const extraPages = [

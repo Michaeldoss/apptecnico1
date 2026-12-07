@@ -16,7 +16,7 @@ const campaigns = [
     title: 'Carnaval em cores',
     text: 'Tintas para impressão digital',
     action: 'Explorar tintas',
-    to: '/marketplace?q=tinta',
+    to: '/marketplace?categoria=tintas',
     alt: 'Campanha de Carnaval com uma profissional segurando um frasco de tinta.',
   },
   {
@@ -43,7 +43,7 @@ const defaults: Tile[] = [
     title: 'Tintas para impressão',
     name: 'DTF, sublimação e UV',
     action: 'Explorar tintas',
-    to: '/marketplace?q=tinta',
+    to: '/marketplace?categoria=tintas',
     art: 3,
   },
   {

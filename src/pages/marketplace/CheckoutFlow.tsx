@@ -36,7 +36,7 @@ type Group = {
   preferred?: Choice['method'];
 };
 type Quote = { id: string; expires: string; shops: Record<string, Group> };
-type Rate = { service: string; price: number; days: number };
+type Rate = { service: string; price: number; days: number | null };
 type Shipping = { shopId: string; message?: string; options?: Rate[] };
 type Row = {
   id: string;
@@ -383,7 +383,7 @@ function Flow({
                               <span>
                                 <strong>{o.service}</strong>
                                 <small>
-                                  {o.days === 0
+                                  {o.days === null ? 'Combine o local e o horário com a loja' : o.days === 0
                                     ? 'No dia da postagem'
                                     : o.days + ' dia(s) útil(eis) após postagem'}
                                 </small>

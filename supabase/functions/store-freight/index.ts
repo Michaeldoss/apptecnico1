@@ -19,8 +19,8 @@ const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers });
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const fields =
-  "id,nome,loja_id,preco,peso_kg,largura_cm,altura_cm,comprimento_cm,caixas_por_quantidade,lojas!produtos_loja_id_fkey!inner(id,nome_empresa,cep,cep_postagem,caixa_padrao_frete,caixas_frete,usar_caixas_frete)";
-type Group = { id: string; shop: string; origin: string; box: Carton | Partial<Carton>[] | null; useCartons: boolean; products: Pack[] };
+  "id,nome,loja_id,preco,retirada_local,peso_kg,largura_cm,altura_cm,comprimento_cm,caixas_por_quantidade,lojas!produtos_loja_id_fkey!inner(id,nome_empresa,cep,cep_postagem,caixa_padrao_frete,caixas_frete,usar_caixas_frete)";
+type Group = { id: string; shop: string; pickup: boolean; origin: string; box: Carton | Partial<Carton>[] | null; useCartons: boolean; products: Pack[] };
 type Rate = {
   id: number;
   name: string;
@@ -196,6 +196,7 @@ Deno.serve(async (req) => {
       group = {
         id: shop.id,
         shop: shop.nome_empresa,
+        pickup: true,
         origin: (shop.cep_postagem || shop.cep || "").replace(/[-\s]/g, ""),
         useCartons: shop.usar_caixas_frete !== false,
         box: shop.caixas_frete ?? shop.caixa_padrao_frete,
@@ -203,6 +204,7 @@ Deno.serve(async (req) => {
       };
       groups.set(shop.id, group);
     }
+    group.pickup = group.pickup && p.retirada_local === true;
     group.products.push({
       id: p.id,
       name: p.nome,
@@ -220,7 +222,12 @@ Deno.serve(async (req) => {
   for (let i = 0; i < list.length; i += 4)
     quotes.push(
       ...(await Promise.all(
-        list.slice(i, i + 4).map((group) => estimate(group, destination)),
+        list.slice(i, i + 4).map(async group => {
+          const quote = await estimate(group, destination);
+          if (!group.pickup) return quote;
+          const options = 'options' in quote ? quote.options ?? [] : [];
+          return {...quote, options: [...options, {service: 'Retirada na loja', price: 0, days: null}]};
+        }),
       )),
     );
   return reply({ quotes });

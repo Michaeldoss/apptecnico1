@@ -77,6 +77,8 @@ test('marketplace groups listings and purchase requests by seller and keeps the 
       f.endsWith('_marketplace_ofertas_compatibilidade.sql'),
     );
     await db.exec(await readFile(new URL(discovery, dir), 'utf8'));
+    const catalog = (await readdir(dir)).find(f => f.endsWith('_marketplace_categorias_pecas.sql'));
+    await db.exec(await readFile(new URL(catalog, dir), 'utf8'));
     const checkout = (await readdir(dir)).find((f) => f.endsWith('_marketplace_checkout_asaas.sql'));
     await db.exec(await readFile(new URL(checkout, dir), 'utf8'));
     const delivery = (await readdir(dir)).find((f) => f.endsWith('_marketplace_recebimento_pecas.sql'));
@@ -89,6 +91,20 @@ test('marketplace groups listings and purchase requests by seller and keeps the 
         (await read("select nome from marketplace_offers where busca like '%cabeca%'"))[0].nome,
         'Cabeça',
       );
+    });
+    await t.test('category spans stores, separates codes and compatibility, and offers only published subtypes', async () => {
+      await db.exec('reset role; begin');
+      try {
+        await db.query("update produtos set categoria='sensores', tipo_peca='Fim de curso', codigo_peca='LC-042', retirada_local=true, prazo_postagem_dias=3 where id=$1", [a]);
+        await db.query("update produtos set categoria='sensores', tipo_peca='Óptico',modelo='LC-HR',modelos_compativeis=array['Polar 1801'],prazo_postagem_dias=0 where id=$1", [b]);
+        await db.query("update produtos set categoria='sensores',tipo_peca='Pausado' where id=$1",[paused]);
+        await db.exec('set role anon');
+        assert.deepEqual((await read("select id from marketplace_offers where categoria='sensores' and busca like '%sensor%' and busca like '%lc%' order by preco")).map(x=>x.id), [b,a]);
+        assert.deepEqual((await read("select id from marketplace_offers where categoria='sensores' order by prazo_postagem_dias nulls last")).map(x=>x.id),[b,a]);
+        assert.deepEqual(await read("select id from marketplace_offers where retirada_local and busca like '%lc042%' and busca like '%final de curso%'"),[{id:a}]);
+        assert.deepEqual(await read("select id from marketplace_offers where tipo_busca='optico' and busca like '%lchr%' and modelos_busca @> array['polar1801']"),[{id:b}]);
+        assert.deepEqual((await read("select tipo_busca from marketplace_offer_types where categoria='sensores' order by tipo_busca")).map(x=>x.tipo_busca),['fim de curso','optico']);
+      } finally { await db.exec('rollback'); }
     });
     await t.test(
       'multi-shop review stores server-checked prices, quantities and eligible referral once',

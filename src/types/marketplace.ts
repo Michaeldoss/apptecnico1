@@ -49,6 +49,11 @@ export interface MarketplaceProduct {
 export type ProductCategory = 
   | 'equipamento-usado'
   | 'tintas'
+  | 'pet-film'
+  | 'solventes'
+  | 'flush'
+  | 'adesivos'
+  | 'lonas'
   | 'damper'
   | 'capping'
   | 'wiper'

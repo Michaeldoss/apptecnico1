@@ -1026,6 +1026,10 @@ export type Database = {
       }
       produtos: {
         Row: {
+          tipo_peca: string | null
+          codigo_peca: string | null
+          prazo_postagem_dias: number | null
+          retirada_local: boolean
           modelos_compativeis: string[]
           preco_anterior_publicado: number | null
           preco_reduzido_em: string | null
@@ -1050,6 +1054,10 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          tipo_peca?: string | null
+          codigo_peca?: string | null
+          prazo_postagem_dias?: number | null
+          retirada_local?: boolean
           modelos_compativeis?: string[]
           peso_liquido_kg?: number | null
           caixas_por_quantidade?: Json
@@ -1072,6 +1080,10 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          tipo_peca?: string | null
+          codigo_peca?: string | null
+          prazo_postagem_dias?: number | null
+          retirada_local?: boolean
           modelos_compativeis?: string[]
           peso_liquido_kg?: number | null
           caixas_por_quantidade?: Json
@@ -1630,6 +1642,7 @@ export type Database = {
     }
     Views: {
       tecnicos_reputacao: {Row: Database["public"]["Views"]["tecnicos_public"]["Row"] & {stars:number|null; reviews_count:number}; Relationships:[]}
+      marketplace_offer_types: { Row: { categoria: string; tipo_peca: string; tipo_busca: string }; Relationships: [] }
       marketplace_offers: { Row: MarketOffer; Relationships: [] }
       rastreio_os: {
         Row: Pick<Database["public"]["Tables"]["ordens_servico"]["Row"], "id" | "cliente_id" | "tecnico_id" | "titulo" | "descricao" | "status" | "endereco_servico" | "data_agendada" | "created_at" | "valor_total" | "categoria" | "avaliacao" | "versao_etapa" | "aceite_final_em" | "updated_at" | "data_conclusao" | "valor_servico"> & { etapa_anterior:string | null; cotacao: string | null; financeiro: string; valor_retido: number | null; valor_tecnico:number|null; valor_cliente:number|null; taxa_decisao:string|null; houve_chegada:boolean;mediacao_ativa:string|null }

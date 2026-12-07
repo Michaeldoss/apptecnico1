@@ -6,7 +6,8 @@ import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import StoreLayout from '@/components/layout/StoreLayout';
 import { prepareProductPhoto } from '@/lib/productPhoto';
-import { categoryOptions } from '@/lib/marketplace';
+import { categoryOptions, categoryGroups, productTypes } from '@/lib/marketplace';
+import type { ProductCategory } from '@/types/marketplace';
 const packageFields = [
   {key:'peso_kg',label:'Peso embalado (kg)',step:'0.001'},
   {key:'altura_cm',label:'Altura (cm)',step:'0.01'},
@@ -26,7 +27,7 @@ export default function ProductCreate() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('produtos')
-        .select('id,nome,categoria,descricao,marca,modelo,modelos_compativeis,preco,estoque,imagens_url,updated_at,peso_kg,altura_cm,largura_cm,comprimento_cm,peso_liquido_kg,caixas_por_quantidade')
+        .select('id,nome,categoria,tipo_peca,codigo_peca,retirada_local,prazo_postagem_dias,descricao,marca,modelo,modelos_compativeis,preco,estoque,imagens_url,updated_at,peso_kg,altura_cm,largura_cm,comprimento_cm,peso_liquido_kg,caixas_por_quantidade')
         .eq('loja_id', user!.id)
         .eq('id', id!)
         .maybeSingle();
@@ -35,6 +36,8 @@ export default function ProductCreate() {
     },
   });
   const row = product.data;
+  const [chosenCategory, setCategory] = useState<string>();
+  const category = chosenCategory ?? row?.categoria ?? (params.get('categoria') === 'equipamento-usado' ? 'equipamento-usado' : '');
   const [images, setImages] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(false);
@@ -60,7 +63,7 @@ export default function ProductCreate() {
     }
     setReading(true);
     try {
-      const added = await Promise.all(files.map(prepareProductPhoto));
+      const added = await Promise.all(files.map(file => prepareProductPhoto(file)));
       setImages([...photos, ...added]);
     } catch (e) {
       setProblem(e instanceof Error ? e.message : 'Não foi possível preparar a foto.');
@@ -91,6 +94,10 @@ export default function ProductCreate() {
       peso_kg:measure('peso_kg'), altura_cm:measure('altura_cm'), largura_cm:measure('largura_cm'), comprimento_cm:measure('comprimento_cm'),
       nome: read('nome'),
       categoria: read('categoria'),
+      tipo_peca: read('tipo_peca') || null,
+      codigo_peca: read('codigo_peca') || null,
+      retirada_local: form.has('retirada_local'),
+      prazo_postagem_dias: measure('prazo_postagem_dias'),
       descricao: read('descricao'),
       marca: read('marca'),
       modelo: read('modelo'),
@@ -154,20 +161,29 @@ export default function ProductCreate() {
           <label>
             Categoria
             <select
-              name="categoria"
-              defaultValue={
-                row?.categoria ??
-                (params.get('categoria') === 'equipamento-usado' ? 'equipamento-usado' : '')
-              }
+              name="categoria" aria-label="Categoria"
+              value={category} onChange={e => setCategory(e.target.value)}
               required
             >
               <option value="">Selecione</option>
-              {categoryOptions.map((c) => (
+              {category && !categoryOptions.some(c => c.value === category) && <option value={category}>{category}</option>}
+              {categoryGroups.map(group=><optgroup key={group.label} label={group.label}>{group.categories.map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}
                 </option>
-              ))}
+              ))}</optgroup>)}
             </select>
+          </label>
+          <label>
+            Tipo dentro da categoria
+            <input key={category} name="tipo_peca" list="tipos-produto" maxLength={100}
+              defaultValue={category === row?.categoria ? row.tipo_peca ?? '' : ''}
+              placeholder={category === 'sensores' ? 'Ex.: Fim de curso' : 'Selecione ou digite o tipo'} />
+            <datalist id="tipos-produto">{(productTypes[category as ProductCategory] ?? []).map(t => <option key={t} value={t}/>)}</datalist>
+          </label>
+          <label>
+            Código ou referência da peça
+            <input name="codigo_peca" maxLength={100} defaultValue={row?.codigo_peca ?? ''} placeholder="Ex.: LC-042 ou HR-120"/>
           </label>
           <label>
             Marca
@@ -202,6 +218,13 @@ export default function ProductCreate() {
               required
               defaultValue={row?.estoque ?? 1}
             />
+          </label>
+          <label>Prazo de postagem (dias úteis)
+            <input name="prazo_postagem_dias" type="number" min="0" max="90" step="1" placeholder="Ex.: 2" defaultValue={row?.prazo_postagem_dias ?? ''}/>
+            <small>Conte da confirmação do pedido até a postagem. Para postar no mesmo dia útil, informe 0.</small>
+          </label>
+          <label><span><input name="retirada_local" type="checkbox" defaultChecked={row?.retirada_local ?? false}/> Ofereço retirada na loja sem frete</span>
+            <small>Combine o local e o horário da retirada com o comprador.</small>
           </label>
           <details className="ux-wide">
             <summary>Calcular preço por acréscimo sobre o custo</summary>

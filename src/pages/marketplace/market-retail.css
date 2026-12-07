@@ -182,7 +182,9 @@
   max-height: 65vh;
   overflow: auto;
 }
-.ret-categories > div {
+.ret-categories section + section { margin-top: 12px; }
+.ret-categories h3 { font-size: 13px; font-weight: 700; border-bottom: 1px solid #dce4ed; padding-bottom: 4px; }
+.ret-categories section > div {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 2px;

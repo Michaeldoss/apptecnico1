@@ -32,6 +32,15 @@ test('delivery quote binds items, transport, term, amount and eligible shop', ()
     null,
   );
 });
+test('checkout accepts free pickup only when quoted by that shop and records no delivery date', () => {
+  const pickup = { service:'Retirada na loja', days:null, price:0 };
+  const selected = { [shop]:{service:pickup.service,freight:0,days:null,method:'NONE'} };
+  const quote = shopSummary(lines, offers, selected, [{shopId:shop,options:[pickup]}],()=>false)[shop];
+  assert.equal(quote.freight,0);
+  assert.equal(quote.days,null);
+  assert.equal(quote.service,pickup.service);
+  assert.throws(()=>shopSummary(lines,offers,selected,rates,()=>false),/frete mudou/);
+});
 test('hosted card uses only its seller installment limit and a sandbox link for this session', () => {
   const order = { request_id: id, total: 72.75, max_installments: 3 };
   const payload = cardBody(order, 'https://instalei.com.br');

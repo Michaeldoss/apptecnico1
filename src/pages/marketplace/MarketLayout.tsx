@@ -18,7 +18,7 @@ import { areaForRole, areas } from '@/components/layout/navigation';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/hooks/useCart';
-import { categoryOptions, publicPhoto } from '@/lib/marketplace';
+import { categoryGroups, publicPhoto } from '@/lib/marketplace';
 import { savePreference, useMarketPreference } from '@/lib/market-preferences';
 import './marketplace.css';
 import './market-retail.css';
@@ -124,7 +124,10 @@ export default function MarketLayout({ children }: { children: ReactNode }) {
     e.preventDefault();
     const q = draft.trim();
     if (q) savePreference(user?.id, 'searches', q);
-    navigate(q ? '/marketplace?' + new URLSearchParams({ q }) : '/marketplace');
+    const next = pathname === '/marketplace' ? new URLSearchParams(params) : new URLSearchParams();
+    next.delete('pagina');
+    if (q) next.set('q', q); else next.delete('q');
+    navigate('/marketplace' + (next.size ? '?' + next : ''));
   }
   return (
     <div className="ret-page">
@@ -140,7 +143,7 @@ export default function MarketLayout({ children }: { children: ReactNode }) {
               maxLength={100}
               onChange={(e) => setDraft(e.target.value)}
               aria-label="Buscar produtos e marcas"
-              placeholder="Buscar produtos, marcas e modelos…"
+              placeholder={pathname === '/marketplace' && params.get('categoria') ? 'Buscar nesta categoria por tipo, código ou máquina…' : 'Buscar produto, código da peça ou máquina…'}
             />
             <button aria-label="Pesquisar anúncios">
               <Search size={21} />
@@ -160,7 +163,8 @@ export default function MarketLayout({ children }: { children: ReactNode }) {
               <PopoverContent className="ret-pop ret-categories" align="start">
                 <h2>Categorias</h2>
                 <div>
-                  {categoryOptions.map((c) => (
+                  {categoryGroups.map(group => <section key={group.label}><h3>{group.label}</h3><div>
+                    {group.categories.map((c) => (
                     <Link
                       key={c.value}
                       to={'/marketplace?categoria=' + c.value}
@@ -168,7 +172,7 @@ export default function MarketLayout({ children }: { children: ReactNode }) {
                     >
                       {c.label}
                     </Link>
-                  ))}
+                  ))}</div></section>)}
                 </div>
               </PopoverContent>
             </Popover>

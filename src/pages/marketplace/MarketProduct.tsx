@@ -7,7 +7,7 @@ import { ChevronLeft, Heart, ShoppingCart, Store } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/hooks/useCart';
 import { supabase } from '@/integrations/supabase/client';
-import { categoryLabel, publicPhoto, validProductId } from '@/lib/marketplace';
+import { categoryLabel, dispatchLabel, publicPhoto, validProductId } from '@/lib/marketplace';
 import { Price } from './Discovery';
 import { CompareToggle, CompareBar } from './Compare';
 import FreightEstimate from '@/components/commerce/FreightEstimate';
@@ -27,7 +27,7 @@ function Listing({ id }: { id: string }) {
       const { data: offer, error } = await supabase
         .from('marketplace_offers')
         .select(
-          'id,loja_id,loja,cidade,estado,nome,preco,estoque,categoria,marca,modelo,modelos_compativeis,preco_anterior',
+          'id,loja_id,loja,cidade,estado,nome,preco,estoque,categoria,marca,modelo,modelos_compativeis,preco_anterior,tipo_peca,codigo_peca,prazo_postagem_dias,retirada_local',
         )
         .eq('id', id)
         .maybeSingle();
@@ -122,6 +122,8 @@ function Listing({ id }: { id: string }) {
               ' · ' + [p.cidade, p.estado].filter(Boolean).join(' / ')}
           </Link>
           <Price current={p.preco} previous={p.preco_anterior} />
+          {p.prazo_postagem_dias != null && <p>{dispatchLabel(p.prazo_postagem_dias)}</p>}
+          {p.retirada_local && <p>Retirada gratuita na loja · combine o horário com o vendedor.</p>}
           <CompareToggle id={p.id} ids={compare} scope={user?.id} />
           {owned ? (
             <Link className="mk-primary" to={'/loja/products/create?editar=' + p.id}>
@@ -186,6 +188,8 @@ function Listing({ id }: { id: string }) {
           <dl>
             {[
               ['Categoria', categoryLabel(p.categoria)],
+              ['Tipo de produto', p.tipo_peca],
+              ['Código da peça', p.codigo_peca],
               ['Marca', p.marca],
               ['Modelo', p.modelo],
               ['Máquinas compatíveis informadas pela loja', p.modelos_compativeis?.join(', ')],

@@ -6,7 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Boxes, ChevronLeft, ChevronRight, Store } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { categoryOptions, categoryLabel, normalizeSearch, validProductId } from '@/lib/marketplace';
+import { categoryGroups, categoryLabel, dispatchLabel, normalizeSearch, validProductId } from '@/lib/marketplace';
 import { DetailedFilters, Price, readPrice, modelKey } from './Discovery';
 import { CompareToggle, CompareBar } from './Compare';
 import ReferenceMatches from './ReferenceMatches';
@@ -31,12 +31,31 @@ export default function MarketHome() {
   const isFavorites = params.get('lista') === 'favoritos';
   const term = (params.get('q') || '').trim().slice(0, 100);
   const category = params.get('categoria') || '';
+  const type = category ? (params.get('tipo') || '').slice(0,100) : '';
+  const pickup = params.get('retirada') === '1';
+  const types = useQuery({
+    queryKey: ['market-category-types',category],
+    enabled: !!category,
+    queryFn: async () => {
+      const options: {tipo_peca:string;tipo_busca:string}[] = [];
+      const batch = 500;
+      for (let start=0; ; start+=batch) {
+        const {data,error} = await supabase.from('marketplace_offer_types')
+          .select('tipo_peca,tipo_busca').eq('categoria',category)
+          .order('tipo_peca').order('tipo_busca').range(start,start+batch-1);
+        if(error) throw error;
+        options.push(...data);
+        if(data.length < batch) return options;
+      }
+    },
+  });
   const shop = params.get('loja');
   const sort = params.get('ordem') || 'recentes';
   const available = params.get('estoque') === '1';
   const page = Math.max(1, Math.min(10000, parseInt(params.get('pagina') || '1', 10) || 1));
   function change(key: string, value: string) {
     const next = new URLSearchParams(params);
+    if (key === 'categoria') next.delete('tipo');
     if (key !== 'pagina') next.delete('pagina');
     if (value) next.set(key, value);
     else next.delete(key);
@@ -46,7 +65,7 @@ export default function MarketHome() {
     queryKey: [
       'market-offers',
       term,
-      category,
+      category, type, pickup,
       shop,
       sort,
       page,
@@ -63,7 +82,7 @@ export default function MarketHome() {
       let query = supabase
         .from('marketplace_offers')
         .select(
-          'id,nome,preco,estoque,categoria,marca,modelo,capa,loja,loja_id,cidade,estado,preco_anterior,modelos_compativeis',
+          'id,nome,preco,estoque,categoria,marca,modelo,capa,loja,loja_id,cidade,estado,preco_anterior,modelos_compativeis,tipo_peca,codigo_peca,prazo_postagem_dias,retirada_local',
           {
             count: 'exact',
           },
@@ -71,7 +90,7 @@ export default function MarketHome() {
       if (isFavorites && !favorites.length) return { offers: [], count: 0 };
       if (isFavorites) query = query.in('id', favorites);
       if (term)
-        for (const word of normalizeSearch(term).split(/\s+/).slice(0, 10)) {
+        for (const word of (normalizeSearch(term).match(/[a-z0-9]+/g) ?? [term]).slice(0, 20)) {
           query = query.ilike('busca', '%' + word.replace(/[\\%_]/g, '\\$&') + '%');
         }
       if (deals) query = query.not('preco_anterior', 'is', null);
@@ -79,11 +98,14 @@ export default function MarketHome() {
       if (max !== null) query = query.lte('preco', max);
       if (brand) query = query.ilike('marca', '%' + brand.replace(/[\\%_]/g, '\\$&') + '%');
       if (machine) query = query.contains('modelos_busca', [modelKey(machine)]);
+      if (type) query = query.eq('tipo_busca', type);
+      if (pickup) query = query.eq('retirada_local', true);
       if (category) query = query.eq('categoria', category);
       if (shop && !validProductId(shop)) return { offers: [], count: 0 };
       if (shop) query = query.eq('loja_id', shop);
       if (available) query = query.gt('estoque', 0);
       if (sort === 'menor' || sort === 'maior') query = query.order('preco', { ascending: sort === 'menor' });
+      else if (sort === 'postagem') query = query.order('prazo_postagem_dias', { ascending: true, nullsFirst: false }).order('preco');
       else query = query.order('created_at', { ascending: false });
       const { data, error, count } = await query
         .order('id')
@@ -94,7 +116,7 @@ export default function MarketHome() {
   });
   const filtered = !!(
     term ||
-    category ||
+    category || pickup || sort !== 'recentes' ||
     shop ||
     available ||
     isFavorites ||
@@ -141,24 +163,41 @@ export default function MarketHome() {
             </span>
           )}
         </div>
+        {category && <form className="mk-category-search" role="search" aria-label={'Pesquisar em '+categoryLabel(category)} onSubmit={e=>{
+          e.preventDefault(); change('q',String(new FormData(e.currentTarget).get('termo') ?? '').trim());
+        }}>
+          <label>Buscar em {categoryLabel(category)}
+            <input name="termo" key={category + ':' + term} defaultValue={term} maxLength={100} type="search"
+              placeholder={category === 'sensores' ? 'Ex.: sensor LC, HR-120 ou fim de curso' : 'Tipo, código da peça ou modelo da máquina'}/>
+          </label><button className="mk-primary">Buscar</button>
+        </form>}
         <div className="mk-filters">
           <label>
             Categoria
-            <select value={category} onChange={(e) => change('categoria', e.target.value)}>
+            <select aria-label="Categoria" value={category} onChange={(e) => change('categoria', e.target.value)}>
               <option value="">Todas as categorias</option>
-              {categoryOptions.map((c) => (
+              {categoryGroups.map(group=><optgroup key={group.label} label={group.label}>{group.categories.map((c) => (
                 <option value={c.value} key={c.value}>
                   {c.label}
                 </option>
-              ))}
+              ))}</optgroup>)}
             </select>
           </label>
+          {category && (type || types.data?.length) ? <label>
+            Tipo de produto
+            <select aria-label="Tipo de produto" value={type} onChange={e => change('tipo', e.target.value)}>
+              <option value="">Todos os tipos</option>
+              {type && !types.data?.some(t => t.tipo_busca === type) && <option value={type}>{type}</option>}
+              {types.data?.map(t => <option key={t.tipo_busca} value={t.tipo_busca}>{t.tipo_peca}</option>)}
+            </select>
+          </label> : null}
           <label>
             Ordenar por
-            <select value={sort} onChange={(e) => change('ordem', e.target.value)}>
+            <select aria-label="Ordenar por" value={sort} onChange={(e) => change('ordem', e.target.value)}>
               <option value="recentes">Mais recentes</option>
               <option value="menor">Menor preço</option>
               <option value="maior">Maior preço</option>
+              <option value="postagem">Menor prazo de postagem</option>
             </select>
           </label>
           <label className="mk-check">
@@ -169,6 +208,8 @@ export default function MarketHome() {
             />{' '}
             Em estoque
           </label>
+          <label className="mk-check"><input type="checkbox" checked={pickup} onChange={e => change('retirada', e.target.checked ? '1' : '')}/> Retirada na loja</label>
+          {shop && <button type="button" className="ux-link" onClick={()=>change('loja','')}>Buscar em todas as lojas</button>}
           {filtered && (
             <Link to="/marketplace" className="ux-link">
               Limpar filtros
@@ -198,7 +239,10 @@ export default function MarketHome() {
                   <div className="mk-card-info">
                     <small>{categoryLabel(o.categoria)}</small>
                     <h3>{o.nome}</h3>
+                    {(o.tipo_peca || o.codigo_peca) && <span>{[o.tipo_peca, o.codigo_peca && 'Cód. ' + o.codigo_peca].filter(Boolean).join(' · ')}</span>}
                     <Price current={o.preco} previous={o.preco_anterior} />
+                    {o.prazo_postagem_dias != null && <span>{dispatchLabel(o.prazo_postagem_dias)}</span>}
+                    {o.retirada_local && <span>Retirada na loja{[o.cidade,o.estado].filter(Boolean).length ? ' · '+[o.cidade,o.estado].filter(Boolean).join('/') : ''}</span>}
                     <span>{(o.estoque ?? 0) > 0 ? 'Em estoque' : 'Esgotado'}</span>
                   </div>
                 </Link>
@@ -267,7 +311,7 @@ export default function MarketHome() {
           </nav>
         )}
       </section>
-      {results.isSuccess && results.data.count === 0 && !invalid && !isFavorites && !shop && !deals && (
+      {results.isSuccess && results.data.count === 0 && !invalid && !isFavorites && !shop && !deals && !pickup && !category && (
         <ReferenceMatches term={term || machine} />
       )}
       <CompareBar />

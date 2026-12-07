@@ -1,3 +1,4 @@
+import { categoryOptions } from '@/lib/marketplace';
 import PhotoHeading from "@/components/layout/PhotoHeading";
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
@@ -18,7 +19,7 @@ import {
   List,
   SlidersHorizontal
 } from 'lucide-react';
-import { MarketplaceProduct, ProductCategory, EquipmentType } from '@/types/marketplace';
+import { MarketplaceProduct, EquipmentType } from '@/types/marketplace';
 import { useCart } from '@/hooks/useCart';
 import { formatCurrency } from '@/lib/format';
 import {
@@ -95,29 +96,7 @@ const mockProducts: MarketplaceProduct[] = [
   }
 ];
 
-const categoryLabels: Record<ProductCategory, string> = {
-  'tintas': 'Tintas',
-  'equipamento-usado': 'Máquina usada',
-  'damper': 'Dampers',
-  'capping': 'Cappings',
-  'wiper': 'Wipers',
-  'flat-cable': 'Flat Cables',
-  'cabeca-impressao': 'Cabeças de Impressão',
-  'filtros': 'Filtros',
-  'rolos': 'Rolos',
-  'placas': 'Placas',
-  'motores': 'Motores',
-  'sensores': 'Sensores',
-  'fusores': 'Fusores',
-  'bombas': 'Bombas',
-  'correias': 'Correias',
-  'pecas-uv': 'Peças UV',
-  'pecas-dtf': 'Peças DTF',
-  'eco-solvente': 'Eco-solvente',
-  'sublimacao': 'Sublimação',
-  'cnc': 'CNC',
-  'outros': 'Outros'
-};
+const categoryLabels = Object.fromEntries(categoryOptions.map(c => [c.value, c.label]));
 
 const Marketplace = () => {
   const [products, setProducts] = useState<MarketplaceProduct[]>(mockProducts);

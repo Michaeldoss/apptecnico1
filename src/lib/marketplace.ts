@@ -1,6 +1,11 @@
 import type { ProductCategory } from '@/types/marketplace';
 export const categoryOptions: { value: ProductCategory; label: string }[] = [
   { value: 'tintas', label: 'Tintas' },
+  { value: 'pet-film', label: 'PET film' },
+  { value: 'solventes', label: 'Solventes' },
+  { value: 'flush', label: 'Flush de limpeza' },
+  { value: 'adesivos', label: 'Adesivos' },
+  { value: 'lonas', label: 'Lonas' },
   { value: 'damper', label: 'Dampers' },
   { value: 'capping', label: 'Cappings' },
   { value: 'wiper', label: 'Wipers' },
@@ -22,6 +27,27 @@ export const categoryOptions: { value: ProductCategory; label: string }[] = [
   { value: 'equipamento-usado', label: 'Máquina usada' },
   { value: 'outros', label: 'Outros' },
 ];
+const materials = new Set(['tintas','pet-film','solventes','flush','adesivos','lonas']);
+const equipment = new Set(['eco-solvente','sublimacao','cnc','equipamento-usado','outros','pecas-uv','pecas-dtf']);
+export const categoryGroups = [
+  {label:'Tintas e materiais', categories:categoryOptions.filter(c => materials.has(c.value))},
+  {label:'Peças e componentes', categories:categoryOptions.filter(c => !materials.has(c.value) && !equipment.has(c.value))},
+  {label:'Equipamentos e aplicações', categories:categoryOptions.filter(c => equipment.has(c.value))},
+];
+export const productTypes: Partial<Record<ProductCategory, string[]>> = {
+  tintas: ['DTF têxtil', 'Sublimática', 'Eco-solvente', 'UV'],
+  'pet-film': ['PET para DTF têxtil', 'Filme A para DTF UV', 'Filme B para DTF UV'],
+  solventes: ['Para tintas', 'Para limpeza'],
+  flush: ['Para tinta DTF', 'Para tinta UV', 'Para tinta eco-solvente'],
+  adesivos: ['Vinil monomérico', 'Vinil polimérico', 'Vinil fundido'],
+  lonas: ['Frontlight', 'Backlight', 'Mesh', 'Blockout'],
+  sensores: ['Encoder', 'Fim de curso', 'Óptico', 'Presença de mídia'],
+  damper: ['Simples', 'Duplo', 'Pressurizado'],
+  capping: ['Individual', 'Duplo', 'Estação completa'],
+};
+export const dispatchLabel = (days: number | null) =>
+  days == null ? null : days === 0 ? 'Postagem no mesmo dia útil' :
+    'Postagem em até ' + days + (days === 1 ? ' dia útil' : ' dias úteis');
 export const categoryLabel = (value: string | null) =>
   categoryOptions.find((category) => category.value === value)?.label ?? (value || 'Outros');
 export const validProductId = (value: string | null): value is string =>
@@ -49,6 +75,11 @@ export type MarketOffer = {
   estoque: number | null;
   created_at: string;
   busca: string;
+  tipo_peca: string | null;
+  tipo_busca: string | null;
+  codigo_peca: string | null;
+  prazo_postagem_dias: number | null;
+  retirada_local: boolean;
   modelos_compativeis: string[];
   modelos_busca: string[];
   preco_anterior: number | null;
