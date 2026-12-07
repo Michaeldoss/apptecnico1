@@ -92,6 +92,7 @@ export default function UserRegistrationForm({ userType }: { userType: Kind }) {
           <Mail aria-hidden="true" className="text-primary" />
           <h1 className="text-2xl">Confirme seu e-mail</h1>
           <p>Procure a mensagem do Instalei em <strong className="break-all">{waitingEmail}</strong>. Abra o link para ativar sua conta de {profile.title.toLowerCase()}.</p>
+          <p>Depois de entrar, abra seu perfil e envie os comprovantes em <strong>Identidade e documentos</strong>.</p>
           <p>Se já tiver uma conta com esse e-mail, você pode entrar ou recuperar sua senha.</p>
           <Button asChild><Link to="/login" state={state}>Ir para o login</Link></Button>
           <Button variant="outline" type="button" disabled={busy || resent} onClick={resend}>

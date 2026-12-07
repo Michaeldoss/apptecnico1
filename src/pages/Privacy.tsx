@@ -24,6 +24,7 @@ const Privacy = () => {
                 </p>
                 <ul className="list-disc list-inside text-gray-primary font-inter space-y-2">
                   <li>Informações de cadastro (nome, email, telefone, endereço)</li>
+                  <li>Para conferir a titularidade, solicitamos CPF ou CNPJ, identificação, comprovante de endereço e, conforme o perfil, documentos de representação e qualificação técnica.</li>
                   <li>Informações de pagamento (processadas por terceiros seguros)</li>
                   <li>Descrições de problemas técnicos e serviços solicitados</li>
                   <li>Comunicações conosco (chat, email, telefone)</li>
@@ -96,7 +97,7 @@ const Privacy = () => {
                   7. Retenção de Dados
                 </h2>
                 <p className="text-gray-primary font-inter leading-relaxed">
-                  Mantemos suas informações pessoais apenas pelo tempo necessário para cumprir os propósitos descritos nesta política, atender requisitos legais, resolver disputas e fazer cumprir nossos acordos.
+                  Os comprovantes de identidade ficam em área privada. Apenas revisores cadastrais designados podem consultar arquivos enviados para análise. A consulta é registrada. Após aprovação, as cópias são excluídas e fica o registro da conferência. Rascunhos e pedidos de correção sem atualização por 30 dias são removidos na limpeza diária. Mantemos suas informações pessoais apenas pelo tempo necessário para cumprir os propósitos descritos nesta política, atender requisitos legais, resolver disputas e fazer cumprir nossos acordos.
                 </p>
               </section>
 

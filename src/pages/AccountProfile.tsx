@@ -1,3 +1,4 @@
+import IdentityVerification from '@/components/verification/IdentityVerification';
 import ServiceBase from '@/components/technician/ServiceBase';
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -22,7 +23,7 @@ export default function AccountProfile({ area }: { area: Area }) {
       if (area === 'loja') {
         const { data, error } = await supabase
           .from('lojas')
-          .select('nome_empresa,nome_contato,cep,endereco,numero,complemento,bairro,cidade,estado,telefone,email,descricao')
+          .select('cnpj,nome_empresa,nome_contato,cep,endereco,numero,complemento,bairro,cidade,estado,telefone,email,descricao')
           .eq('id', id!)
           .single();
         if (error) throw error;
@@ -37,7 +38,7 @@ export default function AccountProfile({ area }: { area: Area }) {
       if (area === 'tecnico') {
         const { data, error } = await supabase
           .from('tecnicos')
-          .select('nome,cep,endereco,numero,complemento,bairro,cidade,estado,telefone,email,especialidades,latitude,longitude')
+          .select('cpf_cnpj,nome,cep,endereco,numero,complemento,bairro,cidade,estado,telefone,email,especialidades,latitude,longitude')
           .eq('id', id!)
           .single();
         if (error) throw error;
@@ -45,7 +46,7 @@ export default function AccountProfile({ area }: { area: Area }) {
       }
       const { data, error } = await supabase
         .from('clientes')
-        .select('nome,cep,endereco,numero,complemento,bairro,cidade,estado,telefone,email')
+        .select('cpf_cnpj,nome,cep,endereco,numero,complemento,bairro,cidade,estado,telefone,email')
         .eq('id', id!)
         .single();
       if (error) throw error;
@@ -90,6 +91,7 @@ export default function AccountProfile({ area }: { area: Area }) {
       title={area === 'loja' ? 'Perfil da loja' : 'Meu perfil'}
       subtitle="Mantenha seus dados de contato e sua região de atendimento atualizados."
     >
+      {id && p && <IdentityVerification key={id} area={area} id={id} name={p.name ?? ''} documentNumber={('cnpj' in p ? p.cnpj : p.cpf_cnpj) ?? ''}/>}
       {info.isLoading ? (
         <p role="status">Consultando cadastro…</p>
       ) : !p ? (
@@ -100,14 +102,14 @@ export default function AccountProfile({ area }: { area: Area }) {
           </button>
         </div>
       ) : (
-        <form className="ux-form ux-order-form" onSubmit={submit}>
+        <form id="contato-cadastral" className="ux-form ux-order-form" onSubmit={submit}>
           <label>
             {area === 'loja' ? 'Nome da loja' : 'Nome'}
             <input name="name" defaultValue={p.name} required maxLength={160} />
           </label>
           <label>
             E-mail de acesso
-            <input value={p.email ?? user?.email ?? ''} readOnly />
+            <input value={user?.email ?? p.email ?? ''} readOnly />
           </label>
           <label>
             Telefone

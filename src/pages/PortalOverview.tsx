@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { myVerification, stages } from '@/components/verification/model';
 import { ArrowUpRight } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import Workspace from '@/components/layout/Workspace';
@@ -18,6 +19,11 @@ const actionPhoto: Record<Area, string> = {
 };
 export default function PortalOverview({ area }: { area: Area }) {
   const { user } = useAuth();
+  const verification = useQuery({
+    queryKey: ['identity-verification',user?.id], queryFn: myVerification,
+    enabled: !!user && area !== 'admin', retry: false,
+  });
+  const sheet = verification.data?.ficha;
   const config = areas[area];
   const all = config.groups.flatMap((g) => g.items);
   const overview = useQuery({
@@ -101,6 +107,11 @@ export default function PortalOverview({ area }: { area: Area }) {
         }[area]
       }
     >
+      {area!=='admin' && verification.data && sheet?.estado!=='aprovado' && <section className="ux-overview">
+        <h2>Verificação do cadastro</h2>
+        <p>{sheet ? stages[sheet.estado] : 'Envie os documentos que comprovam sua identidade.'}</p>
+        <Link className="ux-link" to={(area==='loja'?'/loja/profile':'/'+area+'/perfil')+'#identidade'}>Abrir identidade e documentos</Link>
+      </section>}
       <section className="ux-overview">
         <h2>Ações principais</h2>
         <div className="ux-operations portal-actions">

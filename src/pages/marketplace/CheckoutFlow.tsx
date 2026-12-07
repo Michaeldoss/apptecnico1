@@ -268,7 +268,7 @@ function Flow({
           void cache.invalidateQueries({ queryKey: ['market-basket'] });
         }
         throw Error(
-          /^(Cotação|Revise |O preço|O estoque|Um anúncio|Limite)/.test(error.message)
+          /^(Verificação cadastral|Cotação|Revise |O preço|O estoque|Um anúncio|Limite)/.test(error.message)
             ? error.message
             : 'Não foi possível confirmar o pedido. Tente novamente.',
         );

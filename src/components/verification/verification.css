@@ -1,0 +1,24 @@
+.id-panel {background:#fff;border:1px solid #d0dbe7;border-radius:18px;box-shadow:0 8px 24px #1729470b;padding:clamp(18px,3vw,32px);color:#162840;scroll-margin-top:105px;display:grid;gap:18px}
+.id-panel :is(h2,h3,p,fieldset,dl,dd) {margin:0}
+.id-heading,.id-heading>div,.id-file,.id-file>div,.id-file>span,.id-private {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.id-heading,.id-file {justify-content:space-between}
+.id-heading svg {color:var(--portal-accent,#244ba0)}
+.id-heading h2 {font-size:clamp(21px,2vw,28px);line-height:1.2}
+.id-state,.id-file small {background:#edf2f8;color:#344961;font-weight:700;border-radius:8px;padding:4px 10px;font-size:13px}
+.id-state[data-stage=aprovado]{background:#dbf4e6;color:#155335}.id-state[data-stage=ajustes]{background:#ffebd9;color:#7c390b}.id-state[data-stage=analise]{background:#e1ecff;color:#193f85}
+.id-private,.id-note {padding:12px 16px;background:#f1f5fa;border-radius:10px;font-size:14px}.id-private a {color:#174697;text-decoration:underline}
+.id-form,.id-files,.id-review,.id-summary {display:grid;gap:14px}
+.id-form fieldset {border:0;padding:0;min-width:0}.id-form legend,.id-files h3,.id-review h3 {font-size:19px;font-weight:750;margin-bottom:8px}
+.id-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+.id-form label {display:grid;gap:6px;color:#23354a;font-size:14px;font-weight:650}
+.id-form :is(input,select,textarea) {width:100%;min-height:44px;padding:9px 12px;background:white;border:1px solid #a9b8c8;border-radius:8px;color:#15253b;font:inherit}
+.id-panel button {justify-self:start}.id-files,.id-review {padding-top:18px;border-top:1px solid #d5e0ea}
+.id-file {padding:11px 0;border-bottom:1px solid #e5eaf0}.id-file>span {font-weight:600}.id-file svg {color:#36577a}
+.id-upload {position:relative;overflow:hidden;padding:8px 12px;border:1px solid #879bb4;border-radius:8px;font-weight:650;cursor:pointer}
+.id-upload input {opacity:0;position:absolute;inset:0;width:100%;cursor:pointer}
+.id-upload:focus-within,.id-panel :focus-visible {outline:3px solid #3768d1;outline-offset:3px}
+.id-upload.is-disabled,.id-panel button:disabled {opacity:.58;cursor:default}
+.id-panel p:empty {display:none}.id-review details {border:1px solid #d5e0ea;border-radius:10px;padding:14px}.id-review details[open]>:not(summary){margin-top:12px}.id-review summary {cursor:pointer;font-weight:700}.id-review dt {font-weight:650}
+@media(max-width:640px){.id-grid {grid-template-columns:1fr}.id-file {align-items:start;flex-direction:column}.id-panel{padding:16px}}
+
+#contato-cadastral{scroll-margin-top:105px}

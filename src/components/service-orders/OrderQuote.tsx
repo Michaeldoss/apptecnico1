@@ -127,8 +127,9 @@ export default function OrderQuote({
       setNotice(
         'Proposta enviada. O cliente tem um aviso no painel para revisar o orçamento.',
       );
-    } catch {
-      setNotice(
+    } catch (error) {
+      const message = error && typeof error === 'object' && 'message' in error ? String(error.message) : '';
+      setNotice(message.startsWith('Verificação cadastral') ? message :
         'Não foi possível enviar. Confira se já existe uma proposta para este chamado.',
       );
     } finally {
@@ -171,8 +172,9 @@ export default function OrderQuote({
           ? 'Orçamento aprovado. O técnico tem um aviso no painel com o seu aceite.'
           : 'Orçamento recusado. O técnico tem um aviso no painel com a sua decisão.',
       );
-    } catch {
-      setNotice(
+    } catch (error) {
+      const message = error && typeof error === 'object' && 'message' in error ? String(error.message) : '';
+      setNotice(message.startsWith('Verificação cadastral') ? message :
         'Não foi possível registrar a decisão. Confira a situação atual da proposta.',
       );
     } finally {

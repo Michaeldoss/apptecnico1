@@ -1,3 +1,4 @@
+import IdentityVerification from '@/components/verification/IdentityVerification';
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
@@ -73,6 +74,7 @@ export default function CustomerProfile() {
       title="Meu perfil"
       subtitle="Mantenha os contatos e o endereço onde sua equipe recebe assistência."
     >
+      {user && p && <IdentityVerification key={user.id} id={user.id} area="cliente" name={p.nome} documentNumber={p.cpf_cnpj ?? ''}/>}
       {profile.isPending ? (
         <p role="status">Consultando cadastro…</p>
       ) : !p || profile.isError ? (
@@ -83,7 +85,7 @@ export default function CustomerProfile() {
           </button>
         </div>
       ) : (
-        <form key={user?.id} className="cp-profile ux-form" onSubmit={save} onChange={() => setFeedback('')}>
+        <form id="contato-cadastral" key={user?.id} className="cp-profile ux-form" onSubmit={save} onChange={() => setFeedback('')}>
           <fieldset>
             <legend>Identificação</legend>
             <div className="cp-fields">
@@ -106,7 +108,7 @@ export default function CustomerProfile() {
               </label>
               <label>
                 E-mail de acesso
-                <input type="email" readOnly value={p.email} />
+                <input type="email" readOnly value={user?.email ?? p.email} />
               </label>
             </div>
           </fieldset>

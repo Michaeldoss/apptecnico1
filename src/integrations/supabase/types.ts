@@ -1685,6 +1685,13 @@ export type Database = {
       }
     }
     Functions: {
+      cadastro_verificacao: {Args: Record<never, never>; Returns: Json}
+      salvar_identificacao: {Args: {p_dados: Json; p_versao: number}; Returns: undefined}
+      anexar_prova_cadastro: {Args: {p_categoria: string; p_arquivo: string | null; p_versao: number}; Returns: undefined}
+      encaminhar_cadastro: {Args: {p_versao: number; p_reabrir: boolean}; Returns: undefined}
+      fila_verificacao: {Args: Record<never, never>; Returns: Json}
+      ler_prova_cadastro: {Args: {p_conta: string; p_categoria: string; p_versao: number}; Returns: Json}
+      decidir_verificacao: {Args: {p_conta: string; p_versao: number; p_aprovar: boolean; p_motivo: string}; Returns: undefined}
       marketplace_ask: { Args: {p_id:string; p_product:string; p_question:string}; Returns: undefined }
       marketplace_answer: { Args: {p_id:string; p_answer:string}; Returns: undefined }
       market_checkout_confirm: {Args:{p_quote:string};Returns:undefined}

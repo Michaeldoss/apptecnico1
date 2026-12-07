@@ -124,8 +124,9 @@ export default function ProductCreate() {
       const { error } = await operation.select('id').single();
       if (error) throw error;
       navigate('/loja/products', { replace: true });
-    } catch {
-      setProblem('Não foi possível salvar. Confira os dados e tente novamente.');
+    } catch (error) {
+      const message = error && typeof error === 'object' && 'message' in error ? String(error.message) : '';
+      setProblem(message.startsWith('Verificação cadastral') ? message : 'Não foi possível salvar. Confira os dados e tente novamente.');
     } finally {
       setBusy(false);
     }
