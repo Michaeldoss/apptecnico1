@@ -1,8 +1,9 @@
 import { ProfileLink } from '@/components/reputation/Reputation';
 import FormAutofill from '@/components/address/FormAutofill';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNearbyDirectory } from '@/components/maps/useNearbyDirectory';
-import { parseCityRegion } from '@/lib/service-location';
+import type { DirectoryWindow } from '@/lib/map-bubbles';
+import { withinArea, parseCityRegion } from '@/lib/service-location';
 import DirectoryMap from '@/components/maps/DirectoryMap';
 import { directoryFilters, openVisit } from '@/lib/directory-visit';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -53,8 +54,7 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
     query = params.get('nome') ?? '',
     specialty = params.get('especialidade') ?? '';
   const group = equipmentCategories.find((g) => g.id === params.get('categoria'));
-  const all = data ?? [];
-  const compatible = all.filter((t) => {
+  const compatible = useMemo(() => (data ?? []).filter((t) => {
     const specs = t.especialidades ?? [];
     const text = searchText([t.nome, t.cidade, t.estado, ...specs].join(' '));
     return (
@@ -69,11 +69,15 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
             s === specialty,
         ))
     );
-  });
+  }), [data,query,city,state,equipment,group,specialty]);
   const location = useLocation();
   const [visit] = useState(() => openVisit(location.key,directoryFilters(params),location.state?.directoryView));
   const locations = useNearbyDirectory(compatible,city,state,visit.origin);
-  const matches = locations.rows;
+  const [mapWindow,setMapWindow] = useState<DirectoryWindow | null>(null);
+  const [allRegions,setAllRegions] = useState(false);
+  const visible = locations.rows.flatMap(row => row.point && mapWindow && withinArea(row.point,mapWindow.area)
+    ? [{...row,point:row.point}] : []);
+  const matches = allRegions ? locations.rows : visible;
   function chooseState(uf:string) {
     const next=new URLSearchParams(params);
     next.set('cidade',locations.city);
@@ -151,7 +155,7 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
     </article>
   );
   return <>
-        <DirectoryMap locations={locations} loading={isLoading} failed={isError} connected={connected} updated={dataUpdatedAt}
+        <DirectoryMap locations={locations} visible={visible} mapWindow={mapWindow} setMapWindow={setMapWindow} loading={isLoading} failed={isError} connected={connected} updated={dataUpdatedAt}
           canPublish={userType === 'technician'} visit={visit} enlarged={enlarged} requestUrl={requestUrl} inline={inline} chooseState={chooseState}/>
         {inline ? <>
           {isError && <button className="ux-secondary" onClick={()=>void refetch()}>Tentar carregar os técnicos</button>}
@@ -245,9 +249,11 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
                 : matches.length
                   ? matches.length +
                     ' ' +
-                    (matches.length === 1 ? 'técnico encontrado' : 'técnicos encontrados')
-                  : 'Nenhum técnico encontrado com esses filtros.'}
+                    (matches.length === 1 ? 'técnico encontrado' : 'técnicos encontrados') + (allRegions ? ' em todas as regiões' : ' nesta área')
+                  : allRegions ? 'Nenhum técnico encontrado com esses filtros.' : 'Nenhum técnico nesta área do mapa.'}
           </p>
+          {(allRegions || locations.rows.length>matches.length) && <button className="ux-link"
+            onClick={()=>setAllRegions(!allRegions)}>{allRegions?'Mostrar só esta área':'Ver todos os técnicos compatíveis'}</button>}
           {Array.from(params.keys()).some((k) => k in names) && (
             <button
               className="ux-link"

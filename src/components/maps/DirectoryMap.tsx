@@ -1,6 +1,7 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import type { MapOrigin } from '@/lib/service-location';
+import { groupMapBubbles, type DirectoryWindow } from '@/lib/map-bubbles';
+import type { MapOrigin, ServicePoint, ServicePin } from '@/lib/service-location';
 import type { DirectoryVisit } from '@/lib/directory-visit';
 import { Maximize2, Minimize2, MapPin, ArrowLeft } from 'lucide-react';
 import { ProfileLink, ratingText } from '@/components/reputation/Reputation';
@@ -10,11 +11,13 @@ const ServiceAreaMap = lazy(() => import('./ServiceAreaMap'));
 const km = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 type LocationData = ReturnType<typeof useNearbyDirectory>;
 type Props = {
+  visible:(LocationData['rows'][number] & {point:ServicePoint})[];
+  mapWindow:DirectoryWindow | null; setMapWindow:(view:DirectoryWindow)=>void;
   locations: LocationData; loading: boolean; failed: boolean; connected: boolean; updated: number;
   canPublish: boolean; visit:DirectoryVisit; inline:boolean; enlarged:boolean;
   chooseState: (state:string) => void; requestUrl:(id:string,type:string)=>string;
 };
-export default function DirectoryMap({locations, loading, failed, connected, updated, canPublish, visit, inline, enlarged, chooseState, requestUrl}:Props) {
+export default function DirectoryMap({locations, visible, mapWindow, setMapWindow, loading, failed, connected, updated, canPublish, visit, inline, enlarged, chooseState, requestUrl}:Props) {
   const {rows, city, lookup, candidates, origin, chooseOrigin} = locations;
   const navigate = useNavigate();
   const [active,setActive] = useState(visit.pin);
@@ -25,22 +28,34 @@ export default function DirectoryMap({locations, loading, failed, connected, upd
   }
   const [expanded,setExpanded] = useState(false);
   const [limit,setLimit] = useState(3);
-  const entries = rows.flatMap(row => row.point ? [{...row, point:row.point, pin:row.point.join(',')}] : []);
-  const groups = new Map<string, typeof entries>();
-  for (const row of entries) {
-    const group = groups.get(row.pin);
-    if (group) group.push(row);
-    else groups.set(row.pin,[row]);
-  }
-  const pins = [...groups.entries()].map(([id, group]) => ({
-    id, point:group[0].point, regional:group.every(row=>row.regional),
-    label:group.slice(0,4).map(({tech})=>(tech.nome || 'Técnico')+' · '+ratingText(tech.stars,tech.reviews_count)).join('\n')
-      +(group.length>4?'\n+'+(group.length-4)+' técnicos neste ponto':'')+(group[0].regional?'\nRegião de '+group[0].tech.cidade:''),
-  }));
-  const atPin = active ? groups.get(active) : undefined;
-  const nearby = atPin ?? entries.slice(0,limit);
+  const pins = useMemo(() => rows.flatMap(row => row.point ? [{id:row.tech.id,point:row.point,label:row.tech.nome || 'Técnico'}] : []),[rows]);
+  const groups = groupMapBubbles(visible,mapWindow?.zoom ?? 4);
+  const bubbleFor = new Map<string,string>();
+  const bubbles:ServicePin[] = groups.map(({point,members})=>{
+    const first = members[0];
+    const id = first.tech.id;
+    for (const row of members) bubbleFor.set(row.tech.id,id);
+    const count = members.length;
+    const caption = count===1 ? first.tech.nome || 'Técnico' : count+' técnicos';
+    const labels = members.slice(0,5).map(({tech}) => (tech.nome || 'Técnico')+' · '+ratingText(tech.stars,tech.reviews_count));
+    if (count>5) labels.push('Mais '+(count-5)+' na lista.');
+    const regional = members.every(row=>row.regional);
+    if (regional && members.every(row=>row.tech.cidade===first.tech.cidade)) labels.push('Referência municipal: '+first.tech.cidade);
+    return {id,point,label:labels.join('\n'),regional,bubble:{caption,count,points:members.map(row=>row.point)}};
+  });
+  const selected = active && bubbleFor.get(active);
+  const wasVisible = useRef(false);
+  useEffect(()=>{
+    if (active && !selected && wasVisible.current) {
+      visit.pin=undefined;
+      setActive(undefined);
+    }
+    wasVisible.current=!!selected;
+  },[active,selected,visit]);
+  const atPin = selected ? groups.find(group => group.members[0].tech.id===selected)?.members : undefined;
+  const nearby = atPin ?? visible.slice(0,limit);
   const ResultsContainer = inline && !atPin ? 'details' : 'div';
-  const pending = loading || lookup.isPending;
+  const pending = loading || lookup.isPending || !mapWindow;
   const expandControl = inline ? <button type="submit" form="busca-assistencia-form" value="ampliar" className="map-expand-control">
     <Maximize2 size={16} aria-hidden="true"/> Ampliar mapa
   </button> : enlarged ? <button type="button" className="ux-secondary" onClick={()=>
@@ -58,7 +73,8 @@ export default function DirectoryMap({locations, loading, failed, connected, upd
     {lookup.isError && <p role="alert">Não foi possível localizar os municípios. <button className="ux-link" onClick={()=>void lookup.refetch()}>Tentar novamente</button></p>}
     <div className="directory-map-body">
       <Suspense fallback={<p role="status">Abrindo mapa…</p>}>
-        <ServiceAreaMap pins={pins} reference={origin} framePending={pending} viewKey={visit.filters} selected={active}
+        <ServiceAreaMap pins={pins} reference={origin} framePending={pending} viewKey={visit.filters} selected={selected} displayPins={bubbles}
+          onArea={(area,zoom)=>setMapWindow({area,zoom})}
           startingView={startingView} onViewportChange={viewport=>{visit.viewport=viewport;}}
           wheelZoom compact={inline} mapControl={inline ? expandControl : undefined}
           onSelect={selectPin}
@@ -70,22 +86,23 @@ export default function DirectoryMap({locations, loading, failed, connected, upd
           }}/>
       </Suspense>
       <aside className="directory-map-key" aria-label="Profissionais e legenda do mapa">
-        {(!inline || atPin) && <h3>{atPin?'Técnicos neste ponto':origin?'Mais próximos':'Técnicos com localização'}</h3>}
-        {pending?<p role="status">Localizando técnicos…</p>:failed?<p role="alert">Falha ao atualizar os técnicos.</p>:!entries.length?
-          <p role="status">Nenhum técnico com localização publicada para esta busca.</p>:null}
-        {nearby.length>0 && <ResultsContainer key={atPin ? active : 'resultados'} className="map-result-details">
-          {inline && !atPin && <summary>{entries.length} {entries.length===1?'técnico no mapa':'técnicos no mapa'}</summary>}
+        {(!inline || atPin) && <h3>{atPin?'Técnicos neste balão':'Técnicos nesta área'}</h3>}
+        {pending?<p role="status">Localizando técnicos…</p>:failed?<p role="alert">Falha ao atualizar os técnicos.</p>:!visible.length?
+          <p role="status">{pins.length?'Nenhum técnico nesta área. Afaste ou mova o mapa.':'Nenhum técnico com localização publicada para esta busca.'}</p>:null}
+        {!inline && !pending && !failed && visible.length>0 && <p role="status">{visible.length} {visible.length===1?'profissional na área visível':'profissionais na área visível'}</p>}
+        {nearby.length>0 && <ResultsContainer key={atPin ? selected : 'resultados'} className="map-result-details">
+          {inline && !atPin && <summary>{visible.length} {visible.length===1?'técnico nesta área':'técnicos nesta área'}</summary>}
           {origin && <p>Distâncias aproximadas em linha reta.</p>}
-          <ol className="map-shortlist">{nearby.map(({tech,regional,distance,pin})=><li key={tech.id}>
+          <ol className="map-shortlist">{nearby.map(({tech,regional,distance})=><li key={tech.id}>
           <strong>{tech.nome || 'Técnico'}</strong>
           <span>{[tech.cidade,tech.estado].filter(Boolean).join(' / ')}{distance!==null && ' · '+km.format(distance)+' km'}
             {regional && ' · referência municipal'}</span>
-          {!atPin && <button type="button" className="ux-link" onClick={()=>selectPin(pin)}>Ver no mapa</button>}
+          {!atPin && <button type="button" className="ux-link" onClick={()=>selectPin(tech.id)}>Ver no mapa</button>}
           <ProfileLink role="tecnico" id={tech.id} mean={tech.stars} count={tech.reviews_count}/>
           <Link className="ux-link" to={requestUrl(tech.id,'orcamento')}>Pedir orçamento</Link>
         </li>)}</ol>
         {atPin ? <button className="ux-link" onClick={()=>selectPin()}>Voltar aos resultados</button> :
-          entries.length>limit && <button className="ux-link" onClick={()=>setLimit(limit+5)}>Ver mais técnicos</button>}
+          visible.length>limit && <button className="ux-link" onClick={()=>setLimit(limit+5)}>Ver mais técnicos</button>}
         </ResultsContainer>}
         {canPublish && <Link className="ux-link" to="/tecnico/perfil#base-de-atendimento">Configurar minha base</Link>}
         {!inline && <a className="ux-link" href="#filtros-tecnicos" onClick={event=>{

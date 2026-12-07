@@ -132,7 +132,7 @@
 .directory-map-key { flex: 1 1 28%; min-width: 0; padding: 16px; border-radius: 12px; background: #edf4f6; }
 .directory-map-key > * + * { margin-top: .65rem; }
 .map-legend { display: grid; grid-template-columns: 16px 1fr; gap: .45rem; align-items: center; color: #31485b; }
-.map-legend i { width: 12px; height: 12px; background: #2349b9; border: 2px solid #1a3264; border-radius: 50%; }
+.map-legend i { width: 12px; height: 12px; background: #fff; border: 2px solid #1a3264; border-radius: 50%; }
 .map-legend .regional, .service-area-canvas .instalei-pin.is-regional { background: #fff; border: 3px dashed #086b60; }
 .map-shortlist { margin: .8rem 0; padding: 0; list-style: none; }
 .map-shortlist li { display: grid; gap: 3px; padding-block: .65rem; border-top: 1px solid #bdced5; }
@@ -207,3 +207,24 @@
   .sh-search-area .sh-family[aria-pressed="true"] { background: #124886; }
   .sh-search-area .sh-family-indicator { right: auto; left: .2rem; }
 }
+
+.service-area-canvas .tech-map-bubble {
+  display: flex; align-items: flex-end; justify-content: center; background: transparent;
+  border: 0; pointer-events: none; font: 700 12px/1.25 var(--brand-body), sans-serif;
+}
+.tech-map-bubble > span {
+  position: relative; max-width: 120px; padding: 7px 10px; border: 1px solid #8298ad; border-radius: 16px;
+  color: #172e47; background: #fff; box-shadow: 0 2px 6px #15293f40; pointer-events: auto;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tech-map-bubble::after {
+  content: ''; position: absolute; bottom: -3px; left: calc(50% - 3px); width: 6px; height: 6px;
+  background: white; border: solid #8298ad; border-width: 0 1px 1px 0; transform: rotate(45deg);
+}
+.tech-map-bubble.is-regional > span { border-style: dashed; border-color: #126d65; }
+.tech-map-bubble.is-group > span, .tech-map-bubble.is-group::after { background: #183e70; color: #fff; border-color: #183e70; }
+.tech-map-bubble:is(:hover,:focus-visible,.is-selected) > span,
+.tech-map-bubble:is(:hover,:focus-visible,.is-selected)::after { background: #125a53; border-color: #125a53; color: white; }
+.tech-map-popup { display: grid; gap: 4px; font: 500 13px/1.4 var(--brand-body), sans-serif; color: #203a52; }
+.tech-map-popup > div { white-space: pre-line; }
+.tech-map-popup button { color: #1844a5; text-decoration: underline; font-weight: 700; justify-self: start; }

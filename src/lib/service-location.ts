@@ -1,5 +1,8 @@
 export type ServicePoint = [number, number];
-export type ServicePin = { id: string; label: string; point: ServicePoint; regional?: boolean };
+export type ServicePin = {
+  id: string; label: string; point: ServicePoint; regional?: boolean;
+  bubble?: {caption:string; count:number; points:ServicePoint[]};
+};
 export type MapArea = { north: number; south: number; west: number; east: number };
 
 export function servicePoint(

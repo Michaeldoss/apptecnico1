@@ -99,3 +99,22 @@ test('changing the submitted city discards the previous zoom, pin and geographic
   previous.origin = {kind:'map',point:[-26.3,-48.84],label:'Centro escolhido no mapa'};
   assert.deepEqual(openVisit('draft','cidade=Araquari',previous),{filters:'cidade=Araquari'});
 });
+
+import { groupMapBubbles } from '../src/lib/map-bubbles.ts';
+
+test('zoom resolves nearby technicians and keeps people at the same public base together', () => {
+  const rows = [{id:'A',point:[-26.30,-48.84]}, {id:'B',point:[-26.30,-48.84]}, {id:'C',point:[-26.30,-48.85]}];
+  const groups = zoom => groupMapBubbles(rows,zoom).map(group=>group.members.map(row=>row.id));
+  assert.deepEqual(groups(10),[['A','B','C']]);
+  assert.deepEqual(groups(17),[['A','B'],['C']]);
+  assert.deepEqual(groups(19),[['A','B'],['C']]);
+});
+
+test('panning counts only professionals whose public point is inside the new viewport', () => {
+  const rows = [{id:'A',point:[-26.3,-48.84]}, {id:'B',point:[-26.3,-48.85]}, {id:'C',point:[-26.3,-48.85]}];
+  const area = {north:-26.29,south:-26.31,west:-48.86,east:-48.845};
+  const visible = rows.filter(row=>withinArea(row.point,area));
+  const groups = groupMapBubbles(visible,16);
+  assert.deepEqual(groups.map(g=>g.members.map(m=>m.id)),[['B','C']]);
+  assert.deepEqual(groupMapBubbles([],16),[]);
+});
