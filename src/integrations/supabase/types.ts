@@ -1706,6 +1706,10 @@ export type Database = {
       }
     }
     Functions: {
+      home_showcase_profiles: {
+        Args: Record<PropertyKey, never>
+        Returns: {role:'tecnico'|'loja';id:string;name:string;city:string|null;state:string|null;photo:string|null;score:number|null;reviews:number|null}[]
+      }
       equipe_da_loja:{Args:{p_loja:string};Returns:import('@/components/assistance/team').Team|null}
       minha_assistencia:{Args:Record<never,never>;Returns:boolean}
       publicar_assistencia:{Args:{p_ativa:boolean};Returns:undefined}

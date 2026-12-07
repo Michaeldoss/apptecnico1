@@ -52,19 +52,9 @@
 .sh-button:hover { color: #fff; background: #132d50; }
 .sh-button:active, .sh-hero-action:active { box-shadow: inset 0 2px 2px #101e3529; }
 
-.sh-guide-index { position: relative; z-index: 1; background: #fff; border-bottom: 1px solid var(--sh-rule); box-shadow: 0 4px 12px #14243c0a; }
-.sh-guide-index .sh-frame { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
-.sh-guide-index a {
-  display: flex; align-items: center; justify-content: center; gap: .65rem; min-height: 3.75rem; padding: .65rem;
-  border-inline-start: 1px solid #dde4ed; color: var(--sh-ink); font-weight: 700; text-decoration: none;
-}
-.sh-guide-index a:last-child { border-inline-end: 1px solid #dde4ed; }
-.sh-guide-index svg { flex: none; color: var(--sh-accent); }
-.sh-guide-index a:is(:hover,:focus-visible) { color: var(--sh-accent); text-decoration: underline; background: var(--sh-tint); }
-.sh-guide-index a:focus-visible { outline-offset: -4px; }
-.sh-selling, .sh-guide-index a[href="#vender"] { --sh-accent: var(--sh-seller); --sh-tint: #f1e7f7; }
-.sh-client, .sh-guide-index a[href="#cliente"] { --sh-accent: var(--sh-client); --sh-tint: #e0eff7; }
-.sh-jobs, .sh-guide-index a[href="#vagas"] { --sh-accent: var(--sh-jobs); --sh-tint: #e0f1e8; }
+.sh-selling { --sh-accent: var(--sh-seller); --sh-tint: #f1e7f7; }
+.sh-client { --sh-accent: var(--sh-client); --sh-tint: #e0eff7; }
+.sh-jobs { --sh-accent: var(--sh-jobs); --sh-tint: #e0f1e8; }
 
 .sh-guide-body { --sh-gutter: max(var(--sh-edge), calc((100% - 82rem) / 2 + var(--sh-edge))); }
 .sh-assistance, .sh-chapter {
@@ -176,7 +166,6 @@
   .sh-fields { grid-template-columns: minmax(0,1fr); gap: .75rem; }
 }
 @media (max-width: 55rem) {
-  .sh-guide-index a { justify-content: start; }
   .sh-assistance { grid-template-columns: minmax(0,1fr); }
   .sh-assistance-copy { max-width: 65ch; }
 }
@@ -188,10 +177,6 @@
   .sh-intro { padding-block: 1.7rem; }
   .sh-intro h1 { max-width: 15ch; font-size: clamp(2.2rem,7vw,3rem); }
   .sh-intro p { max-width: 32ch; }
-  .sh-guide-index .sh-frame { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .sh-guide-index a { gap: .5rem; line-height: 1.25; min-height: 3.25rem; }
-  .sh-guide-index a:nth-child(2) { border-inline-end: 1px solid #dde4ed; }
-  .sh-guide-index a:nth-child(n+3) { border-top: 1px solid #dde4ed; }
   .sh-chapter, .sh-client { grid-template-columns: minmax(0,1fr); gap: 1.35rem; }
   .sh-chapter-copy, .sh-chapter-photo, .sh-client .sh-chapter-photo { grid-area: auto; }
   .sh-chapter-photo { height: clamp(9.5rem,36vw,15rem); }

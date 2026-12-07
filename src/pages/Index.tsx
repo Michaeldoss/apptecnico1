@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { directoryFilters, homeDirectoryParams, openVisit, previousVisit } from '@/lib/directory-visit';
-import { BriefcaseBusiness, Store, UserRound, Wrench } from 'lucide-react';
+import HomeShowcase from '@/components/home/HomeShowcase';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { areaForRole } from '@/components/layout/navigation';
@@ -102,14 +102,7 @@ export default function Index() {
           </div>
         </header>
 
-        <nav className="sh-guide-index" aria-label="Nesta página">
-          <div className="sh-frame">
-            <a href="#contratar"><Wrench size={21} aria-hidden="true" />Contratar um técnico</a>
-            <a href="#vender"><Store size={21} aria-hidden="true" />Vender no Marketplace</a>
-            <a href="#cliente"><UserRound size={21} aria-hidden="true" />Ser cliente</a>
-            <a href="#vagas"><BriefcaseBusiness size={21} aria-hidden="true" />Encontrar vagas</a>
-          </div>
-        </nav>
+        <HomeShowcase />
 
         <div className="sh-guide-body">
           <section className="sh-assistance" id="contratar" aria-labelledby="contratar-titulo">
