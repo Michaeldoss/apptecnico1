@@ -9,17 +9,17 @@ export const defaultStorefront: StorefrontStyle = {
 export const storefrontBio = (p: SocialProfile) => p.storefront?.revision ? p.bio || '' : p.bio || p.about || '';
 type Props = {
   profile: SocialProfile; style?: StorefrontStyle; logo?: string | null; cover?: string | null;
-  compact?: boolean; onMove?: (values: Partial<StorefrontStyle>)=>void;
+  compact?: boolean; dragTarget?: 'logo'|'cover'; onMove?: (values: Partial<StorefrontStyle>)=>void;
 };
-export function StoreHeader({profile,style,logo=profile.image,cover=profile.storefront?.cover,compact,onMove}: Props) {
+export function StoreHeader({profile,style,logo=profile.image,cover=profile.storefront?.cover,compact,dragTarget,onMove}: Props) {
   const look = style ?? {...defaultStorefront,...profile.storefront?.style};
   const title = look.title.trim() || profile.name || 'Loja';
   const Title = compact ? 'h2' : 'h1';
   const drag = useRef<{id:number; startX:number; startY:number; x:number; y:number; width:number; height:number; logo:boolean} | null>(null);
   function start(e: PointerEvent<HTMLElement>) {
-    if (!onMove || e.button !== 0) return;
+    if (!onMove || !dragTarget || e.button !== 0) return;
     const frame = (e.target as Element).closest('.store-logo');
-    if (frame ? !publicPhoto(logo) : !publicPhoto(cover)) return;
+    if ((dragTarget==='logo') !== !!frame || (frame ? !publicPhoto(logo) : !publicPhoto(cover))) return;
     const box = (frame || e.currentTarget).getBoundingClientRect();
     drag.current = {id:e.pointerId,startX:e.clientX,startY:e.clientY,x:frame?look.x:look.coverX,y:frame?look.y:look.coverY,width:box.width,height:box.height,logo:!!frame};
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -36,7 +36,7 @@ export function StoreHeader({profile,style,logo=profile.image,cover=profile.stor
   const location=[profile.city,profile.state].filter(Boolean).join(' / ');
   const year=new Date(profile.since).getFullYear();
   const css={'--store-color':look.color,'--store-height':look.height+'px','--store-size':look.size+'px'} as CSSProperties;
-  return <header className={'store-head'+(onMove?' store-head-edit':'')} style={css} data-align={look.align}
+  return <header className={'store-head'+(onMove?' store-head-edit':'')} style={css} data-align={look.align} data-drag={onMove ? dragTarget : undefined}
     onPointerDown={start} onPointerMove={move} onLostPointerCapture={()=>{drag.current=null;}}>
     {publicPhoto(cover) && <img className="store-cover" alt="" draggable={false} src={cover} style={{
       objectPosition:look.coverX+'% '+look.coverY+'%',transformOrigin:look.coverX+'% '+look.coverY+'%',transform:'scale('+look.coverZoom/100+')',
