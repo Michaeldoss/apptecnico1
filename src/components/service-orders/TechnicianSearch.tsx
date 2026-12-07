@@ -1,3 +1,5 @@
+import RankingFilters from '@/components/maps/RankingFilters';
+import { compareRanking, meetsRanking, performanceLabels, rankingFilters, type RankedTechnician, type Ranking } from '@/lib/technician-ranking';
 import { coverageText, type Coverage } from '@/lib/service-coverage';
 import { ratingText } from '@/components/reputation/Reputation';
 import { lazy, Suspense, useMemo, useState } from 'react';
@@ -10,8 +12,7 @@ import { searchText } from '@/lib/equipmentSearch';
 import { servicePoint, summarizeVisits, withinArea, type MapArea } from '@/lib/service-location';
 const ServiceAreaMap = lazy(() => import('@/components/maps/ServiceAreaMap'));
 
-type Option = Partial<Coverage> & {
-  stars: number|null; reviews_count:number;
+type Option = Partial<Coverage> & RankedTechnician & {
   id: string;
   nome: string | null;
   especialidades: string[] | null;
@@ -27,15 +28,19 @@ const label = (t: Option) =>
 export function TechnicianSearch({ options, client, value, onChange }: Props) {
   const [mode, setMode] = useState<'lista' | 'mapa' | 'anteriores'>('lista');
   const [search, setSearch] = useState('');
+  const [params,setParams]=useState(()=>new URLSearchParams());
+  const ranking=rankingFilters(params);
+  const eligible=options.filter(t=>meetsRanking(t,ranking)).sort((a,b)=>compareRanking(a,b,ranking.sort));
   const skills = (t: Option) =>
     (t.especialidades ?? []).map(
       (s) => equipmentTypeLabels[s as EquipmentType] ?? serviceTypeLabels[s] ?? s,
     );
-  const filtered = options.filter((t) =>
+  const filtered = eligible.filter((t) =>
     searchText([label(t), ...skills(t)].join(' ')).includes(searchText(search)),
   );
   return (
     <div className="ux-wide technician-search">
+      <RankingFilters params={params} onChange={setParams}/>
       <div className="tech-search-modes" role="group" aria-label="Onde buscar técnicos">
         <button type="button" aria-pressed={mode === 'lista'} onClick={() => setMode('lista')}>
           <Search size={16} /> Por nome ou especialidade
@@ -68,7 +73,7 @@ export function TechnicianSearch({ options, client, value, onChange }: Props) {
               <li key={t.id}>
                 <button type="button" aria-pressed={value === t.id} onClick={() => onChange(t.id)}>
                   <span>
-                    <strong>{t.nome || 'Técnico'}</strong><small>{ratingText(t.stars,t.reviews_count)}</small><small>{coverageText(t)}</small>
+                    <strong>{t.nome || 'Técnico'}</strong><small>{ratingText(t.stars,t.reviews_count)}</small><small>{coverageText(t)}</small>{performanceLabels(t).map(line=><small key={line}>{line}</small>)}
                     <small>
                       {[[t.cidade, t.estado].filter(Boolean).join('/'), skills(t).join(' · ')]
                         .filter(Boolean)
@@ -83,9 +88,9 @@ export function TechnicianSearch({ options, client, value, onChange }: Props) {
           {!filtered.length && <p role="status">Nenhum profissional encontrado com esses dados.</p>}
         </section>
       )}
-      {mode === 'mapa' && <MappedTechnicians options={options} value={value} onChange={onChange} />}
+      {mode === 'mapa' && <MappedTechnicians options={eligible} value={value} onChange={onChange} />}
       {mode === 'anteriores' && (
-        <PreviousTechnicians options={options} client={client} value={value} onChange={onChange} />
+        <PreviousTechnicians sort={ranking.sort} options={eligible} client={client} value={value} onChange={onChange} />
       )}
     </div>
   );
@@ -145,7 +150,7 @@ function MappedTechnicians({ options, value, onChange }: Omit<Props, 'client'>) 
     </section>
   );
 }
-function PreviousTechnicians({ options, client, value, onChange }: Props) {
+function PreviousTechnicians({ options, client, value, onChange, sort }: Props & {sort:Ranking}) {
   const history = useQuery({
     queryKey: ['previous-service-technicians', client],
     enabled: !!client,
@@ -174,8 +179,8 @@ function PreviousTechnicians({ options, client, value, onChange }: Props) {
         const v = visits.get(t.id);
         return v ? [{ tech: t, ...v }] : [];
       })
-      .sort((a, b) => Date.parse(b.last) - Date.parse(a.last));
-  }, [history.data, options]);
+      .sort((a, b) => compareRanking(a.tech,b.tech,sort) || Date.parse(b.last) - Date.parse(a.last));
+  }, [history.data, options, sort]);
   return (
     <section aria-label="Técnicos de atendimentos anteriores" className="tech-search-panel">
       {history.isPending ? (

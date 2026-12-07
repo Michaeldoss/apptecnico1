@@ -1,3 +1,4 @@
+import { performanceLabels, rankingViewportKey } from '@/lib/technician-ranking';
 import { coverageText } from '@/lib/service-coverage';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -12,13 +13,14 @@ const ServiceAreaMap = lazy(() => import('./ServiceAreaMap'));
 const km = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 type LocationData = ReturnType<typeof useNearbyDirectory>;
 type Props = {
+  ranked:boolean;
   visible:(LocationData['rows'][number] & {point:ServicePoint})[];
   mapWindow:DirectoryWindow | null; setMapWindow:(view:DirectoryWindow)=>void;
   locations: LocationData; loading: boolean; failed: boolean; connected: boolean; updated: number;
   canPublish: boolean; visit:DirectoryVisit; inline:boolean; enlarged:boolean;
   chooseState: (state:string) => void; requestUrl:(id:string,type:string)=>string;
 };
-export default function DirectoryMap({locations, visible, mapWindow, setMapWindow, loading, failed, connected, updated, canPublish, visit, inline, enlarged, chooseState, requestUrl}:Props) {
+export default function DirectoryMap({ranked, locations, visible, mapWindow, setMapWindow, loading, failed, connected, updated, canPublish, visit, inline, enlarged, chooseState, requestUrl}:Props) {
   const {rows, city, lookup, candidates, origin, chooseOrigin} = locations;
   const navigate = useNavigate();
   const [active,setActive] = useState(visit.pin);
@@ -39,7 +41,7 @@ export default function DirectoryMap({locations, visible, mapWindow, setMapWindo
     const count = members.length;
     const caption = count===1 ? first.tech.nome || 'Técnico' : count+' técnicos';
     const labels = members.slice(0,5).map(({tech}) => (tech.nome || 'Técnico')+' · '+ratingText(tech.stars,tech.reviews_count));
-    if(count===1) labels.push(coverageText(first.tech));
+    if(count===1) labels.push(coverageText(first.tech),...performanceLabels(first.tech));
     if (count>5) labels.push('Mais '+(count-5)+' na lista.');
     const regional = members.every(row=>row.regional);
     if (regional && members.every(row=>row.tech.cidade===first.tech.cidade)) labels.push('Referência municipal: '+first.tech.cidade);
@@ -56,7 +58,7 @@ export default function DirectoryMap({locations, visible, mapWindow, setMapWindo
   },[active,selected,visit]);
   const atPin = selected ? groups.find(group => group.members[0].tech.id===selected)?.members : undefined;
   const localIds=new Set(visible.map(row=>row.tech.id));
-  const available=locations.destination ? [...visible,...rows.filter(row=>!localIds.has(row.tech.id))] : visible;
+  const available=ranked ? rows : locations.destination ? [...visible,...rows.filter(row=>!localIds.has(row.tech.id))] : visible;
   const nearby = atPin ?? available.slice(0,limit);
   const ResultsContainer = inline && !atPin ? 'details' : 'div';
   const pending = loading || lookup.isPending || (locations.byPoint && locations.borders.isPending) || !mapWindow;
@@ -81,7 +83,7 @@ export default function DirectoryMap({locations, visible, mapWindow, setMapWindo
     {lookup.isError && <p role="alert">Não foi possível localizar os municípios. <button className="ux-link" onClick={()=>void lookup.refetch()}>Tentar novamente</button></p>}
     <div className="directory-map-body">
       <Suspense fallback={<p role="status">Abrindo mapa…</p>}>
-        <ServiceAreaMap pins={pins} reference={origin} framePending={pending} viewKey={visit.filters} selected={selected} displayPins={bubbles}
+        <ServiceAreaMap pins={pins} reference={origin} framePending={pending} viewKey={rankingViewportKey(visit.filters)} selected={selected} displayPins={bubbles}
           onArea={(area,zoom)=>setMapWindow({area,zoom})}
           startingView={startingView} onViewportChange={viewport=>{visit.viewport=viewport;}}
           wheelZoom compact={inline} mapControl={inline ? expandControl : undefined}
@@ -94,19 +96,20 @@ export default function DirectoryMap({locations, visible, mapWindow, setMapWindo
           }}/>
       </Suspense>
       <aside className="directory-map-key" aria-label="Profissionais e legenda do mapa">
-        {(!inline || atPin) && <h3>{atPin?'Técnicos neste balão':locations.destination?'Quem atende este local':'Técnicos nesta área'}</h3>}
+        {(!inline || atPin) && <h3>{atPin?'Técnicos neste balão':ranked?'Resultado da sua busca':locations.destination?'Quem atende este local':'Técnicos nesta área'}</h3>}
         {pending?<p role="status">Localizando técnicos…</p>:failed?<p role="alert">Falha ao atualizar os técnicos.</p>:!available.length?
-          <p role="status">{locations.destination?'Nenhum técnico com cobertura confirmada para esta busca.':pins.length?'Nenhum técnico nesta área. Afaste ou mova o mapa.':'Nenhum técnico com localização publicada para esta busca.'}</p>:null}
+          <p role="status">{ranked?'Nenhum técnico atende às preferências desta busca.':locations.destination?'Nenhum técnico com cobertura confirmada para esta busca.':pins.length?'Nenhum técnico nesta área. Afaste ou mova o mapa.':'Nenhum técnico com localização publicada para esta busca.'}</p>:null}
         {!inline && !pending && !failed && visible.length>0 && <p role="status">{visible.length} {visible.length===1?'profissional na área visível':'profissionais na área visível'}</p>}
         {nearby.length>0 && <ResultsContainer key={atPin ? selected : 'resultados'} className="map-result-details">
-          {inline && !atPin && <summary>{available.length} {available.length===1?'técnico':'técnicos'} {locations.destination?'para este local':'nesta área'}</summary>}
+          {inline && !atPin && <summary>{available.length} {available.length===1?'técnico':'técnicos'} {locations.destination?'para este local':ranked?'na busca':'nesta área'}</summary>}
           {origin && <p>Distâncias aproximadas em linha reta.</p>}
           <ol className="map-shortlist">{nearby.map(({tech,regional,distance,point})=><li key={tech.id}>
           <strong>{tech.nome || 'Técnico'}</strong>
           <span>{[tech.cidade,tech.estado].filter(Boolean).join(' / ')}{distance!==null && ' · '+km.format(distance)+' km'}
             {regional && ' · referência municipal'}</span>
           <span>{coverageText(tech)}</span>
-          {!localIds.has(tech.id) && <small>{point ? 'Atende este local a partir de outra área do mapa' : 'Base sem localização publicada'}</small>}
+          {performanceLabels(tech).map(line=><small key={line}>{line}</small>)}
+          {!localIds.has(tech.id) && <small>{point ? locations.destination ? 'Atende este local a partir de outra área do mapa' : 'Base fora da área visível' : 'Base sem localização publicada'}</small>}
           {!atPin && localIds.has(tech.id) && <button type="button" className="ux-link" onClick={()=>selectPin(tech.id)}>Ver no mapa</button>}
           <ProfileLink role="tecnico" id={tech.id} mean={tech.stars} count={tech.reviews_count}/>
           <Link className="ux-link" to={requestUrl(tech.id,'orcamento')} state={locations.byPoint?{serviceOrigin:origin}:undefined}>Pedir orçamento</Link>

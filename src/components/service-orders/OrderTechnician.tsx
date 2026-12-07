@@ -13,7 +13,7 @@ export async function loadOrderTechnicians() {
   for (let offset = 0; ; offset += 500) {
     const { data, error } = await supabase
       .from('tecnicos_reputacao')
-      .select('id,nome,cidade,estado,latitude,longitude,especialidades,foto_perfil_url,verificado,stars,reviews_count,cobertura_modo,cobertura_estados,cobertura_raio_km')
+      .select('id,nome,cidade,estado,latitude,longitude,especialidades,foto_perfil_url,verificado,stars,reviews_count,cobertura_modo,cobertura_estados,cobertura_raio_km,resposta_1h_pct,resposta_amostra,inicio_24h_pct,inicio_amostra')
       .eq('ativo', true)
       .order('nome')
       .order('id')

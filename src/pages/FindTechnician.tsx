@@ -1,3 +1,5 @@
+import RankingFilters from '@/components/maps/RankingFilters';
+import { compareRanking, meetsRanking, performanceLabels, rankingFilters } from '@/lib/technician-ranking';
 import { coverageText } from '@/lib/service-coverage';
 import { ProfileLink } from '@/components/reputation/Reputation';
 import FormAutofill from '@/components/address/FormAutofill';
@@ -28,7 +30,7 @@ export default function FindTechnician() {
     {expanded ? <h1 className="sr-only">Encontrar técnico</h1> :
       <PhotoHeading title="Encontrar técnico" description="Busque por equipamento, especialidade e região." photo="tecnico"/>}
     <section id={expanded ? "mapa-ampliado" : undefined} className="in-frame ux-section ux-directory">
-      <TechnicianResults key={location.key} params={params} setParams={setParams} enlarged={expanded}/>
+      <TechnicianResults key={location.state?.rankingVisitKey ?? location.key} params={params} setParams={setParams} enlarged={expanded}/>
     </section>
   </PublicLayout>;
 }
@@ -54,12 +56,14 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
     state = params.get('estado') ?? '',
     query = params.get('nome') ?? '',
     specialty = params.get('especialidade') ?? '';
+  const ranking=rankingFilters(params);
+  const ranked=ranking.rating>0 || ranking.reply || ranking.start || ranking.sort!=='padrao';
   const group = equipmentCategories.find((g) => g.id === params.get('categoria'));
   const compatible = useMemo(() => (data ?? []).filter((t) => {
     const specs = t.especialidades ?? [];
     const text = searchText([t.nome, t.cidade, t.estado, ...specs].join(' '));
     return (
-      (!query || text.includes(searchText(query))) &&
+      meetsRanking(t,ranking) && (!query || text.includes(searchText(query))) &&
       (!equipment || matchesEquipment(specs, equipment)) &&
       (!group || group.types.some((type) => matchesEquipment(specs, type))) &&
       (!specialty ||
@@ -69,15 +73,27 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
             s === specialty,
         ))
     );
-  }), [data,query,city,state,equipment,group,specialty]);
+  }), [data,query,equipment,group,specialty,ranking.rating,ranking.reply,ranking.start]);
   const location = useLocation();
-  const [visit] = useState(() => openVisit(location.key,directoryFilters(params),location.state?.directoryView));
-  const locations = useNearbyDirectory(compatible,city,state,visit.origin);
+  const navigate=useNavigate();
+  const filters=directoryFilters(params);
+  const visit=useMemo(()=>openVisit(location.key,filters,location.state?.directoryView),[location.key,filters,location.state]);
+  function changeRanking(next:URLSearchParams) {
+    const search=directoryFilters(next);
+    navigate({pathname:location.pathname,search,hash:location.hash},{
+      replace:true,preventScrollReset:true,state:{...location.state,rankingVisitKey:location.state?.rankingVisitKey ?? location.key,
+        directoryView:{...visit,filters:search}},
+    });
+  }
+  const geo=useNearbyDirectory(compatible,city,state,visit.origin);
+  const rows=useMemo(()=>ranking.sort==='padrao'?geo.rows:[...geo.rows].sort((a,b)=>compareRanking(a.tech,b.tech,ranking.sort)),[geo.rows,ranking.sort]);
+  const locations={...geo,rows};
   const [mapWindow,setMapWindow] = useState<DirectoryWindow | null>(null);
   const [allRegions,setAllRegions] = useState(false);
   const visible = locations.rows.flatMap(row => row.point && mapWindow && withinArea(row.point,mapWindow.area)
     ? [{...row,point:row.point}] : []);
-  const matches = locations.destination || allRegions ? locations.rows : visible;
+  const directoryWide=allRegions || (ranked && !locations.destination);
+  const matches = locations.destination || directoryWide ? locations.rows : visible;
   function chooseState(uf:string) {
     const next=new URLSearchParams(params);
     next.set('cidade',locations.city);
@@ -134,6 +150,8 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
       </div>
       <p>{coverageText(t)}</p>
       <ProfileLink role="tecnico" id={t.id} mean={t.stars} count={t.reviews_count}/>
+      {performanceLabels(t).map(line=><p key={line}>{line}</p>)}
+      {t.resposta_1h_pct==null && t.inicio_24h_pct==null && <small>Rapidez de atendimento · histórico insuficiente</small>}
       <div className="ux-tags">
         {(t.especialidades ?? []).map((spec) => (
           <span key={spec}>
@@ -158,7 +176,8 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
     </article>
   );
   return <>
-        <DirectoryMap locations={locations} visible={visible} mapWindow={mapWindow} setMapWindow={setMapWindow} loading={isLoading} failed={isError} connected={connected} updated={dataUpdatedAt}
+        <RankingFilters params={params} onChange={changeRanking}/>
+        <DirectoryMap ranked={ranked} locations={locations} visible={visible} mapWindow={mapWindow} setMapWindow={setMapWindow} loading={isLoading} failed={isError} connected={connected} updated={dataUpdatedAt}
           canPublish={userType === 'technician'} visit={visit} enlarged={enlarged} requestUrl={requestUrl} inline={inline} chooseState={chooseState}/>
         {inline ? <>
           {isError && <button className="ux-secondary" onClick={()=>void refetch()}>Tentar carregar os técnicos</button>}
@@ -252,12 +271,12 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
                 : matches.length
                   ? matches.length +
                     ' ' +
-                    (matches.length === 1 ? 'técnico encontrado' : 'técnicos encontrados') + (locations.destination ? ' para o local consultado' : allRegions ? ' em todas as regiões' : ' nesta área')
-                  : locations.destination ? 'Nenhum técnico com cobertura confirmada para esta pesquisa.' : allRegions ? 'Nenhum técnico encontrado com esses filtros.' : 'Nenhum técnico nesta área do mapa.'}
+                    (matches.length === 1 ? 'técnico encontrado' : 'técnicos encontrados') + (locations.destination ? ' para o local consultado' : directoryWide ? ' em todas as regiões' : ' nesta área')
+                  : ranked ? 'Nenhum técnico atende aos filtros de avaliação e rapidez nesta busca.' : locations.destination ? 'Nenhum técnico com cobertura confirmada para esta pesquisa.' : allRegions ? 'Nenhum técnico encontrado com esses filtros.' : 'Nenhum técnico nesta área do mapa.'}
           </p>
-          {!locations.destination && (allRegions || locations.rows.length>matches.length) && <button className="ux-link"
+          {!ranked && !locations.destination && (allRegions || locations.rows.length>matches.length) && <button className="ux-link"
             onClick={()=>setAllRegions(!allRegions)}>{allRegions?'Mostrar só esta área':'Ver todos os técnicos compatíveis'}</button>}
-          {Array.from(params.keys()).some((k) => k in names) && (
+          {(ranked || Array.from(params.keys()).some((k) => k in names)) && (
             <button
               className="ux-link"
               onClick={() => {

@@ -16,7 +16,9 @@ import './storefront.css';
 export const names = {loja:'Loja', tecnico:'Técnico', cliente:'Cliente'};
 export const profileUrl = (role: ReputationRole,id: string) => '/perfil/' + role + '/' + id;
 export function ratingText(mean: number | null, count: number) {
-  return count && mean != null ? Number(mean).toLocaleString('pt-BR',{minimumFractionDigits:1}) + ' · ' + count + (count===1?' avaliação':' avaliações') : 'Sem avaliações';
+  const score=Number(mean);
+  const formatted=score<5 && score>=4.95 ? '4,9+' : score.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+  return count && mean != null ? formatted + ' · ' + count + (count===1?' avaliação':' avaliações') : 'Sem avaliações';
 }
 function useProfile(role: ReputationRole,id: string,offset=0,storefront=false) {
   const { user }=useAuth();

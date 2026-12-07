@@ -113,10 +113,10 @@ export default function Index() {
           <section className="sh-assistance" id="contratar" aria-labelledby="contratar-titulo">
             <h2 id="contratar-titulo">Como contratar um técnico</h2>
             <div id="busca-tecnica" className="sh-search-area" tabIndex={-1}>
-              <AssistanceFinder key={query.toString()} initialParams={query} onSearch={searchMap}/>
+              <AssistanceFinder key={location.state?.rankingVisitKey ?? location.key} initialParams={query} onSearch={searchMap}/>
               <div id="mapa-da-assistencia" className="sh-home-map ux-directory" ref={result} aria-label="Resultado da busca de técnicos no mapa">
                 {mapOpen ? <Suspense fallback={<p className="sh-map-loading" role="status">Abrindo mapa…</p>}>
-                  <HomeMap key={location.key} params={query} setParams={searchMap} inline/>
+                  <HomeMap key={location.state?.rankingVisitKey ?? location.key} params={query} setParams={searchMap} inline/>
                 </Suspense> : <p className="sh-map-loading">Mapa de técnicos</p>}
               </div>
             </div>

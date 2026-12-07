@@ -1,3 +1,4 @@
+import type { Performance } from '@/lib/technician-ranking';
 import type { Coverage } from '@/lib/service-coverage';
 import type { StorefrontStyle, SocialProfile, ReviewOrder, ReviewFlag } from '@/types/reputation';
 import type { MarketOffer, MarketRequest, CheckoutDetail } from '@/lib/marketplace';
@@ -1646,7 +1647,7 @@ export type Database = {
       }
     }
     Views: {
-      tecnicos_reputacao: {Row: Database["public"]["Views"]["tecnicos_public"]["Row"] & Partial<Coverage> & {stars:number|null; reviews_count:number}; Relationships:[]}
+      tecnicos_reputacao: {Row: Database["public"]["Views"]["tecnicos_public"]["Row"] & Partial<Coverage> & Performance & {stars:number|null; reviews_count:number}; Relationships:[]}
       marketplace_offer_types: { Row: { categoria: string; tipo_peca: string; tipo_busca: string }; Relationships: [] }
       marketplace_offers: { Row: MarketOffer; Relationships: [] }
       rastreio_os: {
