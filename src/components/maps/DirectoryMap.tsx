@@ -60,7 +60,7 @@ export default function DirectoryMap({locations, loading, failed, connected, upd
       <Suspense fallback={<p role="status">Abrindo mapa…</p>}>
         <ServiceAreaMap pins={pins} reference={origin} framePending={pending} viewKey={visit.filters} selected={active}
           startingView={startingView} onViewportChange={viewport=>{visit.viewport=viewport;}}
-          compact={inline} mapControl={inline ? expandControl : undefined}
+          wheelZoom compact={inline} mapControl={inline ? expandControl : undefined}
           onSelect={selectPin}
           onOrigin={(point,device)=>{
             const next:MapOrigin = {point,kind:device?'device':'map',label:device?'Sua localização':'Centro escolhido no mapa'};

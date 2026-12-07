@@ -10,6 +10,7 @@ type Props = {
   startingView?: MapViewport;
   onViewportChange?: (viewport:MapViewport)=>void;
   compact?: boolean;
+  wheelZoom?: boolean;
   mapControl?: ReactNode;
   selected?: string;
   onSelect?: (id: string) => void;
@@ -20,7 +21,7 @@ type Props = {
   onOrigin?: (point: ServicePoint, device: boolean) => void;
   onPick?: (point: ServicePoint) => void;
 };
-export default function ServiceAreaMap({ pins, selected, onSelect, onArea, onPick, viewKey, onOrigin, reference, framePending=false, startingView, onViewportChange, compact=false, mapControl }: Props) {
+export default function ServiceAreaMap({ pins, selected, onSelect, onArea, onPick, viewKey, onOrigin, reference, framePending=false, startingView, onViewportChange, compact=false, wheelZoom=false, mapControl }: Props) {
   const node = useRef<HTMLDivElement>(null);
   const restoreView = useRef(startingView);
   const restoredPin = useRef(startingView ? selected : undefined);
@@ -62,15 +63,6 @@ export default function ServiceAreaMap({ pins, selected, onSelect, onArea, onPic
       actions.current.onViewportChange?.({center:[lat,lng],zoom:instance.getZoom()});
     }
     instance.on('moveend', recordViewport);
-    // The wheel scrolls the page until the visitor focuses the map.
-    if (compact) {
-      container.addEventListener('focusin', enableWheel);
-      container.addEventListener('focusout', disableWheel);
-    }
-    function enableWheel() { instance.scrollWheelZoom.enable(); }
-    function disableWheel(event: FocusEvent) {
-      if (!container.contains(event.relatedTarget as Node | null)) instance.scrollWheelZoom.disable();
-    }
     instance.on('click', (event: L.LeafletMouseEvent) => {
       const ll = event.latlng.wrap();
       const point = servicePoint(Number(ll.lat.toFixed(5)), Number(ll.lng.toFixed(5)));
@@ -80,8 +72,6 @@ export default function ServiceAreaMap({ pins, selected, onSelect, onArea, onPic
     observer.observe(container);
     reportArea();
     return () => {
-      container.removeEventListener('focusin', enableWheel);
-      container.removeEventListener('focusout', disableWheel);
       observer.disconnect();
       map.current = null;
       framedSearch.current = undefined;
@@ -90,6 +80,11 @@ export default function ServiceAreaMap({ pins, selected, onSelect, onArea, onPic
       instance.remove();
     };
   }, []);
+  useEffect(() => {
+    const wheel = map.current?.scrollWheelZoom;
+    if (wheelZoom) wheel?.enable();
+    else wheel?.disable();
+  }, [wheelZoom]);
   const refLat = reference?.point[0], refLng = reference?.point[1], refLabel = reference?.label;
   useEffect(() => {
     const instance = map.current;
