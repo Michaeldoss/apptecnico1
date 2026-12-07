@@ -1,4 +1,5 @@
-import { useRef, type CSSProperties, type PointerEvent } from 'react';
+import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { logoNeedsDarkBackdrop } from './brandAnalysis';
 import { publicPhoto } from '@/lib/marketplace';
 import type { SocialProfile, StorefrontStyle } from '@/types/reputation';
 
@@ -13,6 +14,7 @@ type Props = {
 };
 export function StoreHeader({profile,style,logo=profile.image,cover=profile.storefront?.cover,compact,dragTarget,onMove}: Props) {
   const look = style ?? {...defaultStorefront,...profile.storefront?.style};
+  const [lightLogo,setLightLogo]=useState<string|null>(null);
   const title = look.title.trim() || profile.name || 'Loja';
   const Title = compact ? 'h2' : 'h1';
   const drag = useRef<{id:number; startX:number; startY:number; x:number; y:number; width:number; height:number; logo:boolean} | null>(null);
@@ -42,8 +44,8 @@ export function StoreHeader({profile,style,logo=profile.image,cover=profile.stor
       objectPosition:look.coverX+'% '+look.coverY+'%',transformOrigin:look.coverX+'% '+look.coverY+'%',transform:'scale('+look.coverZoom/100+')',
     }}/>}
     <div className="store-head-content">
-      <span className="store-logo" data-shape={look.shape}>
-        {publicPhoto(logo)?<img src={logo} alt={'Logo de '+title} draggable={false} style={{
+      <span className="store-logo" data-shape={look.shape} data-dark={!!logo && logo===lightLogo}>
+        {publicPhoto(logo)?<img src={logo} alt={'Logo de '+title} onLoad={e=>setLightLogo(logoNeedsDarkBackdrop(e.currentTarget)?logo:null)} draggable={false} style={{
           transform:'translate('+look.x+'%, '+look.y+'%) scale('+look.zoom/100+')',
         }}/>:<span aria-hidden="true">{title.slice(0,1)}</span>}
       </span>
