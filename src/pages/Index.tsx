@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import { directoryFilters, openVisit, previousVisit } from '@/lib/directory-visit';
 import { BriefcaseBusiness, Store, UserRound, Wrench } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -50,10 +51,17 @@ function Steps({ items }: { items: string[][] }) {
 export default function Index() {
   const { userType } = useAuth();
   const area = areaForRole(userType);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const action = useNavigationType();
   const result = useRef<HTMLDivElement>(null);
   const [mapOpen,setMapOpen] = useState(false);
-  const [query,setQuery] = useState(new URLSearchParams());
-  const [searchVersion,setSearchVersion] = useState(0);
+  const query = new URLSearchParams(previousVisit(location.key)?.filters ?? location.search);
+  useEffect(() => {
+    if (action !== 'POP' || !previousVisit(location.key) || (location.hash && !['#busca-tecnica','#contratar'].includes(location.hash))) return;
+    const frame = requestAnimationFrame(() => document.getElementById('busca-tecnica')?.scrollIntoView());
+    return () => cancelAnimationFrame(frame);
+  }, [action,location.key,location.hash]);
   useEffect(()=>{
     const region = result.current;
     if (!region || mapOpen) return;
@@ -64,16 +72,15 @@ export default function Index() {
     observer.observe(region);
     return ()=>observer.disconnect();
   },[mapOpen]);
-  useEffect(()=>{
-    if (searchVersion) {
-      result.current?.focus({preventScroll:true});
-      result.current?.scrollIntoView({behavior:'instant',block:'start'});
+  function searchMap(params: URLSearchParams, expand = false) {
+    const filters = directoryFilters(params);
+    const visit = openVisit(location.key, filters, location.state?.directoryView);
+    if (expand) {
+      navigate({pathname:'/encontrar-tecnico', search:filters, hash:'#mapa-ampliado'}, {state:{directoryView:{...visit}}});
+      return;
     }
-  },[searchVersion]);
-  function searchMap(params:URLSearchParams) {
     setMapOpen(true);
-    setQuery(params);
-    setSearchVersion(v=>v+1);
+    navigate({pathname:'/', search:filters, hash:location.hash}, {replace:true,state:{directoryView:{...visit}}});
   }
   return (
     <>
@@ -104,19 +111,19 @@ export default function Index() {
 
         <div className="sh-guide-body">
           <section className="sh-assistance" id="contratar" aria-labelledby="contratar-titulo">
+            <h2 id="contratar-titulo">Como contratar um técnico</h2>
+            <div id="busca-tecnica" className="sh-search-area" tabIndex={-1}>
+              <AssistanceFinder key={query.toString()} initialParams={query} onSearch={searchMap}/>
+              <div id="mapa-da-assistencia" className="sh-home-map ux-directory" ref={result} aria-label="Resultado da busca de técnicos no mapa">
+                {mapOpen ? <Suspense fallback={<p className="sh-map-loading" role="status">Abrindo mapa…</p>}>
+                  <HomeMap key={location.key} params={query} setParams={searchMap} inline/>
+                </Suspense> : <p className="sh-map-loading">Mapa de técnicos</p>}
+              </div>
+            </div>
             <div className="sh-assistance-copy">
-              <h2 id="contratar-titulo">Como contratar um técnico</h2>
               <Steps items={serviceSteps} />
               {(!area || area === 'cliente') &&
                 <Link className="sh-text-link" to="/cliente/servicos">Acompanhar um chamado</Link>}
-            </div>
-            <div id="busca-tecnica" className="sh-search-area" tabIndex={-1}>
-              <AssistanceFinder onSearch={searchMap}/>
-            </div>
-            <div id="mapa-da-assistencia" className="sh-home-map ux-directory" ref={result} tabIndex={-1} aria-label="Resultado da busca de técnicos no mapa">
-              {mapOpen ? <Suspense fallback={<p role="status">Abrindo mapa de técnicos…</p>}>
-                <HomeMap key={searchVersion} params={query} setParams={setQuery} inline/>
-              </Suspense> : <p>Mapa de técnicos</p>}
             </div>
           </section>
 

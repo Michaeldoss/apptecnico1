@@ -74,3 +74,28 @@ test('ranks neighbouring municipalities and explicit bases without inventing coo
   assert.equal(rows[2].point,null);
   assert.equal(rows[2].distance,null);
 });
+
+import { directoryFilters, openVisit, previousVisit } from '../src/lib/directory-visit.ts';
+
+test('expanding and returning keep the active search, pin and viewport in distinct history entries', () => {
+  const query = directoryFilters(new URLSearchParams('equipamento=eco-solvent&cidade=Joinville'));
+  assert.equal(query, directoryFilters(new URLSearchParams('cidade=Joinville&equipamento=eco-solvent')));
+  const home = openVisit('home',query);
+  home.viewport = {center:[-26.31,-48.86],zoom:12};
+  home.origin = {kind:'device',point:[-26.32,-48.87],label:'Sua localização'};
+  home.pin = 'pin-a';
+  const expanded = openVisit('directory',query,home);
+  assert.deepEqual(expanded,home);
+  expanded.viewport = {center:[-26.37,-48.72],zoom:13};
+  assert.equal(previousVisit('home').viewport.zoom,12);
+  assert.equal(openVisit('return',query,expanded).viewport.zoom,13);
+  assert.equal(query.includes('-26'),false);
+});
+
+test('changing the submitted city discards the previous zoom, pin and geographic origin', () => {
+  const previous = openVisit('draft','cidade=Joinville');
+  previous.viewport = {center:[-26.3,-48.84],zoom:14};
+  previous.pin = 'old';
+  previous.origin = {kind:'map',point:[-26.3,-48.84],label:'Centro escolhido no mapa'};
+  assert.deepEqual(openVisit('draft','cidade=Araquari',previous),{filters:'cidade=Araquari'});
+});

@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { useNearbyDirectory } from '@/components/maps/useNearbyDirectory';
 import { parseCityRegion } from '@/lib/service-location';
 import DirectoryMap from '@/components/maps/DirectoryMap';
-import { Link, useSearchParams } from 'react-router-dom';
+import { directoryFilters, openVisit } from '@/lib/directory-visit';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useOrderTechnicians } from '@/components/service-orders/OrderTechnician';
 import { MapPin, Search, UserRound } from 'lucide-react';
 import PublicLayout from '@/components/layout/PublicLayout';
@@ -14,16 +15,23 @@ import { matchesEquipment, searchText } from '@/lib/equipmentSearch';
 import { brazilianStates, serviceTypeLabels } from '@/types/technician';
 import { useAuth } from '@/context/AuthContext';
 export default function FindTechnician() {
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const expanded = location.hash === '#mapa-ampliado';
+  function setParams(next:URLSearchParams) {
+    navigate({pathname:location.pathname, search:directoryFilters(next), hash:expanded ? location.hash : ''});
+  }
   return <PublicLayout section="assistencia">
-    <PhotoHeading title="Encontrar técnico" description="Busque por equipamento, especialidade e região." photo="tecnico"/>
-    <section className="in-frame ux-section ux-directory">
-      <TechnicianResults params={params} setParams={setParams}/>
+    {expanded ? <h1 className="sr-only">Encontrar técnico</h1> :
+      <PhotoHeading title="Encontrar técnico" description="Busque por equipamento, especialidade e região." photo="tecnico"/>}
+    <section id={expanded ? "mapa-ampliado" : undefined} className="in-frame ux-section ux-directory">
+      <TechnicianResults key={location.key} params={params} setParams={setParams} enlarged={expanded}/>
     </section>
   </PublicLayout>;
 }
-export function TechnicianResults({params,setParams,inline=false}:{
-  params:URLSearchParams; setParams:(next:URLSearchParams)=>void; inline?:boolean;
+export function TechnicianResults({params,setParams,inline=false,enlarged=false}:{
+  params:URLSearchParams; setParams:(next:URLSearchParams)=>void; inline?:boolean; enlarged?:boolean;
 }) {
   const { isAuthenticated, userType } = useAuth();
   const [connected, setConnected] = useState(false);
@@ -62,7 +70,9 @@ export function TechnicianResults({params,setParams,inline=false}:{
         ))
     );
   });
-  const locations = useNearbyDirectory(compatible,city,state);
+  const location = useLocation();
+  const [visit] = useState(() => openVisit(location.key,directoryFilters(params),location.state?.directoryView));
+  const locations = useNearbyDirectory(compatible,city,state,visit.origin);
   const matches = locations.rows;
   function chooseState(uf:string) {
     const next=new URLSearchParams(params);
@@ -142,10 +152,10 @@ export function TechnicianResults({params,setParams,inline=false}:{
   );
   return <>
         <DirectoryMap locations={locations} loading={isLoading} failed={isError} connected={connected} updated={dataUpdatedAt}
-          canPublish={userType === 'technician'} filterKey={params.toString()} requestUrl={requestUrl} inline={inline} chooseState={chooseState}/>
+          canPublish={userType === 'technician'} visit={visit} enlarged={enlarged} requestUrl={requestUrl} inline={inline} chooseState={chooseState}/>
         {inline ? <>
           {isError && <button className="ux-secondary" onClick={()=>void refetch()}>Tentar carregar os técnicos</button>}
-          <Link className="ux-link" to={'/encontrar-tecnico?'+params}>Ver lista completa e filtros</Link>
+
         </> : <>
         <form id="filtros-tecnicos"
           key={params.toString()}

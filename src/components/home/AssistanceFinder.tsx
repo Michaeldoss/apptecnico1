@@ -11,10 +11,14 @@ const photos: Record<string, { title: string; image: string }> = {
   others: { title: 'Costura', image: 'costura' },
 };
 
-export default function AssistanceFinder({onSearch}:{onSearch:(params:URLSearchParams)=>void}) {
+export default function AssistanceFinder({initialParams,onSearch}:{
+  initialParams:URLSearchParams; onSearch:(params:URLSearchParams, expand?:boolean)=>void;
+}) {
   const selectedButton = useRef<HTMLButtonElement>(null);
-  const [familyId, setFamilyId] = useState('');
-  const [equipment, setEquipment] = useState<EquipmentType | ''>('');
+  const model = initialParams.get('equipamento') as EquipmentType;
+  const initialGroup = equipmentCategories.find(group => group.types.includes(model));
+  const [familyId, setFamilyId] = useState(initialGroup?.id ?? initialParams.get('categoria') ?? '');
+  const [equipment, setEquipment] = useState<EquipmentType | ''>(initialGroup ? model : '');
   const family = equipmentCategories.find(group => group.id === familyId);
   const groups = family ? [family] : equipmentCategories;
 
@@ -32,16 +36,18 @@ export default function AssistanceFinder({onSearch}:{onSearch:(params:URLSearchP
   function find(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const {city,state} = parseCityRegion(String(new FormData(event.currentTarget).get('cidade') ?? ''));
-    const params = new URLSearchParams();
+    const params = new URLSearchParams(initialParams);
+    for (const name of ['categoria','equipamento','cidade','estado']) params.delete(name);
     if (family && !equipment) params.set('categoria', family.id);
     if (equipment) params.set('equipamento', equipment);
     if (city) params.set('cidade', city);
     if (state) params.set('estado',state);
-    onSearch(params);
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    onSearch(params, submitter instanceof HTMLButtonElement && submitter.value === 'ampliar');
   }
 
   return (
-    <form className="sh-finder" onSubmit={find} aria-label="Buscar assistência técnica">
+    <form id="busca-assistencia-form" className="sh-finder" onSubmit={find} aria-label="Buscar assistência técnica">
       <div className="sh-picker">
         <fieldset className="sh-families">
           <legend>Tipo de máquina</legend>
@@ -82,7 +88,7 @@ export default function AssistanceFinder({onSearch}:{onSearch:(params:URLSearchP
           <span>Cidade ou CEP</span>
           <span className="sh-control">
             <MapPin size={18} aria-hidden="true" />
-            <input name="cidade" maxLength={100} autoComplete="address-level2" placeholder="Cidade ou CEP" />
+            <input name="cidade" defaultValue={[initialParams.get('cidade'), initialParams.get('estado')].filter(Boolean).join(' / ')} maxLength={100} autoComplete="address-level2" placeholder="Cidade ou CEP" />
           </span>
         </label>
         <button className="sh-button sh-search" type="submit"><Search size={19} aria-hidden="true" />Buscar técnicos no mapa</button>

@@ -5,10 +5,10 @@ import type { loadOrderTechnicians } from '@/components/service-orders/OrderTech
 
 type Directory = Awaited<ReturnType<typeof loadOrderTechnicians>>;
 
-export function useNearbyDirectory(technicians: Directory, cityInput: string, stateInput: string) {
+export function useNearbyDirectory(technicians: Directory, cityInput: string, stateInput: string, initialOrigin?: MapOrigin) {
   const { city, state } = parseCityRegion(cityInput, stateInput);
   const key = city + '/' + state;
-  const [chosen, setChosen] = useState<{key:string; origin:MapOrigin}>();
+  const [chosen, setChosen] = useState<{key:string; origin:MapOrigin}>(() => initialOrigin && {key,origin:initialOrigin});
   const lookup = useQuery({
     queryKey: ['municipal-centres-br'],
     queryFn: async () => (await import('@/lib/municipal-map-data')).default,

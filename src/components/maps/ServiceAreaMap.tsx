@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { MapViewport } from '@/lib/directory-visit';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { LocateFixed } from 'lucide-react';
@@ -6,6 +7,10 @@ import { distanceKm, servicePoint, type MapArea, type ServicePoint, type Service
 
 type Props = {
   pins: ServicePin[];
+  startingView?: MapViewport;
+  onViewportChange?: (viewport:MapViewport)=>void;
+  compact?: boolean;
+  mapControl?: ReactNode;
   selected?: string;
   onSelect?: (id: string) => void;
   onArea?: (area: MapArea) => void;
@@ -15,24 +20,26 @@ type Props = {
   onOrigin?: (point: ServicePoint, device: boolean) => void;
   onPick?: (point: ServicePoint) => void;
 };
-export default function ServiceAreaMap({ pins, selected, onSelect, onArea, onPick, viewKey, onOrigin, reference, framePending=false }: Props) {
+export default function ServiceAreaMap({ pins, selected, onSelect, onArea, onPick, viewKey, onOrigin, reference, framePending=false, startingView, onViewportChange, compact=false, mapControl }: Props) {
   const node = useRef<HTMLDivElement>(null);
+  const restoreView = useRef(startingView);
+  const restoredPin = useRef(startingView ? selected : undefined);
   const framedSearch = useRef<string>();
   const originMarker = useRef<L.CircleMarker | null>(null);
   const map = useRef<L.Map | null>(null);
   const markers = useRef(new Map<string, {marker: L.Marker; label: HTMLSpanElement}>());
-  const actions = useRef({ onSelect, onArea, onPick });
+  const actions = useRef({ onSelect, onArea, onPick, onViewportChange });
   const [locationStatus, setLocationStatus] = useState('');
   const [locating, setLocating] = useState(false);
   useEffect(() => {
-    actions.current = { onSelect, onArea, onPick };
-  }, [onSelect, onArea, onPick]);
+    actions.current = { onSelect, onArea, onPick, onViewportChange };
+  }, [onSelect, onArea, onPick, onViewportChange]);
   useEffect(() => {
     const container = node.current;
     if (!container) return;
     const instance = L.map(container, { scrollWheelZoom: false, worldCopyJump: true, zoomControl: false }).setView(
-      [-14.2, -51.9],
-      4,
+      restoreView.current?.center ?? [-14.2, -51.9],
+      restoreView.current?.zoom ?? 4,
     );
     L.control.zoom({zoomInTitle: 'Aproximar mapa', zoomOutTitle: 'Afastar mapa'}).addTo(instance);
     map.current = instance;
@@ -50,6 +57,20 @@ export default function ServiceAreaMap({ pins, selected, onSelect, onArea, onPic
       });
     }
     instance.on('moveend resize', reportArea);
+    function recordViewport() {
+      const {lat,lng} = instance.getCenter().wrap();
+      actions.current.onViewportChange?.({center:[lat,lng],zoom:instance.getZoom()});
+    }
+    instance.on('moveend', recordViewport);
+    // The wheel scrolls the page until the visitor focuses the map.
+    if (compact) {
+      container.addEventListener('focusin', enableWheel);
+      container.addEventListener('focusout', disableWheel);
+    }
+    function enableWheel() { instance.scrollWheelZoom.enable(); }
+    function disableWheel(event: FocusEvent) {
+      if (!container.contains(event.relatedTarget as Node | null)) instance.scrollWheelZoom.disable();
+    }
     instance.on('click', (event: L.LeafletMouseEvent) => {
       const ll = event.latlng.wrap();
       const point = servicePoint(Number(ll.lat.toFixed(5)), Number(ll.lng.toFixed(5)));
@@ -59,6 +80,8 @@ export default function ServiceAreaMap({ pins, selected, onSelect, onArea, onPic
     observer.observe(container);
     reportArea();
     return () => {
+      container.removeEventListener('focusin', enableWheel);
+      container.removeEventListener('focusout', disableWheel);
       observer.disconnect();
       map.current = null;
       framedSearch.current = undefined;
@@ -85,6 +108,13 @@ export default function ServiceAreaMap({ pins, selected, onSelect, onArea, onPic
     if (!instance || framePending) return;
     const frame = viewKey === undefined ? undefined : JSON.stringify([viewKey,refLat,refLng,pins.length > 0]);
     if (frame !== undefined && framedSearch.current === frame) return;
+    if (restoreView.current) {
+      const saved = restoreView.current;
+      restoreView.current=undefined;
+      instance.setView(saved.center,saved.zoom,{animate:false});
+      framedSearch.current=frame;
+      return;
+    }
     if (refLat != null && refLng != null) {
       const from: ServicePoint = [refLat, refLng];
       const nearby = pins.map(pin => ({point:pin.point, km:distanceKm(from,pin.point)}))
@@ -133,6 +163,10 @@ export default function ServiceAreaMap({ pins, selected, onSelect, onArea, onPic
     }
   }, [pins, selected]);
   useEffect(() => {
+    if (restoredPin.current === selected && selected) {
+      restoredPin.current=undefined;
+      return;
+    }
     if (!selected) return;
     const marker = markers.current.get(selected)?.marker;
     if (marker && map.current) {
@@ -177,21 +211,22 @@ export default function ServiceAreaMap({ pins, selected, onSelect, onArea, onPic
   return (
     <div className="service-area-map">
       <div className="ux-inline map-tools">
-      <button type="button" className="ux-link" disabled={locating} onClick={locate}>
+      <button type="button" title="Usar minha localização" aria-label={locating ? 'Localizando…' : 'Usar minha localização'} className="ux-link map-locate" disabled={locating} onClick={locate}>
         <LocateFixed size={16} />
-        {locating ? 'Localizando…' : 'Usar minha localização'}
+        <span>{locating ? 'Localizando…' : 'Usar minha localização'}</span>
       </button>
       {onOrigin && <button type="button" className="ux-link" onClick={() => {
         const center = map.current?.getCenter().wrap();
         if (center) { setLocationStatus(''); onOrigin([center.lat, center.lng], false); }
-      }}>Buscar a partir do centro do mapa</button>}
+      }}>{compact ? 'Buscar nesta área' : 'Buscar a partir do centro do mapa'}</button>}
       </div>
-      {locationStatus && <p role="status">{locationStatus}</p>}
+      {mapControl}
       <div
         ref={node}
         className="service-area-canvas"
         aria-label={onPick ? 'Mapa da base de atendimento' : 'Mapa de técnicos'}
       />
+      {locationStatus && <p role="status" className="map-location-status">{locationStatus}</p>}
     </div>
   );
 }
