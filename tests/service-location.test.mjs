@@ -75,7 +75,7 @@ test('ranks neighbouring municipalities and explicit bases without inventing coo
   assert.equal(rows[2].distance,null);
 });
 
-import { directoryFilters, openVisit, previousVisit } from '../src/lib/directory-visit.ts';
+import { homeDirectoryParams, directoryFilters, openVisit, previousVisit } from '../src/lib/directory-visit.ts';
 
 test('expanding and returning keep the active search, pin and viewport in distinct history entries', () => {
   const query = directoryFilters(new URLSearchParams('equipamento=eco-solvent&cidade=Joinville'));
@@ -90,6 +90,11 @@ test('expanding and returning keep the active search, pin and viewport in distin
   assert.equal(previousVisit('home').viewport.zoom,12);
   assert.equal(openVisit('return',query,expanded).viewport.zoom,13);
   assert.equal(query.includes('-26'),false);
+});
+
+test('home keeps the location and machine when returning from the directory',()=>{
+  const params=homeDirectoryParams('cidade=Joinville&equipamento=eco-solvent&estado=SC&aba=avaliacoes&nome=Ana&nota=5&resposta=1h&min_avaliacoes=10');
+  assert.equal(directoryFilters(params),'cidade=Joinville&equipamento=eco-solvent&estado=SC');
 });
 
 test('changing the submitted city discards the previous zoom, pin and geographic origin', () => {

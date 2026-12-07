@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
-import { directoryFilters, openVisit, previousVisit } from '@/lib/directory-visit';
+import { directoryFilters, homeDirectoryParams, openVisit, previousVisit } from '@/lib/directory-visit';
 import { BriefcaseBusiness, Store, UserRound, Wrench } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -56,7 +56,9 @@ export default function Index() {
   const action = useNavigationType();
   const result = useRef<HTMLDivElement>(null);
   const [mapOpen,setMapOpen] = useState(false);
-  const query = new URLSearchParams(previousVisit(location.key)?.filters ?? location.search);
+  const query = homeDirectoryParams(previousVisit(location.key)?.filters ?? location.search);
+  const directoryQuery = new URLSearchParams(query);
+  directoryQuery.set('aba','destaques');
   useEffect(() => {
     if (action !== 'POP' || !previousVisit(location.key) || (location.hash && !['#busca-tecnica','#contratar'].includes(location.hash))) return;
     const frame = requestAnimationFrame(() => document.getElementById('busca-tecnica')?.scrollIntoView());
@@ -113,17 +115,19 @@ export default function Index() {
           <section className="sh-assistance" id="contratar" aria-labelledby="contratar-titulo">
             <h2 id="contratar-titulo">Como contratar um técnico</h2>
             <div id="busca-tecnica" className="sh-search-area" tabIndex={-1}>
-              <AssistanceFinder key={location.state?.rankingVisitKey ?? location.key} initialParams={query} onSearch={searchMap}/>
+              <AssistanceFinder key={query.toString()} initialParams={query} onSearch={searchMap}/>
               <div id="mapa-da-assistencia" className="sh-home-map ux-directory" ref={result} aria-label="Resultado da busca de técnicos no mapa">
                 {mapOpen ? <Suspense fallback={<p className="sh-map-loading" role="status">Abrindo mapa…</p>}>
-                  <HomeMap key={location.state?.rankingVisitKey ?? location.key} params={query} setParams={searchMap} inline/>
+                  <HomeMap key={location.key} params={query} setParams={searchMap} inline/>
                 </Suspense> : <p className="sh-map-loading">Mapa de técnicos</p>}
               </div>
             </div>
             <div className="sh-assistance-copy">
               <Steps items={serviceSteps} />
-              {(!area || area === 'cliente') &&
-                <Link className="sh-text-link" to="/cliente/servicos">Acompanhar um chamado</Link>}
+              <div className="sh-actions">
+                <Link className="sh-text-link" to={'/encontrar-tecnico?'+directoryQuery} state={{directoryView:previousVisit(location.key) ?? location.state?.directoryView}}>Explorar técnicos</Link>
+                {(!area || area === 'cliente') && <Link className="sh-text-link" to="/cliente/servicos">Acompanhar um chamado</Link>}
+              </div>
             </div>
           </section>
 

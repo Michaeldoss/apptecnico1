@@ -18,6 +18,14 @@ test('optional ranking combines preferences, requires real reviews, and keeps ti
   assert.equal(rankingViewportKey('cidade=Joinville&nota=5&resposta=1h&estado=SC&ordenar=inicio&inicio=24h'),'cidade=Joinville&estado=SC');
 });
 
+test('decimal ratings and a minimum review count are optional and require a real sample',()=>{
+  const f=rankingFilters(new URLSearchParams('nota=4.7&min_avaliacoes=8'));
+  assert.equal(meetsRanking({stars:4.75,reviews_count:8},f),true);
+  assert.equal(meetsRanking({stars:5,reviews_count:7},f),false);
+  assert.equal(meetsRanking({stars:4.69,reviews_count:30},f),false);
+  assert.equal(rankingFilters(new URLSearchParams('min_avaliacoes=-8&nota=6')).minReviews,0);
+});
+
 test('published speed aggregates count each matured order once and suppress small samples independently',async t=>{
   const db=new PGlite();t.after(()=>db.close());
   await db.exec(`

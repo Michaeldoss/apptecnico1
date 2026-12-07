@@ -12,6 +12,17 @@ export function directoryFilters(params: URLSearchParams) {
   return filters.toString();
 }
 
+// Share only the basic finder values with the homepage and with map history.
+export function homeDirectoryParams(search: string | URLSearchParams) {
+  const source = new URLSearchParams(search);
+  const basic = new URLSearchParams();
+  for (const key of ['cidade', 'estado', 'equipamento', 'categoria']) {
+    const value = source.get(key);
+    if (value) basic.set(key, value);
+  }
+  return basic;
+}
+
 export function previousVisit(key: string): DirectoryVisit | undefined {
   return visits.get(key);
 }

@@ -156,7 +156,7 @@ export function SocialCard({role,id,compact=false}:{role:ReputationRole;id:strin
       {role==='tecnico' && !owner && <Link className="ux-primary" to={'/cliente/solicitar-servico?tipo=orcamento&tecnico='+id}>Pedir orçamento</Link>}
       {role==='loja' && <Link className="ux-primary" to={'/marketplace?loja='+id}>Ver produtos da loja</Link>}
       {owner && role!=='loja' && <ProfileEditor role={role} profile={p} refresh={refresh}/>}
-      <h2><MessageSquare size={19}/> Avaliações</h2>
+      <h2 id="avaliacoes" style={{scrollMarginTop:96}}><MessageSquare size={19}/> Avaliações</h2>
       {!p.count && <p>A primeira avaliação aparece aqui depois de uma experiência registrada.</p>}
       {p.rows.map(r=><ReviewEntry key={r.id} review={r} owner={owner} onChange={refresh}/>)}
       {(offset>0 || offset+15<p.count) && <div className="rep-tools"><button disabled={!offset} onClick={()=>setOffset(offset-15)}>Anteriores</button>

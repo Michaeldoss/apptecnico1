@@ -8,7 +8,7 @@ export const rankings = {
   resposta:'Maior percentual de respostas em 1 hora', inicio:'Maior percentual de inícios em 24 horas',
 };
 export type Ranking = keyof typeof rankings;
-export const rankKeys=['nota','resposta','inicio','ordenar'] as const;
+export const rankKeys=['nota','resposta','inicio','ordenar','min_avaliacoes'] as const;
 export function rankingViewportKey(filters:string) {
   const params=new URLSearchParams(filters);
   for(const key of rankKeys) params.delete(key);
@@ -17,14 +17,16 @@ export function rankingViewportKey(filters:string) {
 export function rankingFilters(params:URLSearchParams) {
   const sort=params.get('ordenar');
   const rating=Number(params.get('nota'));
+  const count=Number(params.get('min_avaliacoes'));
   return {
-    rating: [4,4.5,5].includes(rating)?rating:0,
+    rating: Number.isFinite(rating) && rating>=1 && rating<=5 ? rating : 0,
+    minReviews: Number.isSafeInteger(count) && count>0 ? count : 0,
     reply:params.get('resposta')==='1h', start:params.get('inicio')==='24h',
     sort:(sort && Object.prototype.hasOwnProperty.call(rankings,sort)?sort:'padrao') as Ranking,
   };
 }
 export function meetsRanking(t:RankedTechnician,f:ReturnType<typeof rankingFilters>) {
-  return (!f.rating || (t.reviews_count>0 && t.stars!=null && t.stars>=f.rating))
+  return (!f.minReviews || t.reviews_count>=f.minReviews) && (!f.rating || (t.reviews_count>0 && t.stars!=null && t.stars>=f.rating))
     && (!f.reply || (t.resposta_1h_pct ?? -1)>=80)
     && (!f.start || (t.inicio_24h_pct ?? -1)>=80);
 }

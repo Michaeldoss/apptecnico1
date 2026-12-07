@@ -1,41 +1,67 @@
 import RankingFilters from '@/components/maps/RankingFilters';
-import { compareRanking, meetsRanking, performanceLabels, rankingFilters } from '@/lib/technician-ranking';
+import { compareRanking, meetsRanking, rankingFilters } from '@/lib/technician-ranking';
 import { coverageText } from '@/lib/service-coverage';
 import { ProfileLink } from '@/components/reputation/Reputation';
-import FormAutofill from '@/components/address/FormAutofill';
+import TechnicianDiscovery, { directoryStates, type DirectoryTab } from '@/components/maps/TechnicianDiscovery';
 import { useMemo, useState } from 'react';
 import { useNearbyDirectory } from '@/components/maps/useNearbyDirectory';
 import type { DirectoryWindow } from '@/lib/map-bubbles';
-import { withinArea, parseCityRegion } from '@/lib/service-location';
+import { withinArea } from '@/lib/service-location';
 import DirectoryMap from '@/components/maps/DirectoryMap';
-import { directoryFilters, openVisit } from '@/lib/directory-visit';
+import { directoryFilters, homeDirectoryParams, openVisit } from '@/lib/directory-visit';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useOrderTechnicians } from '@/components/service-orders/OrderTechnician';
-import { MapPin, Search, UserRound } from 'lucide-react';
+import { Compass, Map as MapIcon, MapPin, Star, UserRound } from 'lucide-react';
 import PublicLayout from '@/components/layout/PublicLayout';
 import PhotoHeading from '@/components/layout/PhotoHeading';
 import { equipmentCategories, equipmentTypeLabels, type EquipmentType } from '@/types/equipment';
 import { matchesEquipment, searchText } from '@/lib/equipmentSearch';
-import { brazilianStates, serviceTypeLabels } from '@/types/technician';
+import { serviceTypeLabels } from '@/types/technician';
 import { useAuth } from '@/context/AuthContext';
+const directoryTabs = [
+  {id:'destaques',label:'Destaques',icon:Compass},
+  {id:'regioes',label:'Por região',icon:MapPin},
+  {id:'avaliacoes',label:'Avaliações',icon:Star},
+  {id:'mapa',label:'Mapa e busca',icon:MapIcon},
+] as const;
+
 export default function FindTechnician() {
   const [params] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
   const expanded = location.hash === '#mapa-ampliado';
+  const selected = directoryTabs.find(t=>t.id===params.get('aba'));
+  const tab:DirectoryTab = expanded ? 'mapa' : selected?.id ?? (params.size ? 'mapa' : 'destaques');
+  const filters = directoryFilters(homeDirectoryParams(params));
+  const visit = openVisit(location.key,filters,location.state?.directoryView);
+  const fromHome = expanded || location.state?.expandedFromHome === true;
+  const mapState = {directoryView:visit,expandedFromHome:fromHome};
+  function tabUrl(id:DirectoryTab,source=params) {
+    const next=new URLSearchParams(source);
+    next.set('aba',id);
+    return {pathname:location.pathname,search:directoryFilters(next),hash:fromHome && id==='mapa'?'#mapa-ampliado':''};
+  }
   function setParams(next:URLSearchParams) {
-    navigate({pathname:location.pathname, search:directoryFilters(next), hash:expanded ? location.hash : ''});
+    navigate(tabUrl(tab,next),{state:mapState});
   }
   return <PublicLayout section="assistencia">
     {expanded ? <h1 className="sr-only">Encontrar técnico</h1> :
-      <PhotoHeading title="Encontrar técnico" description="Busque por equipamento, especialidade e região." photo="tecnico"/>}
+      <PhotoHeading title="Encontrar técnico" description="Conheça os profissionais e encontre quem atende a sua máquina." photo="tecnico"/>}
     <section id={expanded ? "mapa-ampliado" : undefined} className="in-frame ux-section ux-directory">
-      <TechnicianResults key={location.state?.rankingVisitKey ?? location.key} params={params} setParams={setParams} enlarged={expanded}/>
+      <div className="td-toolbar"><nav className="td-nav" aria-label="Seções de técnicos">
+        {directoryTabs.map(({id,label,icon:Icon})=><Link key={id} to={tabUrl(id)} state={mapState} aria-current={id===tab?'page':undefined}>
+          <Icon size={17} aria-hidden="true"/>{label}</Link>)}
+      </nav><RankingFilters params={params} onChange={next=>{
+        // A search from the highlights must also find professionals who are new to the platform.
+        const target = tab==='destaques' && Array.from(next.keys()).some(key=>key!=='aba') ? 'mapa' : tab;
+        navigate(tabUrl(target,next),{state:mapState});
+      }}/></div>
+      <TechnicianResults key={location.key} params={params} setParams={setParams} enlarged={expanded} tab={tab}/>
     </section>
   </PublicLayout>;
 }
-export function TechnicianResults({params,setParams,inline=false,enlarged=false}:{
-  params:URLSearchParams; setParams:(next:URLSearchParams)=>void; inline?:boolean; enlarged?:boolean;
+export function TechnicianResults({params,setParams,inline=false,enlarged=false,tab='mapa'}:{
+  params:URLSearchParams; setParams:(next:URLSearchParams)=>void; inline?:boolean; enlarged?:boolean; tab?:DirectoryTab;
 }) {
   const { isAuthenticated, userType } = useAuth();
   const [connected, setConnected] = useState(false);
@@ -57,7 +83,7 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
     query = params.get('nome') ?? '',
     specialty = params.get('especialidade') ?? '';
   const ranking=rankingFilters(params);
-  const ranked=ranking.rating>0 || ranking.reply || ranking.start || ranking.sort!=='padrao';
+  const ranked=ranking.minReviews>0 || ranking.rating>0 || ranking.reply || ranking.start || ranking.sort!=='padrao';
   const group = equipmentCategories.find((g) => g.id === params.get('categoria'));
   const compatible = useMemo(() => (data ?? []).filter((t) => {
     const specs = t.especialidades ?? [];
@@ -73,18 +99,10 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
             s === specialty,
         ))
     );
-  }), [data,query,equipment,group,specialty,ranking.rating,ranking.reply,ranking.start]);
+  }), [data,query,equipment,group,specialty,ranking.rating,ranking.minReviews,ranking.reply,ranking.start]);
   const location = useLocation();
-  const navigate=useNavigate();
-  const filters=directoryFilters(params);
+  const filters=directoryFilters(homeDirectoryParams(params));
   const visit=useMemo(()=>openVisit(location.key,filters,location.state?.directoryView),[location.key,filters,location.state]);
-  function changeRanking(next:URLSearchParams) {
-    const search=directoryFilters(next);
-    navigate({pathname:location.pathname,search,hash:location.hash},{
-      replace:true,preventScrollReset:true,state:{...location.state,rankingVisitKey:location.state?.rankingVisitKey ?? location.key,
-        directoryView:{...visit,filters:search}},
-    });
-  }
   const geo=useNearbyDirectory(compatible,city,state,visit.origin);
   const rows=useMemo(()=>ranking.sort==='padrao'?geo.rows:[...geo.rows].sort((a,b)=>compareRanking(a.tech,b.tech,ranking.sort)),[geo.rows,ranking.sort]);
   const locations={...geo,rows};
@@ -92,7 +110,7 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
   const [allRegions,setAllRegions] = useState(false);
   const visible = locations.rows.flatMap(row => row.point && mapWindow && withinArea(row.point,mapWindow.area)
     ? [{...row,point:row.point}] : []);
-  const directoryWide=allRegions || (ranked && !locations.destination);
+  const directoryWide=allRegions || (!inline && !locations.destination && (ranked || !!query || !!equipment || !!group || !!specialty));
   const matches = locations.destination || directoryWide ? locations.rows : visible;
   function chooseState(uf:string) {
     const next=new URLSearchParams(params);
@@ -100,28 +118,6 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
     next.set('estado',uf);
     setParams(next);
   }
-  function apply(form: HTMLFormElement) {
-    const next = new URLSearchParams(params);
-    for (const [key, val] of new FormData(form)) {
-      const value = String(val).trim();
-      if (value) next.set(key, value);
-      else next.delete(key);
-    }
-    const region=parseCityRegion(next.get('cidade') ?? '', next.get('estado') ?? '');
-    if (region.city) next.set('cidade',region.city);
-    if (region.state) next.set('estado',region.state);
-    const model = next.get('equipamento');
-    if (model && group && !group.types.some(type => type === model)) next.delete('categoria');
-    setParams(next);
-  }
-  const applyCategory = (id: string) => {
-    const next = new URLSearchParams(params);
-    const category = equipmentCategories.find(g => g.id === id);
-    if (category && equipment && !category.types.includes(equipment)) next.delete('equipamento');
-    if (id) next.set('categoria', id);
-    else next.delete('categoria');
-    setParams(next);
-  };
   const requestUrl = (id: string, type: string) => {
     const request = new URLSearchParams({tecnico: id, tipo: type});
     if(locations.destination?.city) request.set('cidade',locations.destination.city);
@@ -150,8 +146,6 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
       </div>
       <p>{coverageText(t)}</p>
       <ProfileLink role="tecnico" id={t.id} mean={t.stars} count={t.reviews_count}/>
-      {performanceLabels(t).map(line=><p key={line}>{line}</p>)}
-      {t.resposta_1h_pct==null && t.inicio_24h_pct==null && <small>Rapidez de atendimento · histórico insuficiente</small>}
       <div className="ux-tags">
         {(t.especialidades ?? []).map((spec) => (
           <span key={spec}>
@@ -175,93 +169,31 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
       </div>
     </article>
   );
+  if (!inline && tab!=='mapa') {
+    const pointPending = geo.byPoint && (geo.borders.isPending || (!!geo.destination?.state && geo.municipalities.isPending));
+    if (isError || geo.lookup.isError || (geo.byPoint && geo.borders.isError)) return <p role="alert">Não foi possível carregar os técnicos. <button className="ux-link" onClick={()=>{
+      if (isError) void refetch();
+      if (geo.lookup.isError) void geo.lookup.refetch();
+      if (geo.borders.isError) void geo.borders.refetch();
+    }}>Tentar novamente</button></p>;
+    if (isLoading || (city && geo.lookup.isPending) || pointPending) return <p role="status">Carregando técnicos…</p>;
+    if (city && !geo.origin) return geo.candidates.length>1
+      ? <p>Qual estado de {city}? {geo.candidates.map(c=><button key={c.state} className="ux-secondary" onClick={()=>chooseState(c.state)}>{c.state}</button>)}</p>
+      : <p role="status">Cidade não localizada. Abra o filtro e confira a cidade ou o CEP.</p>;
+    const byState = tab==='regioes' && state && !city && !geo.byPoint;
+    const technicians = byState ? compatible.filter(t=>t.cobertura_modo==='brasil' || directoryStates(t).includes(state))
+      .sort((a,b)=>compareRanking(a,b,ranking.sort)) : rows.map(row=>row.tech);
+    return <TechnicianDiscovery tab={tab} technicians={technicians} state={geo.destination?.state ?? state}
+      scope={geo.origin?.label ?? [city,state].filter(Boolean).join(' / ')} sort={ranking.sort}
+      filtered={ranked || Array.from(params.keys()).some(key=>key in names)}/>;
+  }
   return <>
-        <RankingFilters params={params} onChange={changeRanking}/>
         <DirectoryMap ranked={ranked} locations={locations} visible={visible} mapWindow={mapWindow} setMapWindow={setMapWindow} loading={isLoading} failed={isError} connected={connected} updated={dataUpdatedAt}
           canPublish={userType === 'technician'} visit={visit} enlarged={enlarged} requestUrl={requestUrl} inline={inline} chooseState={chooseState}/>
         {inline ? <>
           {isError && <button className="ux-secondary" onClick={()=>void refetch()}>Tentar carregar os técnicos</button>}
 
         </> : <>
-        <form id="filtros-tecnicos"
-          key={params.toString()}
-          className="ux-filter-form"
-          aria-label="Buscar técnicos por equipamento e localização"
-          onSubmit={(e) => {
-            e.preventDefault();
-            apply(e.currentTarget);
-          }}
-        >
-          <label>
-            Equipamento
-            <select name="equipamento" defaultValue={equipment}>
-              <option value="">Qualquer equipamento</option>
-              {equipmentCategories.map((g) => (
-                <optgroup key={g.id} label={g.label}>
-                  {g.types.map((type) => (
-                    <option value={type} key={type}>
-                      {equipmentTypeLabels[type]}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-          <label>
-            Cidade ou CEP
-            <input
-              name="cidade"
-              placeholder="Cidade ou CEP"
-              defaultValue={city}
-              autoComplete="address-level2"
-            />
-          </label>
-          <FormAutofill cep="cidade" citySearch address={false} fields={{estado:'estado'}}/>
-          <button className="ux-primary">
-            <Search size={17} /> Buscar técnicos
-          </button>
-          <details className="ux-more-filters" open={state || query || specialty ? true : undefined}>
-            <summary>Mais filtros</summary>
-            <div>
-              <label>
-                Nome ou especialidade
-                <input name="nome" defaultValue={query} />
-              </label>
-              <label>
-                Estado
-                <select name="estado" defaultValue={state}>
-                  <option value="">Todos</option>
-                  {brazilianStates.map((s) => (
-                    <option key={s.value} value={s.value}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Serviço
-                <select name="especialidade" defaultValue={specialty}>
-                  <option value="">Todos</option>
-                  {Object.entries(serviceTypeLabels).map(([key, s]) => (
-                    <option key={key} value={key}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          </details>
-        </form>
-        <div className="ux-chips" role="group" aria-label="Categoria de equipamento">
-          <button aria-pressed={!group} onClick={() => applyCategory('')}>
-            Todos
-          </button>
-          {equipmentCategories.map((g) => (
-            <button key={g.id} aria-pressed={group?.id === g.id} onClick={() => applyCategory(g.id)}>
-              {g.id === 'others' ? 'Costura' : g.label}
-            </button>
-          ))}
-        </div>
         <div id="resultados-tecnicos" className="ux-results-heading" tabIndex={-1}>
           <p className="in-search-status" role="status">
             {isLoading
@@ -276,16 +208,6 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
           </p>
           {!ranked && !locations.destination && (allRegions || locations.rows.length>matches.length) && <button className="ux-link"
             onClick={()=>setAllRegions(!allRegions)}>{allRegions?'Mostrar só esta área':'Ver todos os técnicos compatíveis'}</button>}
-          {(ranked || Array.from(params.keys()).some((k) => k in names)) && (
-            <button
-              className="ux-link"
-              onClick={() => {
-                setParams(new URLSearchParams());
-              }}
-            >
-              Limpar filtros
-            </button>
-          )}
         </div>
         {!isLoading && !isError && matches.length === 0 && (
           <div className="ux-inline">

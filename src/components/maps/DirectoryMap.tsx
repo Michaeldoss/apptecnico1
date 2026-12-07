@@ -1,4 +1,3 @@
-import { performanceLabels, rankingViewportKey } from '@/lib/technician-ranking';
 import { coverageText } from '@/lib/service-coverage';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -41,7 +40,7 @@ export default function DirectoryMap({ranked, locations, visible, mapWindow, set
     const count = members.length;
     const caption = count===1 ? first.tech.nome || 'Técnico' : count+' técnicos';
     const labels = members.slice(0,5).map(({tech}) => (tech.nome || 'Técnico')+' · '+ratingText(tech.stars,tech.reviews_count));
-    if(count===1) labels.push(coverageText(first.tech),...performanceLabels(first.tech));
+    if(count===1) labels.push(coverageText(first.tech));
     if (count>5) labels.push('Mais '+(count-5)+' na lista.');
     const regional = members.every(row=>row.regional);
     if (regional && members.every(row=>row.tech.cidade===first.tech.cidade)) labels.push('Referência municipal: '+first.tech.cidade);
@@ -83,7 +82,7 @@ export default function DirectoryMap({ranked, locations, visible, mapWindow, set
     {lookup.isError && <p role="alert">Não foi possível localizar os municípios. <button className="ux-link" onClick={()=>void lookup.refetch()}>Tentar novamente</button></p>}
     <div className="directory-map-body">
       <Suspense fallback={<p role="status">Abrindo mapa…</p>}>
-        <ServiceAreaMap pins={pins} reference={origin} framePending={pending} viewKey={rankingViewportKey(visit.filters)} selected={selected} displayPins={bubbles}
+        <ServiceAreaMap pins={pins} reference={origin} framePending={pending} viewKey={visit.filters} selected={selected} displayPins={bubbles}
           onArea={(area,zoom)=>setMapWindow({area,zoom})}
           startingView={startingView} onViewportChange={viewport=>{visit.viewport=viewport;}}
           wheelZoom compact={inline} mapControl={inline ? expandControl : undefined}
@@ -108,7 +107,6 @@ export default function DirectoryMap({ranked, locations, visible, mapWindow, set
           <span>{[tech.cidade,tech.estado].filter(Boolean).join(' / ')}{distance!==null && ' · '+km.format(distance)+' km'}
             {regional && ' · referência municipal'}</span>
           <span>{coverageText(tech)}</span>
-          {performanceLabels(tech).map(line=><small key={line}>{line}</small>)}
           {!localIds.has(tech.id) && <small>{point ? locations.destination ? 'Atende este local a partir de outra área do mapa' : 'Base fora da área visível' : 'Base sem localização publicada'}</small>}
           {!atPin && localIds.has(tech.id) && <button type="button" className="ux-link" onClick={()=>selectPin(tech.id)}>Ver no mapa</button>}
           <ProfileLink role="tecnico" id={tech.id} mean={tech.stars} count={tech.reviews_count}/>
@@ -118,14 +116,6 @@ export default function DirectoryMap({ranked, locations, visible, mapWindow, set
           available.length>limit && <button className="ux-link" onClick={()=>setLimit(limit+5)}>Ver mais técnicos</button>}
         </ResultsContainer>}
         {canPublish && <Link className="ux-link" to="/tecnico/perfil#base-de-atendimento">Configurar minha base</Link>}
-        {!inline && <a className="ux-link" href="#filtros-tecnicos" onClick={event=>{
-          if (!enlarged) return;
-          const filters = document.getElementById('filtros-tecnicos');
-          if (!filters) return;
-          event.preventDefault();
-          filters.scrollIntoView();
-          filters.querySelector('select')?.focus({preventScroll:true});
-        }}>Filtrar técnicos</a>}
         {!inline && <><p className="map-legend"><i aria-hidden="true"/>Base publicada <i className="regional" aria-hidden="true"/>Região da cidade</p>
         <small className="directory-map-updates">{connected?'Atualizações ao vivo':'Atualização automática'}
           {updated>0 && <> · <time dateTime={new Date(updated).toISOString()}>{new Date(updated).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</time></>}</small></>}
