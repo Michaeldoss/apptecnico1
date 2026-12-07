@@ -1,6 +1,8 @@
 import { ProfileLink } from '@/components/reputation/Reputation';
 import FormAutofill from '@/components/address/FormAutofill';
 import { useState } from 'react';
+import { useNearbyDirectory } from '@/components/maps/useNearbyDirectory';
+import { parseCityRegion } from '@/lib/service-location';
 import DirectoryMap from '@/components/maps/DirectoryMap';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useOrderTechnicians } from '@/components/service-orders/OrderTechnician';
@@ -13,6 +15,16 @@ import { brazilianStates, serviceTypeLabels } from '@/types/technician';
 import { useAuth } from '@/context/AuthContext';
 export default function FindTechnician() {
   const [params, setParams] = useSearchParams();
+  return <PublicLayout section="assistencia">
+    <PhotoHeading title="Encontrar técnico" description="Busque por equipamento, especialidade e região." photo="tecnico"/>
+    <section className="in-frame ux-section ux-directory">
+      <TechnicianResults params={params} setParams={setParams}/>
+    </section>
+  </PublicLayout>;
+}
+export function TechnicianResults({params,setParams,inline=false}:{
+  params:URLSearchParams; setParams:(next:URLSearchParams)=>void; inline?:boolean;
+}) {
   const { isAuthenticated, userType } = useAuth();
   const [connected, setConnected] = useState(false);
   const names = {
@@ -34,13 +46,12 @@ export default function FindTechnician() {
     specialty = params.get('especialidade') ?? '';
   const group = equipmentCategories.find((g) => g.id === params.get('categoria'));
   const all = data ?? [];
-  const matches = all.filter((t) => {
+  const compatible = all.filter((t) => {
     const specs = t.especialidades ?? [];
     const text = searchText([t.nome, t.cidade, t.estado, ...specs].join(' '));
     return (
       (!query || text.includes(searchText(query))) &&
-      (!city || searchText(t.cidade ?? '').includes(searchText(city))) &&
-      (!state || t.estado === state) &&
+      (!!city || !state || t.estado === state) &&
       (!equipment || matchesEquipment(specs, equipment)) &&
       (!group || group.types.some((type) => matchesEquipment(specs, type))) &&
       (!specialty ||
@@ -51,6 +62,14 @@ export default function FindTechnician() {
         ))
     );
   });
+  const locations = useNearbyDirectory(compatible,city,state);
+  const matches = locations.rows;
+  function chooseState(uf:string) {
+    const next=new URLSearchParams(params);
+    next.set('cidade',locations.city);
+    next.set('estado',uf);
+    setParams(next);
+  }
   function apply(form: HTMLFormElement) {
     const next = new URLSearchParams(params);
     for (const [key, val] of new FormData(form)) {
@@ -58,6 +77,9 @@ export default function FindTechnician() {
       if (value) next.set(key, value);
       else next.delete(key);
     }
+    const region=parseCityRegion(next.get('cidade') ?? '', next.get('estado') ?? '');
+    if (region.city) next.set('cidade',region.city);
+    if (region.state) next.set('estado',region.state);
     const model = next.get('equipamento');
     if (model && group && !group.types.some(type => type === model)) next.delete('categoria');
     setParams(next);
@@ -75,7 +97,7 @@ export default function FindTechnician() {
     if (equipment) request.set('equipamento', equipment);
     return '/cliente/solicitar-servico?' + request;
   };
-  const renderTech = (t: (typeof all)[number]) => (
+  const renderTech = ({tech:t,distance,regional}: (typeof matches)[number]) => (
     <article className="ux-person" key={t.id}>
       <div className="ux-person-name">
         {t.foto_perfil_url && /^https?:\/\//.test(t.foto_perfil_url) ? (
@@ -90,6 +112,7 @@ export default function FindTechnician() {
           <p>
             <MapPin size={14} />
             {[t.cidade, t.estado].filter(Boolean).join(' · ') || 'Localização não informada'}
+            {distance !== null && ' · '+distance.toLocaleString('pt-BR',{maximumFractionDigits:1})+' km'+(regional?' (referência municipal)':'')}
           </p>
         </div>
       </div>
@@ -117,15 +140,13 @@ export default function FindTechnician() {
       </div>
     </article>
   );
-  return (
-    <PublicLayout section="assistencia">
-      <PhotoHeading
-        title="Encontrar técnico"
-        description="Busque por equipamento, especialidade e região."
-        photo="tecnico"
-      />
-      <section className="in-frame ux-section ux-directory">
-        <DirectoryMap technicians={matches} loading={isLoading} failed={isError} connected={connected} updated={dataUpdatedAt} canPublish={userType === 'technician'} filterKey={params.toString()} requestUrl={requestUrl} />
+  return <>
+        <DirectoryMap locations={locations} loading={isLoading} failed={isError} connected={connected} updated={dataUpdatedAt}
+          canPublish={userType === 'technician'} filterKey={params.toString()} requestUrl={requestUrl} inline={inline} chooseState={chooseState}/>
+        {inline ? <>
+          {isError && <button className="ux-secondary" onClick={()=>void refetch()}>Tentar carregar os técnicos</button>}
+          <Link className="ux-link" to={'/encontrar-tecnico?'+params}>Ver lista completa e filtros</Link>
+        </> : <>
         <form id="filtros-tecnicos"
           key={params.toString()}
           className="ux-filter-form"
@@ -221,7 +242,7 @@ export default function FindTechnician() {
             <button
               className="ux-link"
               onClick={() => {
-                setParams({});
+                setParams(new URLSearchParams());
               }}
             >
               Limpar filtros
@@ -230,13 +251,6 @@ export default function FindTechnician() {
         </div>
         {!isLoading && !isError && matches.length === 0 && (
           <div className="ux-inline">
-            {city && (
-              <button className="ux-secondary" onClick={() => {
-                const next = new URLSearchParams(params);
-                next.delete('cidade');
-                setParams(next);
-              }}>Buscar em outras cidades</button>
-            )}
             {(!isAuthenticated || userType === 'customer') && (
               <Link className="ux-link" to={equipment
                 ? '/cliente/solicitar-servico?' + new URLSearchParams({ equipamento: equipment })
@@ -251,7 +265,6 @@ export default function FindTechnician() {
         ) : (
           <div className="ux-people">{matches.map(renderTech)}</div>
         )}
-      </section>
-    </PublicLayout>
-  );
+      </>}
+    </>;
 }

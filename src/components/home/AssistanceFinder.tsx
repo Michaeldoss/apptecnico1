@@ -1,6 +1,6 @@
 import FormAutofill from '@/components/address/FormAutofill';
 import { useRef, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { parseCityRegion } from '@/lib/service-location';
 import { Check, ChevronDown, MapPin, Search, Settings2 } from 'lucide-react';
 import { equipmentCategories, equipmentTypeLabels, type EquipmentType } from '@/types/equipment';
 
@@ -11,8 +11,7 @@ const photos: Record<string, { title: string; image: string }> = {
   others: { title: 'Costura', image: 'costura' },
 };
 
-export default function AssistanceFinder() {
-  const navigate = useNavigate();
+export default function AssistanceFinder({onSearch}:{onSearch:(params:URLSearchParams)=>void}) {
   const selectedButton = useRef<HTMLButtonElement>(null);
   const [familyId, setFamilyId] = useState('');
   const [equipment, setEquipment] = useState<EquipmentType | ''>('');
@@ -32,12 +31,13 @@ export default function AssistanceFinder() {
 
   function find(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const city = String(new FormData(event.currentTarget).get('cidade') ?? '').trim();
+    const {city,state} = parseCityRegion(String(new FormData(event.currentTarget).get('cidade') ?? ''));
     const params = new URLSearchParams();
     if (family && !equipment) params.set('categoria', family.id);
     if (equipment) params.set('equipamento', equipment);
     if (city) params.set('cidade', city);
-    navigate({ pathname: '/encontrar-tecnico', search: params.toString() });
+    if (state) params.set('estado',state);
+    onSearch(params);
   }
 
   return (
@@ -85,8 +85,8 @@ export default function AssistanceFinder() {
             <input name="cidade" maxLength={100} autoComplete="address-level2" placeholder="Cidade ou CEP" />
           </span>
         </label>
-        <button className="sh-button sh-search" type="submit"><Search size={19} aria-hidden="true" />Buscar técnicos</button>
-        <FormAutofill cep="cidade" citySearch address={false}/>
+        <button className="sh-button sh-search" type="submit"><Search size={19} aria-hidden="true" />Buscar técnicos no mapa</button>
+        <FormAutofill cep="cidade" citySearch includeCityState address={false}/>
       </div>
     </form>
   );

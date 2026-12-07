@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { lookupKey, registryLookup, type LookupKind, type RegistryFields } from '@/lib/brasil-cadastro';
 
 const addressNames = {cep:'cep',endereco:'endereco',numero:'numero',complemento:'complemento',bairro:'bairro',cidade:'cidade',estado:'estado'};
-type Props = {cep?:string;cnpj?:string;fields?:Partial<Record<keyof RegistryFields,string>>;address?:boolean;citySearch?:boolean};
-export default function FormAutofill({cep,cnpj,fields,address=true,citySearch=false}:Props) {
+type Props = {cep?:string;cnpj?:string;fields?:Partial<Record<keyof RegistryFields,string>>;address?:boolean;citySearch?:boolean;includeCityState?:boolean};
+export default function FormAutofill({cep,cnpj,fields,address=true,citySearch=false,includeCityState=false}:Props) {
   const anchor=useRef<HTMLSpanElement>(null);
   const [message,setMessage]=useState('');
   const mapping=JSON.stringify({...(address ? addressNames : {}),...fields});
@@ -52,7 +52,7 @@ export default function FormAutofill({cep,cnpj,fields,address=true,citySearch=fa
             target.value=value;
           }
           if(citySearch && result.cidade) {
-            input.value=result.cidade;
+            input.value=includeCityState && result.estado ? result.cidade+' / '+result.estado : result.cidade;
             input.setCustomValidity('');
           }
           const summary=kind==='cnpj' ? result.razao : [result.endereco,result.bairro,result.cidade,result.estado].filter(Boolean).join(' · ');
@@ -67,6 +67,6 @@ export default function FormAutofill({cep,cnpj,fields,address=true,citySearch=fa
     }
     form.addEventListener('input',onInput);
     return ()=>{stop();form.removeEventListener('input',onInput);};
-  },[cep,cnpj,mapping,citySearch]);
+  },[cep,cnpj,mapping,citySearch,includeCityState]);
   return <span ref={anchor} role="status" aria-live="polite" className="br-lookup-note">{message}</span>;
 }

@@ -136,7 +136,7 @@
 .map-legend .regional, .service-area-canvas .instalei-pin.is-regional { background: #fff; border: 3px dashed #086b60; }
 .map-shortlist { margin: .8rem 0; padding: 0; list-style: none; }
 .map-shortlist li { display: grid; gap: 3px; padding-block: .65rem; border-top: 1px solid #bdced5; }
-.map-shortlist li a { justify-self: start; }
+.map-shortlist li :is(a,button) { justify-self: start; }
 .ux-directory :is(#resultados-tecnicos,#filtros-tecnicos) { scroll-margin-block-start: 95px; }
 @media(max-width: 760px) {
   .directory-map-body { flex-direction: column; }
@@ -146,3 +146,14 @@
 }
 .directory-map-updates { color: #314e57; font-size: .88rem; }
 #base-de-atendimento { scroll-margin-block-start: 95px; }
+
+.sh-home-map { grid-column: 1 / -1; min-width: 0; scroll-margin-top: 6rem; }
+.sh-home-map .directory-map { margin-block-end: .7rem; }
+.sh-home-map .directory-map h2 { font-size: clamp(1.45rem, 2.6vw, 2.15rem); }
+.directory-map .map-reference { display: flex; align-items: center; gap: .35rem; margin-top: .45rem; color: #245c57; font-weight: 600; }
+.directory-map .map-location-message { padding: .75rem; background: #f2f6fb; border-radius: .5rem; }
+.map-location-message button { margin: .2rem; }
+.directory-map .map-shortlist { max-height: 22rem; overflow-y: auto; }
+.directory-map.map-expanded .directory-map-body { display: block; }
+.directory-map.map-expanded .service-area-canvas { height: clamp(340px, 70dvh, 860px); }
+.directory-map.map-expanded .directory-map-key { margin-top: 12px; }

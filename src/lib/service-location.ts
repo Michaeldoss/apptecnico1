@@ -64,3 +64,36 @@ export function distanceKm(a: ServicePoint, b: ServicePoint) {
 export function cityKey(city: string) {
   return city.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
+
+export type MunicipalityIndex = Record<string, Record<string, ServicePoint>>;
+export type MapOrigin = { point: ServicePoint; label: string; kind: 'city' | 'device' | 'map' };
+
+export function parseCityRegion(value: string, state = '') {
+  const match = value.trim().match(/^(.+?)\s*[/,–-]\s*([a-z]{2})$/i);
+  return { city: (match?.[1] ?? value).trim(), state: (match?.[2] ?? state).trim().toUpperCase() };
+}
+
+export function cityCandidates(catalog: MunicipalityIndex, city: string, state: string) {
+  const key = cityKey(city);
+  if (!key) return [];
+  return Object.entries(catalog).flatMap(([uf, cities]) => {
+    const coords = cities[key];
+    if ((state && state !== uf) || !Array.isArray(coords)) return [];
+    return [{state:uf, point:coords}];
+  });
+}
+
+type LocatedTechnician = { latitude: number | null; longitude: number | null; cidade: string | null; estado: string | null };
+export function nearbyTechnicians<T extends LocatedTechnician>(technicians: T[], catalog: MunicipalityIndex, origin?: MapOrigin) {
+  return technicians.map(tech => {
+    const base = servicePoint(tech.latitude, tech.longitude);
+    const city = catalog[tech.estado?.trim().toUpperCase() ?? '']?.[cityKey(tech.cidade ?? '')];
+    const point = base ?? (Array.isArray(city) ? city : null);
+    return { tech, point, regional: !!point && !base, distance: origin && point ? distanceKm(origin.point,point) : null };
+  }).sort((a,b) => {
+    if (!origin || a.distance === b.distance) return 0;
+    if (a.distance === null) return 1;
+    if (b.distance === null) return -1;
+    return a.distance-b.distance;
+  });
+}

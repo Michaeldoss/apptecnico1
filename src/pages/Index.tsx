@@ -1,3 +1,4 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BriefcaseBusiness, Store, UserRound, Wrench } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
@@ -6,6 +7,8 @@ import { areaForRole } from '@/components/layout/navigation';
 import AssistanceFinder from '@/components/home/AssistanceFinder';
 import { useAuth } from '@/context/AuthContext';
 import '@/components/home/campaign.css';
+
+const HomeMap = lazy(() => import('./FindTechnician').then(module => ({default:module.TechnicianResults})));
 
 const serviceSteps = [
   ['Escolha quem atende a sua máquina.', 'Busque por equipamento e cidade. Na lista ou no mapa, confira as especialidades do técnico.'],
@@ -47,6 +50,31 @@ function Steps({ items }: { items: string[][] }) {
 export default function Index() {
   const { userType } = useAuth();
   const area = areaForRole(userType);
+  const result = useRef<HTMLDivElement>(null);
+  const [mapOpen,setMapOpen] = useState(false);
+  const [query,setQuery] = useState(new URLSearchParams());
+  const [searchVersion,setSearchVersion] = useState(0);
+  useEffect(()=>{
+    const region = result.current;
+    if (!region || mapOpen) return;
+    if (!window.IntersectionObserver) { setMapOpen(true); return; }
+    const observer = new IntersectionObserver(entries=>{
+      if (entries.some(entry=>entry.isIntersecting)) setMapOpen(true);
+    },{rootMargin:'120px'});
+    observer.observe(region);
+    return ()=>observer.disconnect();
+  },[mapOpen]);
+  useEffect(()=>{
+    if (searchVersion) {
+      result.current?.focus({preventScroll:true});
+      result.current?.scrollIntoView({behavior:'instant',block:'start'});
+    }
+  },[searchVersion]);
+  function searchMap(params:URLSearchParams) {
+    setMapOpen(true);
+    setQuery(params);
+    setSearchVersion(v=>v+1);
+  }
   return (
     <>
       <Navbar />
@@ -83,7 +111,12 @@ export default function Index() {
                 <Link className="sh-text-link" to="/cliente/servicos">Acompanhar um chamado</Link>}
             </div>
             <div id="busca-tecnica" className="sh-search-area" tabIndex={-1}>
-              <AssistanceFinder />
+              <AssistanceFinder onSearch={searchMap}/>
+            </div>
+            <div id="mapa-da-assistencia" className="sh-home-map ux-directory" ref={result} tabIndex={-1} aria-label="Resultado da busca de técnicos no mapa">
+              {mapOpen ? <Suspense fallback={<p role="status">Abrindo mapa de técnicos…</p>}>
+                <HomeMap key={searchVersion} params={query} setParams={setQuery} inline/>
+              </Suspense> : <p>Mapa de técnicos</p>}
             </div>
           </section>
 

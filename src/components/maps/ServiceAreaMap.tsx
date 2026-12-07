@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { LocateFixed } from 'lucide-react';
-import { distanceKm, servicePoint, type MapArea, type ServicePoint, type ServicePin } from '@/lib/service-location';
+import { distanceKm, servicePoint, type MapArea, type ServicePoint, type ServicePin, type MapOrigin } from '@/lib/service-location';
 
 type Props = {
   pins: ServicePin[];
@@ -10,10 +10,12 @@ type Props = {
   onSelect?: (id: string) => void;
   onArea?: (area: MapArea) => void;
   viewKey?: string;
+  reference?: MapOrigin;
+  framePending?: boolean;
   onOrigin?: (point: ServicePoint, device: boolean) => void;
   onPick?: (point: ServicePoint) => void;
 };
-export default function ServiceAreaMap({ pins, selected, onSelect, onArea, onPick, viewKey, onOrigin }: Props) {
+export default function ServiceAreaMap({ pins, selected, onSelect, onArea, onPick, viewKey, onOrigin, reference, framePending=false }: Props) {
   const node = useRef<HTMLDivElement>(null);
   const framedSearch = useRef<string>();
   const originMarker = useRef<L.CircleMarker | null>(null);
@@ -65,17 +67,38 @@ export default function ServiceAreaMap({ pins, selected, onSelect, onArea, onPic
       instance.remove();
     };
   }, []);
-  // Fit only when the search results change, so choosing a pin preserves the customer's zoom.
+  const refLat = reference?.point[0], refLng = reference?.point[1], refLabel = reference?.label;
   useEffect(() => {
-    if (!map.current || !pins.length) return;
-    if (viewKey !== undefined && framedSearch.current === viewKey) return;
-    framedSearch.current = viewKey;
-    map.current.fitBounds(L.latLngBounds(pins.map((p) => p.point)), {
-      padding: [24, 24],
-      maxZoom: 13,
-      animate: false,
-    });
-  }, [pins, viewKey]);
+    const instance = map.current;
+    if (!instance) return;
+    originMarker.current?.remove();
+    if (refLat == null || refLng == null) return;
+    const caption = document.createElement('span');
+    caption.textContent = refLabel ?? 'Referência da busca';
+    originMarker.current = L.circleMarker([refLat, refLng], {
+      radius: 8, color: '#07594c', fillColor: '#82e2cb', fillOpacity: 1, weight: 3,
+    }).addTo(instance).bindTooltip(caption);
+  }, [refLat, refLng, refLabel]);
+
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || framePending) return;
+    const frame = viewKey === undefined ? undefined : JSON.stringify([viewKey,refLat,refLng,pins.length > 0]);
+    if (frame !== undefined && framedSearch.current === frame) return;
+    if (refLat != null && refLng != null) {
+      const from: ServicePoint = [refLat, refLng];
+      const nearby = pins.map(pin => ({point:pin.point, km:distanceKm(from,pin.point)}))
+        .filter(pin => pin.km <= 150).sort((a,b) => a.km-b.km).slice(0,3);
+      if (nearby.length) {
+        instance.fitBounds(L.latLngBounds([from,...nearby.map(pin => pin.point)]),{padding:[34,34],maxZoom:12,animate:false});
+      } else instance.setView(from,11,{animate:false});
+    } else if (pins.length) {
+      instance.fitBounds(L.latLngBounds(pins.map(p=>p.point)),{padding:[24,24],maxZoom:13,animate:false});
+    } else if (viewKey !== undefined) {
+      instance.setView([-14.2,-51.9],4,{animate:false});
+    }
+    framedSearch.current=frame;
+  }, [pins,viewKey,refLat,refLng,framePending]);
   useEffect(() => {
     const instance = map.current;
     if (!instance) return;
@@ -109,19 +132,14 @@ export default function ServiceAreaMap({ pins, selected, onSelect, onArea, onPic
       }
     }
   }, [pins, selected]);
-  function useOrigin(point: ServicePoint, device: boolean) {
-    const instance = map.current;
-    if (!instance || !onOrigin) return;
-    framedSearch.current = viewKey;
-    originMarker.current?.remove();
-    originMarker.current = L.circleMarker(point, {radius: 6, color: '#10233d', fillColor: 'white', fillOpacity: 1, weight: 3})
-      .addTo(instance).bindTooltip(device ? 'Sua localização' : 'Ponto de referência');
-    const closest = pins.reduce<ServicePin | undefined>((best, pin) =>
-      !best || distanceKm(point, pin.point) < distanceKm(point, best.point) ? pin : best, undefined);
-    if (closest) instance.fitBounds(L.latLngBounds([point, closest.point]), { padding: [32, 32], maxZoom: 14, animate: false });
-    else instance.setView(point, 11);
-    onOrigin(point, device);
-  }
+  useEffect(() => {
+    if (!selected) return;
+    const marker = markers.current.get(selected)?.marker;
+    if (marker && map.current) {
+      map.current.panInside(marker.getLatLng(), {padding:[32,32], animate:false});
+      marker.openTooltip();
+    }
+  }, [selected]);
   function locate() {
     const instance = map.current;
     if (!instance) return;
@@ -143,7 +161,7 @@ export default function ServiceAreaMap({ pins, selected, onSelect, onArea, onPic
           setLocationStatus('Localização inválida. Escolha uma região no mapa.');
           return;
         }
-        if (onOrigin) useOrigin(point, true);
+        if (onOrigin) onOrigin(point, true);
         else instance.setView(point, 12, { animate: false });
         actions.current.onPick?.(point);
       },
@@ -165,7 +183,7 @@ export default function ServiceAreaMap({ pins, selected, onSelect, onArea, onPic
       </button>
       {onOrigin && <button type="button" className="ux-link" onClick={() => {
         const center = map.current?.getCenter().wrap();
-        if (center) { setLocationStatus(''); useOrigin([center.lat, center.lng], false); }
+        if (center) { setLocationStatus(''); onOrigin([center.lat, center.lng], false); }
       }}>Buscar a partir do centro do mapa</button>}
       </div>
       {locationStatus && <p role="status">{locationStatus}</p>}

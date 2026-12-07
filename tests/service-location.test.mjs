@@ -49,3 +49,28 @@ test('municipal fallback is state-specific and distance orders nearby bases', as
   assert.ok(distanceKm(joinville, jaragua) < distanceKm(joinville, saoJose));
   assert.ok(distanceKm([0,179.9],[0,-179.9]) < 23);
 });
+
+import { cityCandidates, nearbyTechnicians, parseCityRegion } from '../src/lib/service-location.ts';
+
+test('a municipality or a resolved CEP provides a regional origin independently of technician locations', () => {
+  const reference = {SC:{joinville:[-26.30,-48.85],bomjesus:[-26.7,-52.4]},RS:{bomjesus:[-28.7,-50.4]}};
+  assert.deepEqual(parseCityRegion(' Joinville / sc '),{city:'Joinville',state:'SC'});
+  assert.deepEqual(parseCityRegion('Não-Me-Toque'),{city:'Não-Me-Toque',state:''});
+  assert.equal(cityCandidates(reference,'Joinville','').length,1);
+  assert.deepEqual(cityCandidates(reference,'Bom Jesus','').map(c=>c.state),['SC','RS']);
+  assert.equal(cityCandidates(reference,'Bom Jesus','RS')[0].state,'RS');
+  assert.deepEqual(cityCandidates(reference,'Outra cidade','SC'),[]);
+});
+
+test('ranks neighbouring municipalities and explicit bases without inventing coordinates', () => {
+  const catalog = {SC:{joinville:[-26.30,-48.85],araquari:[-26.37,-48.72]}};
+  const tech=(nome,cidade,latitude=null,longitude=null)=>({nome,cidade,latitude,longitude,estado:'SC'});
+  const rows=nearbyTechnicians([tech('Sem base',null),tech('Vizinho','Araquari'),tech('Base local',null,-26.30,-48.85)],catalog,
+    {point:catalog.SC.joinville,label:'Joinville',kind:'city'});
+  assert.deepEqual(rows.map(r=>r.tech.nome),['Base local','Vizinho','Sem base']);
+  assert.equal(rows[0].distance,0);
+  assert.equal(rows[1].regional,true);
+  assert.ok(rows[1].distance>0 && rows[1].distance<30);
+  assert.equal(rows[2].point,null);
+  assert.equal(rows[2].distance,null);
+});
