@@ -7,7 +7,15 @@ import './showcase.css';
 
 const labels = { tecnico: 'Técnico', loja: 'Loja', peca: 'Peças', equipamento: 'Equipamentos' };
 const icons = { tecnico: Wrench, loja: Store, peca: CircuitBoard, equipamento: Printer };
-const speed = 24; // CSS pixels per second, independent of the display refresh rate.
+const speed = 32; // CSS pixels per second, independent of the display refresh rate.
+
+function shiftCard(viewport: HTMLElement, group: HTMLElement, direction: number) {
+  const firstCard = group.firstElementChild;
+  const width = group.getBoundingClientRect().width;
+  if (!firstCard || !width) return;
+  const stride = firstCard.getBoundingClientRect().width + parseFloat(getComputedStyle(group).columnGap);
+  viewport.scrollLeft = (viewport.scrollLeft + direction * stride + width) % width;
+}
 
 function Card({ item, copy }: { item: Highlight; copy: boolean }) {
   const [failed, setFailed] = useState<string | null>(null);
@@ -52,36 +60,50 @@ export default function HomeShowcase() {
 
   useEffect(() => {
     const node = viewport.current, group = first.current;
-    if (!node || !group || reducedMotion || !inView || keyboardFocus) return;
-    let frame = 0, last = 0, remainder = 0;
-    // Each group has the same width, including the gap after its last card.
+    if (!node || !group || !inView || keyboardFocus) return;
+
+    if (reducedMotion) {
+      // Still rotate the highlights, with an instant card change instead of a sliding animation.
+      const interval = window.setInterval(() => {
+        if (!document.hidden && performance.now() >= holdUntil.current) shiftCard(node, group, 1);
+      }, 3500);
+      return () => window.clearInterval(interval);
+    }
+
     let width = group.getBoundingClientRect().width;
     const resize = new ResizeObserver(() => { width = group.getBoundingClientRect().width; });
     resize.observe(group);
+
+    let frame = 0;
+    let lastTime: number | undefined;
+    let position = node.scrollLeft;
+    let lastScroll = position;
     const tick = (now: number) => {
-      if (last && now >= holdUntil.current && width > 0) {
-        remainder += speed * Math.min(now - last, 64) / 1000;
-        const step = Math.floor(remainder);
-        if (step) {
-          node.scrollLeft = (node.scrollLeft + step) % width;
-          remainder -= step;
-        }
+      const scroll = node.scrollLeft;
+      if (lastTime === undefined || now < holdUntil.current || scroll !== lastScroll) {
+        position = scroll;
+      } else if (width > 0) {
+        // Keep subpixel progress even when the browser rounds scrollLeft at the current zoom.
+        position = (position + speed * (now - lastTime) / 1000) % width;
+        node.scrollLeft = position;
       }
-      last = now;
+      lastScroll = node.scrollLeft;
+      lastTime = now;
       frame = requestAnimationFrame(tick);
     };
+    const resetClock = () => { lastTime = undefined; };
+    document.addEventListener('visibilitychange', resetClock);
     frame = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(frame); resize.disconnect(); };
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      document.removeEventListener('visibilitychange', resetClock);
+    };
   }, [reducedMotion, inView, keyboardFocus]);
 
   function move(direction: number) {
-    const node = viewport.current, group = first.current;
-    if (!node || !group?.firstElementChild) return;
-    const width = group.getBoundingClientRect().width;
-    if (!width) return;
     userScroll();
-    const card = group.firstElementChild.getBoundingClientRect().width + parseFloat(getComputedStyle(group).columnGap);
-    node.scrollLeft = (node.scrollLeft + direction * card + width) % width;
+    if (viewport.current && first.current) shiftCard(viewport.current, first.current, direction);
   }
 
   return (
