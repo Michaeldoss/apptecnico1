@@ -38,6 +38,7 @@ function CardBatch({items,reviews,performance}:CardListProps) {
         <div className="ts-card-body">
           <TechnicianAvatar photo={p?.photo ?? t.foto_perfil_url} name={name}/>
           <h4>{name}{t.verificado && <BadgeCheck size={18} aria-label="Perfil verificado"/>}</h4>
+          {t.empresarial && <p className="ts-skill-line">Assistência técnica empresarial</p>}
           {skills.length>0 && <p className="ts-skill-line">{skills.slice(0,2).map(skillLabel).join(' · ')}</p>}
           <span id={prefix+t.id}><TechnicianRating mean={t.stars} count={t.reviews_count}/></span>
           {(base || scope) && <p className="ts-location"><MapPin size={15} aria-hidden="true"/>{[base,scope].filter(Boolean).join(' · ')}</p>}

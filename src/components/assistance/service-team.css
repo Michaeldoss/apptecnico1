@@ -1,0 +1,17 @@
+.sa-block {display:grid;justify-items:start;gap:.85rem}
+.sa-block h2,.sa-block p,.sa-person p,.sa-assignment p {margin:0}
+.sa-block>p,.sa-person p,.sa-roster small {color:#415669}
+.sa-tools {display:flex;flex-wrap:wrap;gap:.55rem;margin-block:1rem}
+.sa-tools a {display:inline-flex;align-items:center;gap:.45rem;padding:.65rem .85rem;background:white;color:#493275;border:1px solid #c4b8d5;border-radius:8px;font-weight:650}
+.sa-roster,.sa-public-team {margin:0;padding:0;list-style:none;width:100%}
+.sa-roster li,.sa-public-team li {display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid #d7dfe8;padding:.65rem 0}
+.sa-roster small,.sa-person small {display:block}
+.sa-person {display:flex;align-items:flex-start;gap:.75rem;overflow-wrap:anywhere}
+.sa-person .ts-avatar {width:48px;height:48px;flex:none}
+.sa-form,.sa-fields {width:100%;display:grid;gap:.7rem}
+.sa-form details,.sa-form>label,.sa-form>.ux-inline {grid-column:1/-1}
+.sa-fields {margin-top:.65rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.sa-form label.sa-check {display:flex;align-items:center;gap:.5rem}.sa-check input {width:auto;min-height:0}
+.sa-assignment {padding:.85rem 1rem;margin:.7rem 0;background:#f0f5f8;border-radius:8px}
+.sa-assignment form {display:flex;flex-wrap:wrap;align-items:end;gap:.6rem;margin-top:.55rem}.sa-assignment label {display:grid;gap:.25rem}
+.sa-assignment select {background:white;border:1px solid #859cab;border-radius:6px;min-height:42px;padding:.3rem .6rem}

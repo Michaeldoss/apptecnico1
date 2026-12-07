@@ -1647,7 +1647,7 @@ export type Database = {
       }
     }
     Views: {
-      tecnicos_reputacao: {Row: Database["public"]["Views"]["tecnicos_public"]["Row"] & Partial<Coverage> & Performance & {stars:number|null; reviews_count:number}; Relationships:[]}
+      tecnicos_reputacao: {Row: Database["public"]["Views"]["tecnicos_public"]["Row"] & Partial<Coverage> & Performance & {empresarial:boolean; stars:number|null; reviews_count:number}; Relationships:[]}
       marketplace_offer_types: { Row: { categoria: string; tipo_peca: string; tipo_busca: string }; Relationships: [] }
       marketplace_offers: { Row: MarketOffer; Relationships: [] }
       rastreio_os: {
@@ -1706,6 +1706,12 @@ export type Database = {
       }
     }
     Functions: {
+      equipe_da_loja:{Args:{p_loja:string};Returns:import('@/components/assistance/team').Team|null}
+      minha_assistencia:{Args:Record<never,never>;Returns:boolean}
+      publicar_assistencia:{Args:{p_ativa:boolean};Returns:undefined}
+      salvar_integrante:{Args:{p_id:string;p_versao:number;p_dados:Json};Returns:undefined}
+      responsavel_da_visita:{Args:{p_ordem:string};Returns:import('@/components/assistance/team').Assignment|null}
+      escalar_integrante:{Args:{p_ordem:string;p_integrante:string|null;p_anterior:string|null};Returns:undefined}
       storefront_profile: {Args:{p_id:string;p_offset:number};Returns:SocialProfile | null}
       storefront_save: {Args:{p_revision:number;p_style:StorefrontStyle;p_bio:string;p_logo:string | null;p_cover:string | null};Returns:undefined}
       technician_card_previews: {Args:{p_ids:string[]};Returns:import("@/types/reputation").TechnicianPreview[]}

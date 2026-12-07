@@ -7,10 +7,12 @@ import { coverageText } from '@/lib/service-coverage';
 import { publicPhoto } from '@/lib/marketplace';
 import type { SocialProfile } from '@/types/reputation';
 import { coverPhoto, skillLabel, TechnicianAvatar, TechnicianRating, useTechnicianPreviews } from './TechnicianIdentity';
+import { MemberInfo } from '@/components/assistance/TeamMembers';
+import '@/components/assistance/service-team.css';
 import TrainingList from './TrainingList';
 
 type Props={role:'tecnico'|'cliente';id:string;profile:SocialProfile;owner:boolean;editor:ReactNode;reviews:ReactNode;refresh:()=>Promise<unknown>};
-const titles={sobre:'Sobre',atendimento:'Atendimento',formacao:'Formação',verificacoes:'Verificações',avaliacoes:'Avaliações',editar:'Editar apresentação'};
+const titles={equipe:'Equipe',sobre:'Sobre',atendimento:'Atendimento',formacao:'Formação',verificacoes:'Verificações',avaliacoes:'Avaliações',editar:'Editar apresentação'};
 type Tab=keyof typeof titles;
 
 export default function NetworkProfile({role,id,profile:p,owner,editor,reviews,refresh}:Props) {
@@ -25,6 +27,8 @@ export default function NetworkProfile({role,id,profile:p,owner,editor,reviews,r
   const location=useLocation();
   const [params,setParams]=useSearchParams();
   const tabs:Tab[]=tech?['sobre','atendimento','formacao','verificacoes','avaliacoes']:['sobre','verificacoes','avaliacoes'];
+  const company=Array.isArray(p.equipe);
+  if(company)tabs.splice(2,0,'equipe');
   if(owner)tabs.push('editar');
   const requested=params.get('aba') || location.hash.slice(1).replace('editar-apresentacao','editar');
   const tab=tabs.find(t=>t===requested) ?? 'sobre';
@@ -50,7 +54,7 @@ export default function NetworkProfile({role,id,profile:p,owner,editor,reviews,r
   const verified=p.checks?.identity===true;
   const returnPath=location.state?.fromService;
   const back=typeof returnPath==='string' && /^\/tecnico\/(servicos|mensagens|ordens-servico|agenda)(\?|$)/.test(returnPath)?returnPath:null;
-  const checks=[['Identidade do titular',verified],...(tech?[['Certificado ou comprovante de atividade',p.checks?.qualification],['Registro profissional',p.checks?.registration]]:[])] as [string,boolean][];
+  const checks=[[company?'Identidade da empresa':'Identidade do titular',verified],...(tech && !company?[['Certificado ou comprovante de atividade',p.checks?.qualification],['Registro profissional',p.checks?.registration]]:[])] as [string,boolean][];
   function panel(t:Tab,content:ReactNode){return <section className="np-panel" id={'np-panel-'+t} role="tabpanel" aria-labelledby={'np-tab-'+t} tabIndex={0} hidden={tab!==t}>{content}</section>;}
   return <>
     {back && <Link className="np-return ux-link" to={back}>{back.startsWith('/tecnico/mensagens')?'Voltar à conversa':'Voltar ao atendimento'}</Link>}
@@ -58,15 +62,15 @@ export default function NetworkProfile({role,id,profile:p,owner,editor,reviews,r
       <header><div className="ts-profile-cover" aria-hidden="true"><img src={tech?coverPhoto(id,skills):'/fotografia/oficina.webp'} alt=""/></div>
         <div className="ts-head"><TechnicianAvatar name={name} photo={p.image}/>
           <div className="ts-title"><h1>{name}{verified && <BadgeCheck size={24} aria-label="Identidade conferida"/>}</h1>
-            <p>{tech?(skills[0]?skillLabel(skills[0]):'Assistência técnica'):(p.company || 'Cliente no Instalei')}{city && ' · '+city}</p>
+            <p>{company?'Assistência técnica empresarial':tech?(skills[0]?skillLabel(skills[0]):'Assistência técnica'):(p.company || 'Cliente no Instalei')}{city && ' · '+city}</p>
             <button type="button" className="ts-rating-link" onClick={()=>select('avaliacoes')} aria-label="Ver avaliações">{rating}</button></div>
           {owner ? <button type="button" className="ux-secondary ts-action" onClick={()=>select('editar')}>Editar apresentação</button>
             : tech && <Link className="ux-primary ts-action" to={'/cliente/solicitar-servico?tipo=orcamento&tecnico='+id}>Pedir orçamento<ChevronRight size={16}/></Link>}
         </div></header>
       <div className="ts-profile-nav" role="tablist" aria-label="Neste perfil">{tabs.map((t,i)=><button type="button" role="tab" id={'np-tab-'+t}
         key={t} aria-selected={tab===t} tabIndex={tab===t?0:-1} aria-controls={'np-panel-'+t} onClick={()=>select(t)} onKeyDown={e=>keyboard(e,i)}>{titles[t]}</button>)}</div>
-      {panel('sobre',<><h2>{tech?'Sobre o técnico':'Sobre o cliente'}</h2>
-        {p.bio || p.about ? <p className="ts-bio">{p.bio || p.about}</p>:<p>{tech?'O técnico':'O cliente'} ainda não publicou uma apresentação.</p>}
+      {panel('sobre',<><h2>{company?'Sobre a assistência':tech?'Sobre o técnico':'Sobre o cliente'}</h2>
+        {p.bio || p.about ? <p className="ts-bio">{p.bio || p.about}</p>:<p>{company?'A empresa':tech?'O técnico':'O cliente'} ainda não publicou uma apresentação.</p>}
         <ul className="ts-facts">
           {since && Number.isFinite(since.getTime()) && <li><CalendarDays size={16}/>No Instalei desde {since.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</li>}
           {city && <li><MapPin size={16}/>{city}</li>}
@@ -83,10 +87,12 @@ export default function NetworkProfile({role,id,profile:p,owner,editor,reviews,r
           <p>{area.data?coverageText(area.data):'Área de atendimento ainda não informada.'}</p>}
         {skills.length>0 ? <><ul className="ts-skills">{(showAll?skills:skills.slice(0,8)).map(s=><li key={s}>{skillLabel(s)}</li>)}</ul>
         {skills.length>8 && <button className="ux-link" aria-expanded={showAll} onClick={()=>setShowAll(!showAll)}>{showAll?'Mostrar menos':'Ver todas as especialidades'}</button>}</>:<p>Especialidades ainda não informadas.</p>}</>)}
+      {company && panel('equipe',<><h2>Equipe da assistência</h2>{p.equipe!.length ? <ul className="sa-public-team">
+        {p.equipe!.map((member,index)=><li key={index}><MemberInfo member={member}/></li>)}</ul> : <p>A empresa informa o responsável no chamado.</p>}</>)}
       {tech && panel('formacao',<TrainingList items={p.training ?? []} owner={owner} refresh={refresh}/>)}
       {panel('verificacoes',<><h2>Verificações do perfil</h2><ul className="np-checks">{checks.map(([label,checked])=><li key={label}>
         <span>{label}</span><strong data-checked={!!checked}>{checked?'Conferido pelo Instalei':'Sem confirmação'}</strong></li>)}</ul>
-        {owner && <Link className="ux-link" to={tech?'/tecnico/perfil':'/cliente/perfil'}>Gerenciar comprovantes no meu cadastro</Link>}</>)}
+        {owner && <Link className="ux-link" to={company?'/loja/profile':tech?'/tecnico/perfil':'/cliente/perfil'}>Gerenciar comprovantes no meu cadastro</Link>}</>)}
       {panel('avaliacoes',<><h2>Avaliações {tech?'dos clientes':'recebidas'}</h2>
         <div className="ts-reviews-layout"><div className="ts-review-summary">{rating}
           {count>0 && <ul aria-label="Distribuição das avaliações">{[5,4,3,2,1].map(value=><li key={value} aria-label={value+' estrelas: '+counts[value-1]+' avaliações'}>

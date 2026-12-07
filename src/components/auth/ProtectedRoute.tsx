@@ -2,6 +2,15 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 
+import { useServiceAccess } from '@/components/assistance/team';
+import { isServiceOperation } from '@/components/layout/navigation';
+
+function StoreServiceAccess({children}:{children:React.ReactNode}) {
+  const team=useServiceAccess();
+  if(team.isPending)return <p role="status">Abrindo assistência da loja…</p>;
+  if(team.isError)return <button className="ux-secondary" onClick={()=>void team.refetch()}>Tentar abrir a assistência</button>;
+  return team.data ? <>{children}</> : <Navigate to="/loja/assistencia" replace/>;
+}
 interface ProtectedRouteProps {
   children: React.ReactNode;
   userType?: string;
@@ -40,6 +49,9 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
+  if (userType==='technician' && currentUserType==='company' && isServiceOperation(location.pathname)) {
+    return <StoreServiceAccess>{children}</StoreServiceAccess>;
+  }
   if (!finalAllowedTypes.includes(currentUserType)) {
     // Redirecionar para o dashboard apropriado do usuário
     switch (currentUserType) {

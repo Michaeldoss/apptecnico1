@@ -168,6 +168,7 @@ export function SocialCard({role,id,compact=false}:{role:ReputationRole;id:strin
       {p.rows[0]?.body && <blockquote>{p.rows[0].body}</blockquote>}</>:<>
       {role==='loja' && <Link className="ux-primary" to={'/marketplace?loja='+id}>Ver produtos da loja</Link>}
       {owner && role!=='loja' && <ProfileEditor role={role} profile={p} refresh={refresh}/>}
+      {role==='loja' && p.oferece_assistencia && <Link className="ux-secondary" to={profileUrl('tecnico',id)}>Conhecer a assistência técnica da loja</Link>}
       <h2 id="avaliacoes" style={{scrollMarginTop:96}}><MessageSquare size={19}/> Avaliações</h2>
       {reviewFeed}
     </>}</div></section>;

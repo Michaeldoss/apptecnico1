@@ -201,6 +201,7 @@ export const areas: Record<Area, { label: string; home: string; profile: string;
           item('Produtos', '/loja/products', Package),
           item('Cadastrar produto', '/loja/products/create', Plus),
           item('Pedidos', '/loja/orders', ClipboardList),
+          item('Assistência técnica', '/loja/assistencia', Wrench),
           item('Frete e entrega', '/loja/frete', Truck),
           item('Estoque', '/loja/estoque', Boxes),
         ],
@@ -288,11 +289,13 @@ export function activePage(groups: MenuGroup[], path: string) {
 export function requestedPath(from?: { pathname?: string; search?: string; hash?: string }) {
   return typeof from?.pathname === 'string' ? from.pathname + (from.search || '') + (from.hash || '') : undefined;
 }
+export const isServiceOperation = (path:string) => /^\/tecnico\/(servicos|agenda|avisos|mensagens|ordens-servico|pagamentos|rastreamento|service-orders|chat|payments|schedule)\/?$/.test(path);
 export function destinationAfterLogin(role: string, requested?: string) {
   const area = areaForRole(role);
   if (!area) return '/';
   if (!requested || !requested.startsWith('/') || requested.startsWith('//') || /[\\\x00-\x1f]/.test(requested)) return areas[area].home;
   const path = requested.split(/[?#]/)[0];
+  if (area==='loja' && isServiceOperation(path)) return requested;
   if (/^\/(?:lojas-parceiras|indicacao|marketplace\/produto|produto)\/[a-f0-9-]{36}$/i.test(path)) return requested;
   if (path === '/oportunidades' || /^\/oportunidades\/(?:[0-9a-f-]{36}|candidaturas|empresa(?:\/(?:nova|[0-9a-f-]{36}(?:\/editar)?))?)$/i.test(path)) return requested;
   if (['/marketplace','/marketplace/comparar','/marketplace/vender','/lojas-parceiras','/minhas-compras','/carrinho','/checkout'].includes(path)) return requested;

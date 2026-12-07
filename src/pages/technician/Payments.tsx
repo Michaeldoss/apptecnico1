@@ -1,13 +1,15 @@
+import { useAuth } from '@/context/AuthContext';
 import ReceivingBank from '@/components/payments/ReceivingBank';
 import TechnicianLayout from '@/components/layout/TechnicianLayout';
 import OrderFinance from '@/components/service-orders/OrderFinance';
 import { useTrackedOrders } from '@/hooks/useTrackedOrders';
 
 export default function TechnicianPayments() {
+  const {userType}=useAuth();
   const orders = useTrackedOrders('tecnico');
   return (
     <TechnicianLayout title="Recebimentos">
-      <ReceivingBank profile="/tecnico/perfil"/>
+      <ReceivingBank profile={userType==='company'?'/loja/profile':'/tecnico/perfil'}/>
       {orders.isPending ? (
         <p role="status">Consultando atendimentos…</p>
       ) : orders.isError ? (

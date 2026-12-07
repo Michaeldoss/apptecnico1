@@ -73,6 +73,7 @@ const SimulationDemo = React.lazy(() => import('@/pages/technician/SimulationDem
 const AccountRecovery = React.lazy(() => import('@/pages/AccountRecovery'));
 const Terms = React.lazy(() => import('@/pages/Terms'));
 const Privacy = React.lazy(() => import('@/pages/Privacy'));
+const ServiceCompany = React.lazy(() => import('@/pages/store/ServiceCompany'));
 const CompanyProducts = React.lazy(() => import('@/pages/store/CompanyProducts'));
 const CompanyOrders = React.lazy(() => import('@/pages/store/CompanyOrders'));
 const CompanyFinancial = React.lazy(() => import('@/pages/store/CompanyFinancial'));
@@ -169,6 +170,7 @@ function App() {
                    <ProductCreate />
                  </ProtectedRoute>
                } />
+               <Route path="/loja/assistencia" element={<ProtectedRoute userType="company"><ServiceCompany/></ProtectedRoute>}/>
                <Route path="/loja/frete" element={<ProtectedRoute userType="company"><StoreShipping/></ProtectedRoute>}/>
                <Route path="/loja/orders" element={
                  <ProtectedRoute userType="company">

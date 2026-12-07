@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowUpRight, ChevronDown, ChevronRight, LayoutGrid, LogOut, Menu, Search, Settings } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useServiceAccess } from '@/components/assistance/team';
 import { AlertBell } from '@/components/service-orders/AlertBell';
 import { Brand } from './Brand';
 import {
@@ -33,6 +34,7 @@ const fold = (s: string) =>
     .trim();
 export default function Navbar({ area }: { area?: Area }) {
   const { isAuthenticated, userType, logout } = useAuth();
+  const serviceAccess=useServiceAccess();
   const account = areaForRole(userType);
   const { pathname } = useLocation();
   const [menu, setMenu] = useState(false);
@@ -131,6 +133,7 @@ export default function Navbar({ area }: { area?: Area }) {
           </nav>
           <div className="ux-nav-actions">
             {(account === 'cliente' || account === 'tecnico') && <AlertBell area={account} />}
+            {account==='loja' && serviceAccess.data===true && <AlertBell area="tecnico"/>}
             <button
               ref={returnFocus}
               type="button"

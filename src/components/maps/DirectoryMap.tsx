@@ -39,7 +39,7 @@ export default function DirectoryMap({ranked, locations, visible, mapWindow, set
     for (const row of members) bubbleFor.set(row.tech.id,id);
     const count = members.length;
     const caption = count===1 ? first.tech.nome || 'Técnico' : count+' técnicos';
-    const labels = members.slice(0,5).map(({tech}) => (tech.nome || 'Técnico')+' · '+ratingText(tech.stars,tech.reviews_count));
+    const labels = members.slice(0,5).map(({tech}) => (tech.nome || 'Técnico')+(tech.empresarial?' · Assistência empresarial':'')+' · '+ratingText(tech.stars,tech.reviews_count));
     if(count===1) labels.push(coverageText(first.tech));
     if (count>5) labels.push('Mais '+(count-5)+' na lista.');
     const regional = members.every(row=>row.regional);

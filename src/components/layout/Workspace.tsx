@@ -4,17 +4,21 @@ import { ChevronDown, ChevronRight, House, LayoutGrid, Store, Wrench, UserRound,
 import { areas, activePage, navigationTone, type Area } from './navigation';
 import { Sheet, SheetContent, SheetTitle, SheetDescription, SheetTrigger } from '@/components/ui/sheet';
 import Navbar from './Navbar';
+import { useAuth } from '@/context/AuthContext';
 import Footer from './Footer';
 
 export type WorkspaceProps = { title: string; subtitle?: string; action?: ReactNode; children: ReactNode };
 export default function Workspace({
-  area,
+  area: requestedArea,
   title,
   subtitle,
   action,
   children,
 }: WorkspaceProps & { area: Area }) {
   const { pathname } = useLocation();
+  const {userType}=useAuth();
+  const companyService=requestedArea==='tecnico' && userType==='company';
+  const area=companyService?'loja':requestedArea;
   const section = areas[area];
   const PortalIcon = { loja: Store, tecnico: Wrench, cliente: UserRound, admin: ShieldCheck }[area];
   const selected = activePage(section.groups, pathname);
@@ -62,6 +66,7 @@ export default function Workspace({
             <ChevronRight size={13} />
             <Link to={section.home}>{section.label}</Link>
             <ChevronRight size={13} />
+            {companyService && <><Link to="/loja/assistencia">Assistência técnica</Link><ChevronRight size={13}/></>}
             {parentPage && <>
               <Link to={parentPage.to}>{parentPage.label}</Link>
               <ChevronRight size={13} aria-hidden="true" />

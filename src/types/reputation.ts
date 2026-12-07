@@ -10,6 +10,7 @@ export type StorefrontStyle = {
 };
 export type Training = {kind:'curso'|'certificado'; title:string; issuer:string; year:string};
 export interface SocialProfile {
+  equipe?:import('@/components/assistance/team').MemberCard[]; oferece_assistencia?:boolean;
   training?:Training[]; checks?:{identity?:boolean;qualification?:boolean;registration?:boolean};
   completed?:number; company?:string|null; distribution?:number[]|null;
   storefront?: {style: Partial<StorefrontStyle>; cover: string | null; baseLogo: string | null; revision: number};

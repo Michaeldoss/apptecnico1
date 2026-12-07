@@ -1,3 +1,4 @@
+import VisitMember from '@/components/assistance/VisitMember';
 import { Counterparty, ReviewForm } from '@/components/reputation/Reputation';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -31,6 +32,7 @@ export function JourneyHistory({id,role,version,quote}:{id:string;role:TrackingR
     {e.relato && <p>{e.relato}</p>}</div></li>)}</ol>;
 }
 export default function OrderJourney({order:o,role,expanded=false,links=true}:{order:TrackedOrder;role:TrackingRole;expanded?:boolean;links?:boolean}) {
+  const {userType}=useAuth();
   const [open,setOpen]=useState(expanded);
   const {phase,label,hint}=trackingState(o,role);
   const tone=orderTone(o);
@@ -46,6 +48,7 @@ export default function OrderJourney({order:o,role,expanded=false,links=true}:{o
     <header className="oj-top"><div><h2>{o.titulo || 'Atendimento'}</h2><small>{o.endereco_servico || 'Local a combinar'}{o.created_at?' · '+new Date(o.created_at).toLocaleDateString('pt-BR'):''}</small></div>
     <span className="oj-status portal-status" data-tone={tone}><StatusIcon size={16} aria-hidden="true"/>{label}</span></header>
     {!links && (tech?o.cliente_id:o.tecnico_id) && <Counterparty role={tech?'cliente':'tecnico'} id={(tech?o.cliente_id:o.tecnico_id)!}/>}
+    {!links && o.tecnico_id && (!tech || userType==='company') && <VisitMember order={o.id} manage={tech} closed={terminal}/>}
     <ol className="oj-phases" aria-label="Fases do chamado">{phases.map(([Icon,title],i)=><li key={title} aria-current={i===phase?'step':undefined}><span className="oj-phase-icon"><Icon size={17} aria-hidden="true"/></span><span>{title}</span></li>)}</ol>
     <div className="oj-next" data-tone={terminal?tone:'active'}><span className="oj-next-icon" aria-hidden="true">{terminal?<StatusIcon size={19}/>:<ArrowRight size={19}/>}</span><div><strong>{terminal?'Encerramento':'Próximo passo'}</strong><p>{hint}</p></div></div>
     <div className="oj-facts">
