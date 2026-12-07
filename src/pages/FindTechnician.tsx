@@ -9,9 +9,11 @@ import { equipmentCategories, equipmentTypeLabels, type EquipmentType } from '@/
 import { matchesEquipment, searchText } from '@/lib/equipmentSearch';
 import { brazilianStates, serviceTypeLabels } from '@/types/technician';
 import { servicePoint } from '@/lib/service-location';
+import { useAuth } from '@/context/AuthContext';
 const ServiceAreaMap = lazy(() => import('@/components/maps/ServiceAreaMap'));
 export default function FindTechnician() {
   const [params, setParams] = useSearchParams();
+  const { isAuthenticated, userType } = useAuth();
   const [selected, setSelected] = useState<string | null>(null);
   const names = {
     cidade: 'Cidade',
@@ -226,6 +228,23 @@ export default function FindTechnician() {
             </button>
           )}
         </div>
+        {!isLoading && !isError && matches.length === 0 && (
+          <div className="ux-inline">
+            {city && (
+              <button className="ux-secondary" onClick={() => {
+                const next = new URLSearchParams(params);
+                next.delete('cidade');
+                setSelected(null);
+                setParams(next);
+              }}>Buscar em outras cidades</button>
+            )}
+            {(!isAuthenticated || userType === 'customer') && (
+              <Link className="ux-link" to={equipment
+                ? '/cliente/solicitar-servico?' + new URLSearchParams({ equipamento: equipment })
+                : '/cliente/solicitar-servico'}>Abrir chamado e escolher técnico depois</Link>
+            )}
+          </div>
+        )}
         {isError ? (
           <button className="ux-secondary" onClick={() => void refetch()}>
             Tentar novamente

@@ -55,7 +55,6 @@ const item = (label: string, to: string, icon: LucideIcon, ...aliases: string[])
 });
 
 export const publicMenu: MenuGroup[] = [
-  { label: 'Marketplace', items: [item('Marketplace', '/marketplace', ShoppingBag, '/store')] },
   {
     label: 'Assistência',
     items: [
@@ -65,6 +64,7 @@ export const publicMenu: MenuGroup[] = [
       item('Acompanhar chamado', '/cliente/servicos', CalendarDays),
     ],
   },
+  { label: 'Marketplace', items: [item('Marketplace', '/marketplace', ShoppingBag, '/store')] },
   {
     label: 'Equipamentos',
     items: [

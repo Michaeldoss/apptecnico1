@@ -458,7 +458,9 @@ h2,
 }
 
 @media (max-width: 370px) {
-  .ux-nav .in-nav-row { width:calc(100% - 24px); }
+  .ux-nav .in-nav-row { width:calc(100% - 16px); gap:4px; }
+  .ux-nav .ux-nav-actions { gap:2px; }
+  .ux-nav .ux-login-link { padding-inline:.6rem; }
   .ux-nav .ux-account { padding:8px; gap:4px; }
 }
 
