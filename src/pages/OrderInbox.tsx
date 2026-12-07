@@ -1,6 +1,6 @@
 import { Counterparty } from '@/components/reputation/Reputation';
 import { ShieldCheck } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
@@ -17,9 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { AlertBell } from '@/components/service-orders/AlertBell';
-import { Brand } from '@/components/layout/Brand';
-import { areas } from '@/components/layout/navigation';
+import Workspace from '@/components/layout/Workspace';
 import OrderConversation from '@/components/service-orders/OrderConversation';
 import { chatDay, chatTime } from '@/components/service-orders/chat-date';
 import './order-inbox.css';
@@ -45,17 +43,6 @@ export default function OrderInbox({ area }: { area: 'cliente' | 'tecnico' }) {
   const [search, setSearch] = useState('');
   const [unread, setUnread] = useState(false);
   const owner = area === 'cliente' ? 'cliente_id' : 'tecnico_id';
-  const shell = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!viewport) return;
-    const resize = () => {
-      if (shell.current) shell.current.style.setProperty('--im-height', viewport.height + 'px');
-    };
-    resize();
-    viewport.addEventListener('resize', resize);
-    return () => viewport.removeEventListener('resize', resize);
-  }, []);
   const list = useInfiniteQuery({
     queryKey: ['order-inbox', user?.id, area, search.trim(), unread],
     enabled: !!user,
@@ -93,28 +80,16 @@ export default function OrderInbox({ area }: { area: 'cliente' | 'tecnico' }) {
   const details = area === 'cliente' ? '/cliente/servicos/' + order : '/tecnico/servicos?ordem=' + order;
   const searchInput = useRef<HTMLInputElement>(null);
   return (
-    <main ref={shell} className="im-shell" data-portal={area} data-open={!!order} id="conteudo">
-      <div className="im-top">
-        <Brand />
-        <span className="im-top-divider" />
-        <span>Mensagens</span>
-        <Link className="im-portal" to={areas[area].home}>
-          <ArrowLeft size={16} /> Voltar ao painel
-        </Link>
-      </div>
-      <div className="im-layout">
+    <Workspace area={area} title="Mensagens" inbox>
+      <div className="im-shell" data-open={!!order}>
         <aside className="im-list-pane" aria-label="Conversas">
           <header className="im-list-header">
             <div className="im-list-title">
               <span className="im-inbox-icon">
                 <MessagesSquare size={22} />
               </span>
-              <h1>Conversas</h1>
+              <h2>Conversas</h2>
             </div>
-            <AlertBell area={area} />
-            <Link className="im-mobile-return" to={areas[area].home} aria-label="Voltar ao painel">
-              <ArrowLeft size={20} />
-            </Link>
           </header>
           <div className="im-tools">
             <label className="im-search">
@@ -297,6 +272,6 @@ export default function OrderInbox({ area }: { area: 'cliente' | 'tecnico' }) {
           )}
         </section>
       </div>
-    </main>
+    </Workspace>
   );
 }

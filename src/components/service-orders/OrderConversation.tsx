@@ -241,7 +241,7 @@ export default function OrderConversation({
             <MessageCircle size={18} /> Conversa do chamado
           </h3>
           <Link
-            aria-label="Abrir conversa em tela cheia"
+            aria-label="Abrir conversa no painel de mensagens"
             to={'/' + (user === technician ? 'tecnico' : 'cliente') + '/mensagens?ordem=' + order}
           >
             <Expand size={18} />

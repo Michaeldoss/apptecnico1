@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, ClipboardList, CreditCard, MapPin, MessageSquare, Bell, Wrench } from 'lucide-react';
 import StoreLayout from '@/components/layout/StoreLayout';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -13,12 +12,6 @@ import TeamMembers from '@/components/assistance/TeamMembers';
 import { serviceError, useStoreTeam } from '@/components/assistance/team';
 import '@/components/assistance/service-team.css';
 
-const links=[
-  {to:'servicos',label:'Chamados',icon:Wrench},{to:'agenda',label:'Agenda',icon:CalendarDays},
-  {to:'mensagens',label:'Mensagens',icon:MessageSquare},{to:'avisos',label:'Avisos',icon:Bell},
-  {to:'ordens-servico',label:'Ordens de serviço',icon:ClipboardList},{to:'rastreamento',label:'Rastreamento',icon:MapPin},
-  {to:'pagamentos',label:'Recebimentos',icon:CreditCard},
-];
 function ServiceSettings({id}:{id:string}) {
   const cache=useQueryClient();
   const [notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
@@ -67,7 +60,7 @@ export default function ServiceCompany(){
             {team.data?.publicada?'Pausar novos chamados':team.data?'Reativar assistência':'Ativar assistência técnica'}</button></div>
         {message && <p role="status">{message}</p>}
       </section>
-      {team.data && <><nav className="sa-tools" aria-label="Operação da assistência">{links.map(({to,label,icon:Icon})=><Link key={to} to={'/tecnico/'+to}><Icon size={18}/>{label}</Link>)}</nav>
+      {team.data && <>
         <TeamMembers members={team.data.membros}/><ServiceSettings id={user.id}/></>}
     </>}
   </StoreLayout>;

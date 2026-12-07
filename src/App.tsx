@@ -96,7 +96,7 @@ function App() {
     <>
       <QueryClientProvider client={queryClient}>
         <CartProvider>
-          <Router>
+          <Router future={{v7_startTransition:true}}>
             <ScrollToTop />
             <div className="App">
             <React.Suspense fallback={<main className="journey-loading" role="status"><span/>Abrindo página…</main>}><Routes>

@@ -1,8 +1,6 @@
 .sa-block {display:grid;justify-items:start;gap:.85rem}
 .sa-block h2,.sa-block p,.sa-person p,.sa-assignment p {margin:0}
 .sa-block>p,.sa-person p,.sa-roster small {color:#415669}
-.sa-tools {display:flex;flex-wrap:wrap;gap:.55rem;margin-block:1rem}
-.sa-tools a {display:inline-flex;align-items:center;gap:.45rem;padding:.65rem .85rem;background:white;color:#493275;border:1px solid #c4b8d5;border-radius:8px;font-weight:650}
 .sa-roster,.sa-public-team {margin:0;padding:0;list-style:none;width:100%}
 .sa-roster li,.sa-public-team li {display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid #d7dfe8;padding:.65rem 0}
 .sa-roster small,.sa-person small {display:block}

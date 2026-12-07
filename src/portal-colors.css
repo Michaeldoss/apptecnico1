@@ -96,11 +96,11 @@
 [data-portal] :is(.ux-records,.ux-order-sheet,.ux-work-heading,.oj-card) :focus-visible,
 .portal-drawer[data-portal] :focus-visible {outline:3px solid var(--portal-primary);outline-offset:3px;}
 [data-portal] .ux-work-heading :focus-visible {outline-color:white;}
-[data-portal].im-shell {--im-blue:var(--portal-primary);}
-[data-portal].im-shell .im-list-header {background:linear-gradient(120deg,var(--portal-dark),var(--portal-primary));}
-[data-portal].im-shell .im-filters button[aria-pressed="true"],
-[data-portal].im-shell .im-row[aria-current="page"] {background:var(--portal-tint);color:var(--portal-dark);}
-[data-portal].im-shell .im-row[aria-current="page"] {box-shadow:inset 4px 0 var(--portal-primary);}
+[data-portal] .im-shell {--im-blue:var(--portal-primary);}
+[data-portal] .im-shell .im-list-header {background:linear-gradient(120deg,var(--portal-dark),var(--portal-primary));}
+[data-portal] .im-shell .im-filters button[aria-pressed="true"],
+[data-portal] .im-shell .im-row[aria-current="page"] {background:var(--portal-tint);color:var(--portal-dark);}
+[data-portal] .im-shell .im-row[aria-current="page"] {box-shadow:inset 4px 0 var(--portal-primary);}
 [data-portal] .mc-send:not(:disabled) {background:var(--portal-primary);color:white;}
 [data-portal] .mc-history .mc-bubble[data-mine="true"] {background:var(--portal-tint);color:var(--portal-dark);}
 

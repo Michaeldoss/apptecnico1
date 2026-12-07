@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronRight, House, LayoutGrid, Store, Wrench, UserRound, ShieldCheck } from 'lucide-react';
 import { areas, activePage, navigationTone, type Area } from './navigation';
@@ -6,27 +6,40 @@ import { Sheet, SheetContent, SheetTitle, SheetDescription, SheetTrigger } from 
 import Navbar from './Navbar';
 import { useAuth } from '@/context/AuthContext';
 import Footer from './Footer';
+import OperationTabs from './OperationTabs';
+import './workspace-navigation.css';
 
 export type WorkspaceProps = { title: string; subtitle?: string; action?: ReactNode; children: ReactNode };
 export default function Workspace({
   area: requestedArea,
+  inbox=false,
   title,
   subtitle,
   action,
   children,
-}: WorkspaceProps & { area: Area }) {
+}: WorkspaceProps & { area: Area; inbox?:boolean }) {
   const { pathname } = useLocation();
   const {userType}=useAuth();
   const companyService=requestedArea==='tecnico' && userType==='company';
   const area=companyService?'loja':requestedArea;
   const section = areas[area];
   const PortalIcon = { loja: Store, tecnico: Wrench, cliente: UserRound, admin: ShieldCheck }[area];
-  const selected = activePage(section.groups, pathname);
+  const selected = activePage(section.groups, companyService?'/loja/assistencia':pathname);
   const parentPage = selected && [selected.to, ...(selected.aliases ?? [])].some(path => pathname.startsWith(path + '/')) ? selected : undefined;
   const [mobile, setMobile] = useState(false);
   useEffect(() => {
     setMobile(false);
   }, [pathname]);
+  const frame=useRef<HTMLDivElement>(null);
+  useLayoutEffect(()=>{
+    const viewport=window.visualViewport;
+    if(!inbox || !viewport || !frame.current)return;
+    const element=frame.current;
+    const resize=()=>element.style.setProperty('--inbox-viewport',viewport.height+'px');
+    resize();
+    viewport.addEventListener('resize',resize);
+    return ()=>viewport.removeEventListener('resize',resize);
+  },[inbox]);
   const navigation = (
     <nav aria-label={'Páginas de ' + section.label}>
       {section.groups.map((group) => (
@@ -35,7 +48,7 @@ export default function Workspace({
           {group.items.map((entry) => (
             <Link
               key={entry.to}
-              aria-current={entry === selected ? 'page' : undefined}
+              aria-current={entry === selected ? (companyService?'location':'page') : undefined}
               to={entry.to}
               onClick={() => setMobile(false)}
             >
@@ -47,8 +60,8 @@ export default function Workspace({
       ))}
     </nav>
   );
-  return (
-    <div className={'in-workspace ux-workspace in-' + area} data-page={pathname} data-portal={area}>
+  const panel = (
+    <>
       <Navbar area={area} />
       <div className="ux-work-frame">
         <aside className="ux-rail">
@@ -83,18 +96,24 @@ export default function Workspace({
               {navigation}
             </SheetContent>
           </Sheet>
-          <header className="ux-work-heading">
+          <OperationTabs area={area} companyService={companyService}/>
+          {inbox ? <h1 className="ux-inbox-title">{title}</h1> : <header className="ux-work-heading">
             <div>
               <h1>{title}</h1>
               {subtitle && <p>{subtitle}</p>}
             </div>
             {action && <div className="ux-work-action">{action}</div>}
-          </header>
+          </header>}
           <div className="ux-work-content">
             {children}
           </div>
         </main>
       </div>
+    </>
+  );
+  return (
+    <div className={'in-workspace ux-workspace in-' + area} data-page={pathname} data-portal={area}>
+      {inbox ? <div ref={frame} className="ux-inbox-frame">{panel}</div> : panel}
       <Footer />
     </div>
   );

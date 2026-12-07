@@ -289,7 +289,24 @@ export function activePage(groups: MenuGroup[], path: string) {
 export function requestedPath(from?: { pathname?: string; search?: string; hash?: string }) {
   return typeof from?.pathname === 'string' ? from.pathname + (from.search || '') + (from.hash || '') : undefined;
 }
-export const isServiceOperation = (path:string) => /^\/tecnico\/(servicos|agenda|avisos|mensagens|ordens-servico|pagamentos|rastreamento|service-orders|chat|payments|schedule)\/?$/.test(path);
+export const serviceOperations = [
+  item('Chamados', '/tecnico/servicos', Wrench),
+  item('Agenda', '/tecnico/agenda', CalendarDays, '/tecnico/schedule'),
+  item('Mensagens', '/tecnico/mensagens', MessageSquare, '/tecnico/chat'),
+  item('Avisos', '/tecnico/avisos', Bell),
+  item('Ordens de serviço', '/tecnico/ordens-servico', ClipboardList, '/tecnico/service-orders'),
+  item('Rastreamento', '/tecnico/rastreamento', MapPin),
+  item('Recebimentos', '/tecnico/pagamentos', CreditCard, '/tecnico/payments'),
+];
+export const companyOperationTabs = [item('Equipe', '/loja/assistencia', UsersRound), ...serviceOperations];
+export const customerOperationTabs = [
+  item('Meus serviços', '/cliente/servicos', Wrench, '/cliente/services'),
+  item('Agenda', '/cliente/agenda', CalendarDays, '/cliente/schedule'),
+  item('Mensagens', '/cliente/mensagens', MessageSquare),
+  item('Avisos', '/cliente/avisos', Bell),
+];
+export const isServiceOperation = (path:string) =>
+  serviceOperations.some(entry=>[entry.to,...(entry.aliases ?? [])].includes(path.replace(/\/$/,'')));
 export function destinationAfterLogin(role: string, requested?: string) {
   const area = areaForRole(role);
   if (!area) return '/';
