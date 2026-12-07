@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { lookupKey, registryLookup, type LookupKind, type RegistryFields } from '@/lib/brasil-cadastro';
 
 const addressNames = {cep:'cep',endereco:'endereco',numero:'numero',complemento:'complemento',bairro:'bairro',cidade:'cidade',estado:'estado'};
-type Props = {cep?:string;cnpj?:string;fields?:Partial<Record<keyof RegistryFields,string>>;address?:boolean;citySearch?:boolean;includeCityState?:boolean};
-export default function FormAutofill({cep,cnpj,fields,address=true,citySearch=false,includeCityState=false}:Props) {
+type Props = {onFilled?:(form:HTMLFormElement)=>void;cep?:string;cnpj?:string;fields?:Partial<Record<keyof RegistryFields,string>>;address?:boolean;citySearch?:boolean;includeCityState?:boolean};
+export default function FormAutofill({onFilled,cep,cnpj,fields,address=true,citySearch=false,includeCityState=false}:Props) {
   const anchor=useRef<HTMLSpanElement>(null);
+  const onFilledRef=useRef(onFilled);
+  useEffect(()=>{onFilledRef.current=onFilled;},[onFilled]);
   const [message,setMessage]=useState('');
   const mapping=JSON.stringify({...(address ? addressNames : {}),...fields});
   useEffect(()=>{
@@ -55,6 +57,7 @@ export default function FormAutofill({cep,cnpj,fields,address=true,citySearch=fa
             input.value=includeCityState && result.estado ? result.cidade+' / '+result.estado : result.cidade;
             input.setCustomValidity('');
           }
+          onFilledRef.current?.(form);
           const summary=kind==='cnpj' ? result.razao : [result.endereco,result.bairro,result.cidade,result.estado].filter(Boolean).join(' · ');
           setMessage([summary, Object.keys(names).length ? 'Confira os dados antes de salvar.' : ''].filter(Boolean).join('. '));
         } catch {

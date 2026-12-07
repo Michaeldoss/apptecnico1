@@ -1,5 +1,6 @@
 import { SocialCard } from '@/components/reputation/Reputation';
 import FormAutofill from '@/components/address/FormAutofill';
+import { readContactDraft, type ScoreContact } from '@/components/verification/profileScore';
 import IdentityVerification from '@/components/verification/IdentityVerification';
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -25,6 +26,8 @@ export default function CustomerProfile() {
     },
   });
   const [saving, setSaving] = useState(false);
+  const [contactDraft, setContactDraft] = useState<ScoreContact | null>(null);
+  const previewContact = (form: HTMLFormElement) => setContactDraft(readContactDraft(form));
   const [feedback, setFeedback] = useState('');
   const p = profile.data;
   async function save(e: FormEvent<HTMLFormElement>) {
@@ -63,7 +66,8 @@ export default function CustomerProfile() {
         .single();
       if (error) throw error;
       cache.setQueryData(key, data);
-      await cache.invalidateQueries({queryKey:['shipping-address',user.id]});
+      await Promise.all([cache.invalidateQueries({queryKey:['shipping-address',user.id]}), cache.invalidateQueries({queryKey:['identity-verification',user.id]})]);
+      setContactDraft(null);
       setFeedback('Alterações salvas.');
     } catch {
       setFeedback('Não foi possível salvar. Os campos continuam preenchidos para você tentar novamente.');
@@ -77,7 +81,7 @@ export default function CustomerProfile() {
       subtitle="Mantenha os contatos e o endereço onde sua equipe recebe assistência."
     >
       {user && p && <SocialCard key={user.id} role="cliente" id={user.id} compact/>}
-      {user && p && <IdentityVerification key={user.id} id={user.id} area="cliente" name={p.nome} documentNumber={p.cpf_cnpj ?? ''}/>}
+      {user && p && <IdentityVerification key={user.id} id={user.id} area="cliente" contact={{...p, email:user.email ?? p.email, documento:p.cpf_cnpj}} contactDraft={contactDraft}/>}
       {profile.isPending ? (
         <p role="status">Consultando cadastro…</p>
       ) : !p || profile.isError ? (
@@ -88,8 +92,8 @@ export default function CustomerProfile() {
           </button>
         </div>
       ) : (
-        <form id="contato-cadastral" key={user?.id} className="cp-profile ux-form" onSubmit={save} onChange={() => setFeedback('')}>
-          <FormAutofill cep="cep" cnpj="cpf_cnpj" fields={{fantasia:'empresa'}}/>
+        <form id="contato-cadastral" key={user?.id} className="cp-profile ux-form" onSubmit={save} onChange={e => {setFeedback(''); previewContact(e.currentTarget);}}>
+          <FormAutofill onFilled={previewContact} cep="cep" cnpj="cpf_cnpj" fields={{fantasia:'empresa'}}/>
           <fieldset>
             <legend>Identificação</legend>
             <div className="cp-fields">

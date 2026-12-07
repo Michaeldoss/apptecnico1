@@ -5,8 +5,16 @@ import { Link } from 'react-router-dom';
 import { FileCheck2, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { documentLabel, extras, myVerification, requiredFiles, stages, verificationError, type Area, type Category } from './model';
+import { basicScore, profileScore, type ScoreContact } from './profileScore';
 import ReviewQueue from './ReviewQueue';
 import './verification.css';
+
+function defaultPerson(area: Area, document?: string | null) {
+  return area === 'loja' || document?.replace(/[./\s-]/g, '').length === 14 ? 'PJ' : 'PF';
+}
+function identityFields(form: HTMLFormElement) {
+  return Object.fromEntries(Array.from(new FormData(form), ([key, val]) => [key, String(val)]));
+}
 
 function readFile(file: File) {
   return new Promise<string>((resolve, reject) => {
@@ -17,8 +25,8 @@ function readFile(file: File) {
   });
 }
 
-export default function IdentityVerification({ id, area, name, documentNumber = '' }: {
-  id: string; area: Area; name: string; documentNumber?: string;
+export default function IdentityVerification({ id, area, contact, contactDraft }: {
+  id: string; area: Area; contact: ScoreContact; contactDraft: ScoreContact | null;
 }) {
   const info = useQuery({queryKey: ['identity-verification', id], queryFn: myVerification, staleTime: 0, retry: false});
   const data = info.data;
@@ -26,9 +34,13 @@ export default function IdentityVerification({ id, area, name, documentNumber = 
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [person, setPerson] = useState<'PF' | 'PJ'>();
-  const [dirty, setDirty] = useState(false);
+  const [identityDraft, setIdentityDraft] = useState<Record<string, string> | null>(null);
+  const dirty = identityDraft !== null;
+  const name = contact.nome ?? '';
+  const documentNumber = contact.documento ?? '';
   const [confirmEdit, setConfirmEdit] = useState(false);
-  const personType = area==='loja' ? 'PJ' : person ?? sheet?.pessoa ?? (documentNumber.replace(/[./ -]/g,'').length===14 ? 'PJ' : 'PF');
+  const savedPerson = sheet?.pessoa ?? defaultPerson(area, documentNumber);
+  const personType = area === 'loja' ? 'PJ' : person ?? savedPerson;
   const locked = sheet?.estado === 'analise' || sheet?.estado === 'aprovado';
   const needed = requiredFiles(sheet?.pessoa ?? personType, sheet?.vinculo);
   const attached = data?.arquivos ?? [];
@@ -36,22 +48,30 @@ export default function IdentityVerification({ id, area, name, documentNumber = 
   const inReview = sheet?.estado==='analise' || sheet?.complemento_em_analise;
   const visible = supplemental ? extras : [...needed,...extras];
   const ready = !!sheet && !inReview && (supplemental ? attached.length>0 : needed.every(c => attached.includes(c)));
+  const score = profileScore(contact, sheet ?? {pessoa: savedPerson}, requiredFiles(savedPerson, sheet?.vinculo), attached, sheet);
+  const editing = dirty || !!contactDraft;
+  const liveContact = {...contact, ...contactDraft};
+  const draftPerson = identityDraft ? personType : sheet?.pessoa ?? defaultPerson(area, liveContact.documento);
+  const liveIdentity = identityDraft ?? sheet ?? {};
+  const preview = editing ? basicScore(liveContact, {...liveIdentity, pessoa: draftPerson}) : null;
+  function readIdentity(form: HTMLFormElement) {
+    setIdentityDraft(identityFields(form));
+  }
   async function act(fn: () => PromiseLike<{ error: unknown }>, success: string) {
     if (busy) return;
     setBusy(true); setNotice('');
     try {
       const result = await fn();
       if (result.error) throw result.error;
-      setDirty(false); setPerson(undefined); setConfirmEdit(false);
       await info.refetch();
+      setIdentityDraft(null); setPerson(undefined); setConfirmEdit(false);
       setNotice(success);
     } catch (e) { setNotice(verificationError(e)); }
     finally { setBusy(false); }
   }
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const values = new FormData(event.currentTarget);
-    const fields = Object.fromEntries(Array.from(values, ([key, val]) => [key, String(val)]));
+    const fields = identityFields(event.currentTarget);
     void act(() => supabase.rpc('salvar_identificacao', {p_versao:sheet?.versao ?? 0,p_dados:fields}), 'Identificação salva. Confira os comprovantes abaixo.');
   }
   function upload(category: Category, file?: File) {
@@ -67,10 +87,17 @@ export default function IdentityVerification({ id, area, name, documentNumber = 
       : !data ? <p role="status">Consultando sua verificação…</p> : <>
       <p className="id-private"><LockKeyhole size={16}/> Os comprovantes são privados. Um revisor confere a titularidade e os documentos do seu perfil. <Link to="/privacy">Privacidade</Link></p>
        {data.exigida && sheet?.estado!=='aprovado' && <p className="id-note">{area==='tecnico'?'Conclua a verificação para enviar orçamentos e fechar novos serviços.':area==='loja'?'Conclua a verificação para publicar produtos e receber novos pedidos.':'Conclua a verificação para confirmar compras e contratar serviços.'}</p>}
-      <div className="id-score"><div><strong>Pontuação do perfil</strong><b>{sheet?.pontos ?? 0} / 100</b></div>
-        <progress aria-label="Pontos por comprovação" value={sheet?.pontos ?? 0} max={100}/>
-        <small>Identidade aprovada vale 70 pontos. Selfie conferida vale 15. Certificados, registro ou vínculo de atividade conferidos valem até 15 no total.</small>
-      </div>
+      <section className="id-score" aria-labelledby="profile-score-heading">
+        <div><strong id="profile-score-heading">Pontuação do perfil</strong><b aria-live="polite">{score.total} / 100</b></div>
+        <progress aria-label="Pontuação do perfil salvo" value={score.total} max={100}/>
+        {preview && <p role="status">Dados em edição · {preview[0].earned + preview[1].earned} de 40 pontos em identificação e contato. Salve o formulário para atualizar o total.</p>}
+        <dl>{score.groups.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.earned} / {item.max}</dd></div>)}</dl>
+        <details><summary>Como ganhar pontos</summary>
+          <p>Nome e CPF ou CNPJ já contam no cadastro. Para pessoa jurídica, os dados do representante, a constituição e o vínculo também pontuam. Cada campo de contato e endereço soma separadamente.</p>
+          {score.groups.slice(0, 2).map(item => item.missing.length > 0 && <p key={item.label}><strong>{item.label}</strong> · Itens pendentes · {item.missing.join(', ')}.</p>)}
+          <p>Cada comprovante obrigatório enviado rende parte dos 10 pontos. A aprovação da identidade acrescenta 20. A selfie conferida vale 15, e um certificado, registro ou comprovante de atividade conferido vale outros 15.</p>
+        </details>
+      </section>
       {sheet?.parecer_complemento && <p className="id-note">Revisão dos complementos · {sheet.parecer_complemento}</p>}
       {sheet?.motivo && <p className="id-note"><strong>Parecer da revisão</strong> {sheet.motivo}</p>}
       {locked && sheet ? <div className="id-summary">
@@ -81,14 +108,14 @@ export default function IdentityVerification({ id, area, name, documentNumber = 
             <button className="ux-primary" disabled={busy} onClick={()=>void act(()=>supabase.rpc('encaminhar_cadastro',{p_versao:sheet.versao,p_reabrir:true}),'Ficha reaberta.')}>Reabrir ficha</button>{' '}
             <button className="ux-link" onClick={()=>setConfirmEdit(false)}>Voltar</button></div>}
       </div> : <>
-        <form key={sheet?.versao ?? 0} onSubmit={save} onChange={()=>setDirty(true)} className="id-form">
+        <form key={sheet?.versao ?? 0} onSubmit={save} onChange={e=>readIdentity(e.currentTarget)} className="id-form">
           <fieldset disabled={busy}><legend>Identificação do titular</legend><div className="id-grid">
             <label>Tipo de pessoa<select name="pessoa" value={personType} onChange={e=>setPerson(e.target.value as 'PF'|'PJ')}>{area!=='loja' && <option value="PF">Pessoa física</option>}<option value="PJ">Pessoa jurídica</option></select></label>
             <label>{personType==='PJ'?'CNPJ':'CPF'}<input name="documento" defaultValue={sheet?.documento ?? documentNumber} maxLength={18} required autoCapitalize="characters"/></label>
             <label>{personType==='PJ'?'Razão social':'Nome completo no documento'}<input name="nome" defaultValue={sheet?.nome ?? name} minLength={3} maxLength={160} required/></label>
             {personType==='PJ' && <label>Nome do representante legal<input name="responsavel" defaultValue={sheet?.responsavel} minLength={3} maxLength={160} required/></label>}
             {personType==='PJ' && <>
-              <FormAutofill cnpj="documento" address={false} fields={{razao:'nome',atividade:'atividade'}}/>
+              <FormAutofill onFilled={readIdentity} cnpj="documento" address={false} fields={{razao:'nome',atividade:'atividade'}}/>
               <label>CPF do representante<input name="cpf_responsavel" maxLength={14} required defaultValue={sheet?.cpf_responsavel}/></label>
               <label>Constituição da empresa<select name="constituicao" required defaultValue={sheet?.constituicao || ''}>
                 <option value="">Selecione</option><option value="sociedade">Sociedade</option><option value="mei">MEI</option><option value="individual">Empresário individual</option><option value="outra">Outra pessoa jurídica</option>

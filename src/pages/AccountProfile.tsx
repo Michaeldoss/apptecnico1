@@ -1,5 +1,6 @@
 import { SocialCard } from '@/components/reputation/Reputation';
 import FormAutofill from '@/components/address/FormAutofill';
+import { readContactDraft, type ScoreContact } from '@/components/verification/profileScore';
 import IdentityVerification from '@/components/verification/IdentityVerification';
 import ServiceBase from '@/components/technician/ServiceBase';
 import { useState, type FormEvent } from 'react';
@@ -15,6 +16,8 @@ export default function AccountProfile({ area }: { area: Area }) {
   const { user } = useAuth();
   const cache = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const [contactDraft, setContactDraft] = useState<ScoreContact | null>(null);
+  const previewContact = (form: HTMLFormElement) => setContactDraft(readContactDraft(form));
   const [feedback, setFeedback] = useState('');
   const table = area === 'loja' ? 'lojas' : area === 'tecnico' ? 'tecnicos' : 'clientes';
   const id = user?.id;
@@ -78,7 +81,8 @@ export default function AccountProfile({ area }: { area: Area }) {
         .select('id')
         .single();
       if (error) throw error;
-      await Promise.all([info.refetch(), cache.invalidateQueries({queryKey:['shipping-address',id]}), cache.invalidateQueries({ queryKey: ['directory'] }), cache.invalidateQueries({ queryKey: ['order-technician-options'] })]);
+      await Promise.all([info.refetch(), cache.invalidateQueries({queryKey:['identity-verification',id]}), cache.invalidateQueries({queryKey:['shipping-address',id]}), cache.invalidateQueries({ queryKey: ['directory'] }), cache.invalidateQueries({ queryKey: ['order-technician-options'] })]);
+      setContactDraft(null);
       setFeedback('Cadastro atualizado.');
     } catch {
       setFeedback('Não foi possível salvar o cadastro. Confira os campos e tente novamente.');
@@ -94,7 +98,7 @@ export default function AccountProfile({ area }: { area: Area }) {
       subtitle="Mantenha seus dados de contato e sua região de atendimento atualizados."
     >
       {id && p && <SocialCard key={area+id} role={area} id={id} compact/>}
-      {id && p && <IdentityVerification key={id} area={area} id={id} name={p.name ?? ''} documentNumber={('cnpj' in p ? p.cnpj : p.cpf_cnpj) ?? ''}/>}
+      {id && p && <IdentityVerification key={id} area={area} id={id} contact={{...p, nome:p.name, email:user?.email ?? p.email, documento:'cnpj' in p ? p.cnpj : p.cpf_cnpj}} contactDraft={contactDraft}/>}
       {info.isLoading ? (
         <p role="status">Consultando cadastro…</p>
       ) : !p ? (
@@ -105,8 +109,8 @@ export default function AccountProfile({ area }: { area: Area }) {
           </button>
         </div>
       ) : (
-        <form id="contato-cadastral" className="ux-form ux-order-form" onSubmit={submit}>
-          <FormAutofill cep="cep" cnpj="businessId" fields={{cidade:'city',estado:'state',fantasia:area==='loja'?'name':'empresa'}}/>
+        <form id="contato-cadastral" className="ux-form ux-order-form" onChange={e=>previewContact(e.currentTarget)} onSubmit={submit}>
+          <FormAutofill onFilled={previewContact} cep="cep" cnpj="businessId" fields={{cidade:'city',estado:'state',fantasia:area==='loja'?'name':'empresa'}}/>
           <label>{area==='loja'?'CNPJ da loja':'CPF ou CNPJ'}<input name="businessId" maxLength={18} defaultValue={('cnpj' in p ? p.cnpj : p.cpf_cnpj) ?? ''}/></label>
           <label>
             {area === 'loja' ? 'Nome da loja' : 'Nome'}
