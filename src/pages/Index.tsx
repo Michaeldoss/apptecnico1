@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { BriefcaseBusiness, Store, UserRound, Wrench } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { areaForRole } from '@/components/layout/navigation';
@@ -31,9 +32,16 @@ const jobSteps = [
 ];
 
 function Steps({ items }: { items: string[][] }) {
-  return <ol className="sh-guide-steps">
-    {items.map(([title, detail]) => <li key={title}><strong>{title}</strong>{' '}{detail}</li>)}
-  </ol>;
+  return (
+    <ol className="sh-guide-steps" role="list">
+      {items.map(([title, detail], index) => (
+        <li key={title}>
+          <span className="sh-step-number" aria-hidden="true">{index + 1}</span>
+          <div><strong>{title}</strong><p>{detail}</p></div>
+        </li>
+      ))}
+    </ol>
+  );
 }
 
 export default function Index() {
@@ -59,14 +67,14 @@ export default function Index() {
 
         <nav className="sh-guide-index" aria-label="Nesta página">
           <div className="sh-frame">
-            <a href="#contratar">Contratar um técnico</a>
-            <a href="#vender">Vender no Marketplace</a>
-            <a href="#cliente">Ser cliente</a>
-            <a href="#vagas">Encontrar vagas</a>
+            <a href="#contratar"><Wrench size={21} aria-hidden="true" />Contratar um técnico</a>
+            <a href="#vender"><Store size={21} aria-hidden="true" />Vender no Marketplace</a>
+            <a href="#cliente"><UserRound size={21} aria-hidden="true" />Ser cliente</a>
+            <a href="#vagas"><BriefcaseBusiness size={21} aria-hidden="true" />Encontrar vagas</a>
           </div>
         </nav>
 
-        <div className="sh-frame">
+        <div className="sh-guide-body">
           <section className="sh-assistance" id="contratar" aria-labelledby="contratar-titulo">
             <div className="sh-assistance-copy">
               <h2 id="contratar-titulo">Como contratar um técnico</h2>

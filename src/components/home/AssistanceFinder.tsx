@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, ChevronDown, MapPin, Search, Settings2 } from 'lucide-react';
 import { equipmentCategories, equipmentTypeLabels, type EquipmentType } from '@/types/equipment';
@@ -12,6 +12,7 @@ const photos: Record<string, { title: string; image: string }> = {
 
 export default function AssistanceFinder() {
   const navigate = useNavigate();
+  const selectedButton = useRef<HTMLButtonElement>(null);
   const [familyId, setFamilyId] = useState('');
   const [equipment, setEquipment] = useState<EquipmentType | ''>('');
   const family = equipmentCategories.find(group => group.id === familyId);
@@ -40,20 +41,26 @@ export default function AssistanceFinder() {
 
   return (
     <form className="sh-finder" onSubmit={find} aria-label="Buscar assistência técnica">
-      <fieldset className="sh-families">
-        <legend>Tipo de máquina</legend>
-        <div className="sh-family-options">
-          {equipmentCategories.map(({ id, label }) => (
-            <button key={id} type="button" className="sh-family" aria-pressed={familyId === id}
-              onClick={() => chooseFamily(familyId === id ? '' : id)}>
-              {photos[id] && <img src={'/fotografia/' + photos[id].image + '.webp'} alt="" />}
-              <span className="sh-family-indicator" aria-hidden="true">{familyId === id && <Check size={13} strokeWidth={3} />}</span>
-              <span className="sh-family-name">{photos[id]?.title ?? label}</span>
-            </button>
-          ))}
-        </div>
-        {family && <button type="button" className="sh-reset" onClick={() => chooseFamily('')}>Limpar seleção</button>}
-      </fieldset>
+      <div className="sh-picker">
+        <fieldset className="sh-families">
+          <legend>Tipo de máquina</legend>
+          <div className="sh-family-options">
+            {equipmentCategories.map(({ id, label }) => (
+              <button key={id} type="button" className="sh-family" aria-pressed={familyId === id}
+                ref={familyId === id ? selectedButton : undefined}
+                onClick={() => chooseFamily(familyId === id ? '' : id)}>
+                {photos[id] && <img src={'/fotografia/' + photos[id].image + '.webp'} alt="" />}
+                <span className="sh-family-indicator" aria-hidden="true">{familyId === id && <Check size={16} strokeWidth={3} />}</span>
+                <span className="sh-family-name">{photos[id]?.title ?? label}</span>
+              </button>
+            ))}
+          </div>
+          {family && <button type="button" className="sh-reset" onClick={() => {
+            selectedButton.current?.focus();
+            chooseFamily('');
+          }}>Limpar seleção</button>}
+        </fieldset>
+      </div>
       <div className="sh-fields">
         <label className="sh-field">
           <span>Equipamento</span>
