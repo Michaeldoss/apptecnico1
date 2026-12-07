@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, CircuitBoard, Printer, Store, Wrench } from 'lucide-react';
 import { publicPhoto } from '@/lib/marketplace';
@@ -7,14 +7,18 @@ import './showcase.css';
 
 const labels = { tecnico: 'Técnico', loja: 'Loja', peca: 'Peças', equipamento: 'Equipamentos' };
 const icons = { tecnico: Wrench, loja: Store, peca: CircuitBoard, equipamento: Printer };
-const speed = 32; // CSS pixels per second, independent of the display refresh rate.
+const normalSpeed = 34; // CSS pixels per second.
+const reducedSpeed = 16;
 
 function shiftCard(viewport: HTMLElement, group: HTMLElement, direction: number) {
-  const firstCard = group.firstElementChild;
   const width = group.getBoundingClientRect().width;
-  if (!firstCard || !width) return;
-  const stride = firstCard.getBoundingClientRect().width + parseFloat(getComputedStyle(group).columnGap);
-  viewport.scrollLeft = (viewport.scrollLeft + direction * stride + width) % width;
+  if (!width || !group.children.length) return;
+  const position = viewport.scrollLeft % width;
+  // Card widths follow the content. Offset each link from the start of the original group.
+  const starts = Array.from(group.children, element => (element as HTMLElement).offsetLeft);
+  if (direction < 0) starts.reverse();
+  const next = starts.find(start => direction * (start - position) > 2) ?? starts[0];
+  viewport.scrollLeft = next;
 }
 
 function Card({ item, copy }: { item: Highlight; copy: boolean }) {
@@ -42,8 +46,27 @@ export default function HomeShowcase() {
   const [keyboardFocus, setKeyboardFocus] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
   const first = useRef<HTMLDivElement>(null);
+  const period = useRef(0);
+  const [runs, setRuns] = useState(2);
   const holdUntil = useRef(0);
   const userScroll = () => { holdUntil.current = performance.now() + 1100; };
+
+  useLayoutEffect(() => {
+    const node = viewport.current, group = first.current;
+    if (!node || !group) return;
+    const measure = () => {
+      const width = group.getBoundingClientRect().width;
+      if (!width) return;
+      period.current = width;
+      // One extra group fills the incoming edge even on ultrawide displays with few items.
+      setRuns(Math.max(2, Math.ceil(node.clientWidth / width) + 1));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    observer.observe(group);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -62,18 +85,7 @@ export default function HomeShowcase() {
     const node = viewport.current, group = first.current;
     if (!node || !group || !inView || keyboardFocus) return;
 
-    if (reducedMotion) {
-      // Still rotate the highlights, with an instant card change instead of a sliding animation.
-      const interval = window.setInterval(() => {
-        if (!document.hidden && performance.now() >= holdUntil.current) shiftCard(node, group, 1);
-      }, 3500);
-      return () => window.clearInterval(interval);
-    }
-
-    let width = group.getBoundingClientRect().width;
-    const resize = new ResizeObserver(() => { width = group.getBoundingClientRect().width; });
-    resize.observe(group);
-
+    const speed = reducedMotion ? reducedSpeed : normalSpeed;
     let frame = 0;
     let lastTime: number | undefined;
     let position = node.scrollLeft;
@@ -82,9 +94,9 @@ export default function HomeShowcase() {
       const scroll = node.scrollLeft;
       if (lastTime === undefined || now < holdUntil.current || scroll !== lastScroll) {
         position = scroll;
-      } else if (width > 0) {
+      } else if (period.current > 0) {
         // Keep subpixel progress even when the browser rounds scrollLeft at the current zoom.
-        position = (position + speed * (now - lastTime) / 1000) % width;
+        position = (position + speed * (now - lastTime) / 1000) % period.current;
         node.scrollLeft = position;
       }
       lastScroll = node.scrollLeft;
@@ -96,7 +108,6 @@ export default function HomeShowcase() {
     frame = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(frame);
-      resize.disconnect();
       document.removeEventListener('visibilitychange', resetClock);
     };
   }, [reducedMotion, inView, keyboardFocus]);
@@ -108,24 +119,22 @@ export default function HomeShowcase() {
 
   return (
     <section className="sh-showcase" aria-labelledby="sh-show-title" aria-roledescription="carrossel">
-      <div className="sh-frame">
-        <header className="sh-show-head">
-          <h2 id="sh-show-title">Em destaque no Instalei</h2>
-          <div className="sh-show-controls">
-            <button type="button" aria-label="Destaque anterior" onClick={() => move(-1)}><ChevronLeft size={18}/></button>
-            <button type="button" aria-label="Próximo destaque" onClick={() => move(1)}><ChevronRight size={18}/></button>
-          </div>
-        </header>
-        <div className="sh-show-window" ref={viewport}
-          onFocus={event => setKeyboardFocus(event.target.matches(':focus-visible'))}
-          onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardFocus(false); }}
-          onPointerDown={userScroll} onTouchMove={userScroll} onWheel={userScroll}>
-          {[false, true].map(copy => (
-            <div key={String(copy)} className="sh-show-group" ref={copy ? undefined : first} aria-hidden={copy || undefined}>
-              {items.map(item => <Card key={item.to} item={item} copy={copy}/>)}
-            </div>
-          ))}
+      <header className="sh-frame sh-show-head">
+        <h2 id="sh-show-title">Em destaque no Instalei</h2>
+        <div className="sh-show-controls">
+          <button type="button" aria-label="Destaque anterior" onClick={() => move(-1)}><ChevronLeft size={18}/></button>
+          <button type="button" aria-label="Próximo destaque" onClick={() => move(1)}><ChevronRight size={18}/></button>
         </div>
+      </header>
+      <div className="sh-show-window" ref={viewport}
+        onFocus={event => setKeyboardFocus(event.target.matches(':focus-visible'))}
+        onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardFocus(false); }}
+        onPointerDown={userScroll} onTouchMove={userScroll} onWheel={event => { if (event.deltaX || event.shiftKey) userScroll(); }}>
+        {Array.from({length: runs}, (_, run) => (
+          <div key={run} className="sh-show-group" ref={run === 0 ? first : undefined} aria-hidden={run > 0 || undefined}>
+            {items.map(item => <Card key={item.to} item={item} copy={run > 0}/>)}
+          </div>
+        ))}
       </div>
     </section>
   );
