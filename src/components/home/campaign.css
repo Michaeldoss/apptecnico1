@@ -28,8 +28,9 @@
 .sh-hero-layout { display: grid; grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); min-height: clamp(17rem,26vw,23rem); align-items: center; }
 .sh-intro { z-index: 1; padding-block: clamp(2rem,4vw,3.5rem); }
 .sh-intro h1 { max-width: 15ch; font-size: clamp(2.75rem,4.65vw,4.45rem); line-height: 1.02; }
-.sh-intro h1 em { display: inline-block; color: #b2d4ff; font-style: normal; }
+.sh-intro h1 em { display: block; color: #b2d4ff; font-style: normal; }
 .sh-intro p { margin-top: .85rem; max-width: 46ch; font-size: clamp(1rem,1.3vw,1.18rem); color: #e6eef9; }
+.sh-intro p + p { margin-top: .45rem; color: #ccdaea; }
 .sh-hero-photo { position: absolute; inset: 0 0 0 46%; z-index: -1; }
 .sh-hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 53% 42%; }
 .sh-hero-photo::before {
@@ -40,17 +41,14 @@
   content: ''; position: absolute; right: 10%; bottom: 0; width: 2.6rem; height: 40%; pointer-events: none;
   border-inline: .6rem solid #b2d4ff; transform: skewX(-18deg); opacity: .82;
 }
-.sh-hero-action, .sh-button {
+.sh-button {
   display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 3rem;
   padding: .65rem 1.2rem; border: 1px solid transparent; border-radius: .55rem; font: 700 1rem/1.25 var(--brand-body);
   text-align: center; text-decoration: none; cursor: pointer;
 }
-.sh-hero-action { margin-top: 1.15rem; color: #102642; background: #fff; box-shadow: 0 3px 0 #94b1d2; }
-.sh-hero-action:hover { background: #e3f0ff; }
-.service-home .sh-hero-action:focus-visible { outline-color: #fff; }
 .sh-button { color: #fff; background: var(--sh-accent); box-shadow: inset 0 -2px 0 #0003, 0 3px 7px #13254024; }
 .sh-button:hover { color: #fff; background: #132d50; }
-.sh-button:active, .sh-hero-action:active { box-shadow: inset 0 2px 2px #101e3529; }
+.sh-button:active { box-shadow: inset 0 2px 2px #101e3529; }
 
 .sh-selling { --sh-accent: var(--sh-seller); --sh-tint: #f1e7f7; }
 .sh-client { --sh-accent: var(--sh-client); --sh-tint: #e0eff7; }
@@ -188,5 +186,5 @@
   .sh-family[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: 1px; }
   .sh-family[aria-pressed="true"] .sh-family-indicator { border: 1px solid ButtonText; }
   .service-home :is(a, button, input, select, [tabindex]):focus-visible { outline: 3px dashed Highlight; outline-offset: 3px; }
-  .sh-button, .sh-hero-action { border-color: ButtonText; }
+  .sh-button { border-color: ButtonText; }
 }
