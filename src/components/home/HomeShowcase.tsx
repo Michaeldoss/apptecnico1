@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, CircuitBoard, Printer, Store, Wrench } from 'lucide-react';
+import { CircuitBoard, Printer, Store, Wrench } from 'lucide-react';
 import { publicPhoto } from '@/lib/marketplace';
 import { useHomeShowcase, type Highlight } from './showcase-data';
 import './showcase.css';
@@ -9,17 +9,6 @@ const labels = { tecnico: 'Técnico', loja: 'Loja', peca: 'Peças', equipamento:
 const icons = { tecnico: Wrench, loja: Store, peca: CircuitBoard, equipamento: Printer };
 const normalSpeed = 34; // CSS pixels per second.
 const reducedSpeed = 16;
-
-function shiftCard(viewport: HTMLElement, group: HTMLElement, direction: number) {
-  const width = group.getBoundingClientRect().width;
-  if (!width || !group.children.length) return;
-  const position = viewport.scrollLeft % width;
-  // Card widths follow the content. Offset each link from the start of the original group.
-  const starts = Array.from(group.children, element => (element as HTMLElement).offsetLeft);
-  if (direction < 0) starts.reverse();
-  const next = starts.find(start => direction * (start - position) > 2) ?? starts[0];
-  viewport.scrollLeft = next;
-}
 
 function Card({ item, copy }: { item: Highlight; copy: boolean }) {
   const [failed, setFailed] = useState<string | null>(null);
@@ -112,20 +101,8 @@ export default function HomeShowcase() {
     };
   }, [reducedMotion, inView, keyboardFocus]);
 
-  function move(direction: number) {
-    userScroll();
-    if (viewport.current && first.current) shiftCard(viewport.current, first.current, direction);
-  }
-
   return (
-    <section className="sh-showcase" aria-labelledby="sh-show-title" aria-roledescription="carrossel">
-      <header className="sh-frame sh-show-head">
-        <h2 id="sh-show-title">Em destaque no Instalei</h2>
-        <div className="sh-show-controls">
-          <button type="button" aria-label="Destaque anterior" onClick={() => move(-1)}><ChevronLeft size={18}/></button>
-          <button type="button" aria-label="Próximo destaque" onClick={() => move(1)}><ChevronRight size={18}/></button>
-        </div>
-      </header>
+    <section className="sh-showcase" aria-label="Em destaque no Instalei" aria-roledescription="carrossel">
       <div className="sh-show-window" ref={viewport}
         onFocus={event => setKeyboardFocus(event.target.matches(':focus-visible'))}
         onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardFocus(false); }}
