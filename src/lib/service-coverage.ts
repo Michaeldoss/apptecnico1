@@ -4,8 +4,6 @@ export type Coverage = {
   cobertura_modo: 'cidade' | 'estados' | 'brasil' | 'raio';
   cobertura_estados: string[];
   cobertura_raio_km: number | null;
-  deslocamento_modo: 'orcamento' | 'gratis' | 'raio';
-  deslocamento_gratis_km: number | null;
 };
 export type CoverageTech = Partial<Coverage> & {
   cidade: string | null; estado: string | null; latitude: number | null; longitude: number | null;
@@ -33,18 +31,6 @@ export function coverageText(t:Partial<Coverage>) {
     case 'cidade': return 'Atende a cidade da base';
     default: return 'Cidade da base · cobertura a confirmar';
   }
-}
-export function travelText(t:CoverageTech, destination?:Destination) {
-  if (t.deslocamento_modo === 'gratis') return 'Deslocamento gratuito na área atendida';
-  if (t.deslocamento_modo === 'raio' && t.deslocamento_gratis_km) {
-    const base = servicePoint(t.latitude,t.longitude);
-    if (base && destination?.point) {
-      return distanceKm(base,destination.point) <= t.deslocamento_gratis_km
-        ? 'Deslocamento gratuito no ponto consultado' : 'Deslocamento sob orçamento neste ponto';
-    }
-    return 'Deslocamento gratuito até ' + t.deslocamento_gratis_km + ' km da base';
-  }
-  return 'Deslocamento sob orçamento';
 }
 // Address autofill appends the municipality as the last comma-separated address component.
 export function orderCity(address:string) {

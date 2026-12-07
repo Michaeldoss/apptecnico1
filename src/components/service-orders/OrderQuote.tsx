@@ -39,7 +39,7 @@ export default function OrderQuote({
       const { data, error } = await supabase
         .from('orcamentos')
         .select(
-          'id,status,descricao,valor_total,valor_total_pecas,data_validade,data_aprovacao,valor_deslocamento,valor_total_mao_obra,pct_entrada_deslocamento,pct_entrada_mao_obra,pct_entrada_pecas,formas_propostas,entrada_proposta,aceites_pagamento_os(forma)',
+          'id,status,descricao,valor_total,valor_total_pecas,data_validade,data_aprovacao,deslocamento_gratuito,valor_deslocamento,valor_total_mao_obra,pct_entrada_deslocamento,pct_entrada_mao_obra,pct_entrada_pecas,formas_propostas,entrada_proposta,aceites_pagamento_os(forma)',
         )
         .eq('ordem_servico_id', orderId)
         .in('status', ['enviado', 'aprovado', 'rejeitado', 'expirado'])
@@ -70,9 +70,21 @@ export default function OrderQuote({
     const amounts = ['travel', 'labor', 'parts'].map((key) =>
       cents(String(fields.get(key) || '0')),
     );
+    const travelMode = fields.get('travel_mode');
+    if (travelMode !== 'gratis' && travelMode !== 'cobrar') {
+      setNotice('Escolha como cobrar o deslocamento neste orçamento.');
+      return;
+    }
+    const freeTravel = travelMode === 'gratis';
+    if (!freeTravel && !(amounts[0] > 0)) {
+      setNotice('Informe um valor de deslocamento maior que zero.');
+      return;
+    }
+    if (freeTravel) amounts[0] = 0;
     const rates = ['travel_pct', 'labor_pct', 'parts_pct'].map((key) =>
       Number(fields.get(key)),
     );
+    if (freeTravel) rates[0] = 0;
     const methods = fields
       .getAll('forma')
       .map(Number)
@@ -112,6 +124,7 @@ export default function OrderQuote({
         ...(deadline
           ? { data_validade: new Date(deadline).toISOString() }
           : {}),
+        deslocamento_gratuito: freeTravel,
         valor_deslocamento: amounts[0] / 100,
         valor_total_mao_obra: amounts[1] / 100,
         valor_total_pecas: amounts[2] / 100,
@@ -230,6 +243,7 @@ export default function OrderQuote({
               {item.formas_propostas ? (
                 <>
                   <TermsSummary
+                    freeTravel={item.deslocamento_gratuito}
                     amounts={[
                       cents(item.valor_deslocamento),
                       cents(item.valor_total_mao_obra),
@@ -289,10 +303,12 @@ export default function OrderQuote({
                     )}
                 </>
               ) : (
-                <p>
-                  Peças incluídas no total:{' '}
-                  {formatCurrency(Number(item.valor_total_pecas ?? 0))}.
-                </p>
+                <>
+                  {(item.deslocamento_gratuito || Number(item.valor_deslocamento)>0) && <p>
+                    Deslocamento · {item.deslocamento_gratuito ? 'Gratuito' : formatCurrency(Number(item.valor_deslocamento))}
+                  </p>}
+                  <p>Peças incluídas no total: {formatCurrency(Number(item.valor_total_pecas ?? 0))}.</p>
+                </>
               )}
               {item.data_validade && (
                 <p>

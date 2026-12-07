@@ -565,6 +565,7 @@ export type Database = {
           titulo: string
           updated_at: string
           valor_alimentacao: number | null
+          deslocamento_gratuito: boolean | null
           valor_deslocamento: number | null
           valor_hora_mao_obra: number | null
           valor_hospedagem: number | null
@@ -600,6 +601,7 @@ export type Database = {
           titulo: string
           updated_at?: string
           valor_alimentacao?: number | null
+          deslocamento_gratuito?: boolean | null
           valor_deslocamento?: number | null
           valor_hora_mao_obra?: number | null
           valor_hospedagem?: number | null
@@ -635,6 +637,7 @@ export type Database = {
           titulo?: string
           updated_at?: string
           valor_alimentacao?: number | null
+          deslocamento_gratuito?: boolean | null
           valor_deslocamento?: number | null
           valor_hora_mao_obra?: number | null
           valor_hospedagem?: number | null

@@ -51,7 +51,7 @@ export default function ServiceBase({
   return (
     <section id="base-de-atendimento" className="ux-order-sheet tech-search-panel">
       <h2>Base de atendimento no mapa</h2>
-      <p>Marque sua base comercial. Esse ponto aparece no mapa e serve de origem para os raios de atendimento e de deslocamento gratuito.</p>
+      <p>Marque sua base comercial. Esse ponto aparece no mapa e serve de origem para o raio de atendimento.</p>
       {editing ? (
         <>
           <Suspense fallback={<p role="status">Abrindo mapa…</p>}>

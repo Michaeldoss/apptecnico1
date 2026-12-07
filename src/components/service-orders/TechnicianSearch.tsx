@@ -1,4 +1,4 @@
-import { coverageText, travelText, type Destination, type Coverage } from '@/lib/service-coverage';
+import { coverageText, type Coverage } from '@/lib/service-coverage';
 import { ratingText } from '@/components/reputation/Reputation';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -20,11 +20,11 @@ type Option = Partial<Coverage> & {
   latitude: number | null;
   longitude: number | null;
 };
-type Props = { destination?:Destination; options: Option[]; client: string; value: string; onChange: (id: string) => void };
+type Props = { options: Option[]; client: string; value: string; onChange: (id: string) => void };
 const label = (t: Option) =>
   [t.nome || 'Técnico', ratingText(t.stars,t.reviews_count), [t.cidade, t.estado].filter(Boolean).join('/')].filter(Boolean).join(' · ');
 
-export function TechnicianSearch({ options, client, value, onChange, destination }: Props) {
+export function TechnicianSearch({ options, client, value, onChange }: Props) {
   const [mode, setMode] = useState<'lista' | 'mapa' | 'anteriores'>('lista');
   const [search, setSearch] = useState('');
   const skills = (t: Option) =>
@@ -68,7 +68,7 @@ export function TechnicianSearch({ options, client, value, onChange, destination
               <li key={t.id}>
                 <button type="button" aria-pressed={value === t.id} onClick={() => onChange(t.id)}>
                   <span>
-                    <strong>{t.nome || 'Técnico'}</strong><small>{ratingText(t.stars,t.reviews_count)}</small><small>{coverageText(t)} · {travelText(t,destination)}</small>
+                    <strong>{t.nome || 'Técnico'}</strong><small>{ratingText(t.stars,t.reviews_count)}</small><small>{coverageText(t)}</small>
                     <small>
                       {[[t.cidade, t.estado].filter(Boolean).join('/'), skills(t).join(' · ')]
                         .filter(Boolean)

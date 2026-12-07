@@ -107,3 +107,10 @@
     grid-template-columns: 1fr;
   }
 }
+
+.quote-prices .quote-travel-choice {
+  display: grid;
+  gap: 5px;
+  margin-block: 12px;
+  max-width: 26rem;
+}

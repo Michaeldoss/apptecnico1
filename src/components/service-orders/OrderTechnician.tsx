@@ -13,7 +13,7 @@ export async function loadOrderTechnicians() {
   for (let offset = 0; ; offset += 500) {
     const { data, error } = await supabase
       .from('tecnicos_reputacao')
-      .select('id,nome,cidade,estado,latitude,longitude,especialidades,foto_perfil_url,verificado,stars,reviews_count,cobertura_modo,cobertura_estados,cobertura_raio_km,deslocamento_modo,deslocamento_gratis_km')
+      .select('id,nome,cidade,estado,latitude,longitude,especialidades,foto_perfil_url,verificado,stars,reviews_count,cobertura_modo,cobertura_estados,cobertura_raio_km')
       .eq('ativo', true)
       .order('nome')
       .order('id')
@@ -82,7 +82,7 @@ export function TechnicianSelect({ directory, eligible, destination, client, val
     <>
       {!destination?.state && <p className="ux-wide" role="status">Informe a cidade e a UF do atendimento para consultar os técnicos disponíveis.</p>}
       {directory.isSuccess && destination?.state && (
-        <TechnicianSearch destination={destination} options={options} client={client} value={value} onChange={onChange} />
+        <TechnicianSearch options={options} client={client} value={value} onChange={onChange} />
       )}
       {allowLater && (
         <label className="tech-later ux-wide">

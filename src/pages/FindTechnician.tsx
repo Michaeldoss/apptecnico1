@@ -1,4 +1,4 @@
-import { coverageText, travelText } from '@/lib/service-coverage';
+import { coverageText } from '@/lib/service-coverage';
 import { ProfileLink } from '@/components/reputation/Reputation';
 import FormAutofill from '@/components/address/FormAutofill';
 import { useMemo, useState } from 'react';
@@ -132,7 +132,7 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
           </p>
         </div>
       </div>
-      <p>{coverageText(t)} · {travelText(t,locations.destination)}</p>
+      <p>{coverageText(t)}</p>
       <ProfileLink role="tecnico" id={t.id} mean={t.stars} count={t.reviews_count}/>
       <div className="ux-tags">
         {(t.especialidades ?? []).map((spec) => (

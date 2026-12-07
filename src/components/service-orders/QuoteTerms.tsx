@@ -30,11 +30,13 @@ export function TermsSummary({
   rates,
   choice,
   entryCents,
+  freeTravel,
 }: {
   amounts: number[];
   rates: number[];
   choice?: number;
   entryCents?: number;
+  freeTravel?: boolean | null;
 }) {
   const deposits = amounts.map((value, i) =>
     Math.round((value * rates[i]) / 100),
@@ -56,12 +58,12 @@ export function TermsSummary({
         <tbody>
           {items.map(
             (item, i) =>
-              amounts[i] > 0 && (
+              (amounts[i] > 0 || (i === 0 && freeTravel)) && (
                 <tr key={item}>
                   <th scope="row">{item}</th>
-                  <td>{money(amounts[i])}</td>
+                  <td>{i === 0 && freeTravel ? 'Gratuito' : money(amounts[i])}</td>
                   <td>
-                    {rates[i]}% · {money(deposits[i])}
+                    {i === 0 && freeTravel ? '—' : rates[i] + '% · ' + money(deposits[i])}
                   </td>
                 </tr>
               ),
@@ -93,10 +95,11 @@ export function TermsSummary({
 }
 
 export function PaymentFields() {
+  const [travelMode, setTravelMode] = useState('');
   const [values, setValues] = useState(['', '', '']);
   const [rates, setRates] = useState([0, 0, 0]);
   const [choices, setChoices] = useState([0]);
-  const amounts = values.map(cents);
+  const amounts = values.map((value,i) => i === 0 && travelMode !== 'cobrar' ? 0 : cents(value));
   return (
     <>
       <fieldset className="quote-prices">
@@ -105,14 +108,22 @@ export function PaymentFields() {
           Informe o preço de cada item e quanto o cliente deve depositar ao
           contratar. Use 0% para deixar o item para o final.
         </p>
-        {items.map((name, i) => (
+        <label className="quote-travel-choice">Deslocamento neste atendimento
+          <select name="travel_mode" required value={travelMode} onChange={e=>setTravelMode(e.target.value)}>
+            <option value="" disabled>Escolha como cobrar</option>
+            <option value="cobrar">Cobrar deslocamento</option>
+            <option value="gratis">Oferecer deslocamento gratuito</option>
+          </select>
+        </label>
+        {items.map((name, i) => (i !== 0 || travelMode === 'cobrar') && (
           <div className="quote-price-row" key={name}>
             <label>
               {name} (R$)
               <input
                 type="number"
                 name={fields[i]}
-                min="0"
+                required={i === 0}
+                min={i === 0 ? '0.01' : '0'}
                 max="99999999.99"
                 step=".01"
                 placeholder="0,00"
@@ -179,6 +190,7 @@ export function PaymentFields() {
       {amounts.some((v) => v > 0) && (
         <TermsSummary
           amounts={amounts}
+          freeTravel={travelMode === 'gratis'}
           rates={rates}
           choice={choices.length === 1 ? choices[0] : undefined}
         />

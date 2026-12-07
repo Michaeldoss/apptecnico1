@@ -1,4 +1,4 @@
-import { coverageText, travelText } from '@/lib/service-coverage';
+import { coverageText } from '@/lib/service-coverage';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { groupMapBubbles, type DirectoryWindow } from '@/lib/map-bubbles';
@@ -39,7 +39,7 @@ export default function DirectoryMap({locations, visible, mapWindow, setMapWindo
     const count = members.length;
     const caption = count===1 ? first.tech.nome || 'Técnico' : count+' técnicos';
     const labels = members.slice(0,5).map(({tech}) => (tech.nome || 'Técnico')+' · '+ratingText(tech.stars,tech.reviews_count));
-    if(count===1) labels.push(coverageText(first.tech),travelText(first.tech,locations.destination));
+    if(count===1) labels.push(coverageText(first.tech));
     if (count>5) labels.push('Mais '+(count-5)+' na lista.');
     const regional = members.every(row=>row.regional);
     if (regional && members.every(row=>row.tech.cidade===first.tech.cidade)) labels.push('Referência municipal: '+first.tech.cidade);
@@ -105,7 +105,7 @@ export default function DirectoryMap({locations, visible, mapWindow, setMapWindo
           <strong>{tech.nome || 'Técnico'}</strong>
           <span>{[tech.cidade,tech.estado].filter(Boolean).join(' / ')}{distance!==null && ' · '+km.format(distance)+' km'}
             {regional && ' · referência municipal'}</span>
-          <span>{coverageText(tech)} · {travelText(tech,locations.destination)}</span>
+          <span>{coverageText(tech)}</span>
           {!localIds.has(tech.id) && <small>{point ? 'Atende este local a partir de outra área do mapa' : 'Base sem localização publicada'}</small>}
           {!atPin && localIds.has(tech.id) && <button type="button" className="ux-link" onClick={()=>selectPin(tech.id)}>Ver no mapa</button>}
           <ProfileLink role="tecnico" id={tech.id} mean={tech.stars} count={tech.reviews_count}/>

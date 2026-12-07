@@ -1,4 +1,4 @@
-import { coverageText, travelText } from '@/lib/service-coverage';
+import { coverageText } from '@/lib/service-coverage';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -119,13 +119,12 @@ function ProfileEditor({profile,role,refresh}:{profile:SocialProfile;role:Reputa
 }
 function PublicCoverage({id}:{id:string}) {
   const query=useQuery({queryKey:['service-coverage',id],queryFn:async()=>{
-    const {data,error}=await supabase.from('cobertura_tecnicos').select('*').eq('tecnico_id',id).maybeSingle();
+    const {data,error}=await supabase.from('cobertura_tecnicos').select('cobertura_modo,cobertura_estados,cobertura_raio_km').eq('tecnico_id',id).maybeSingle();
     if(error) throw error;
     return data;
   }});
   if(!query.data) return null;
-  return <div><h3>Área de atendimento</h3><p>{coverageText(query.data)}</p>
-    <p>{travelText({...query.data,cidade:null,estado:null,latitude:null,longitude:null})}</p></div>;
+  return <div><h3>Área de atendimento</h3><p>{coverageText(query.data)}</p></div>;
 }
 export function SocialCard({role,id,compact=false}:{role:ReputationRole;id:string;compact?:boolean}) {
   const {user}=useAuth();

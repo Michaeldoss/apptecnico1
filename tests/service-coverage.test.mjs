@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
-import {covers,travelText,orderCity,orderMapOrigin,stateAt,municipalityAt} from '../src/lib/service-coverage.ts';
+import {covers,orderCity,orderMapOrigin,stateAt,municipalityAt} from '../src/lib/service-coverage.ts';
 import {distanceKm} from '../src/lib/service-location.ts';
 
 const tech={cidade:'Joinville',estado:'SC',latitude:-26.30,longitude:-48.85};
@@ -17,10 +17,8 @@ test('coverage follows the service destination independently from travel pricing
   assert.equal(covers(south,{state:'SP'}),false);
   assert.equal(covers({...tech,cobertura_modo:'brasil'},{state:'AM'}),true);
   assert.equal(covers({...tech,cobertura_modo:'brasil'},{}),false);
-  const radius={...tech,cobertura_modo:'raio',cobertura_raio_km:150,deslocamento_modo:'raio',deslocamento_gratis_km:20};
+  const radius={...tech,cobertura_modo:'raio',cobertura_raio_km:150};
   assert.equal(covers(radius,curitiba),true);
-  assert.match(travelText(radius,curitiba),/sob orçamento/);
-  assert.match(travelText(radius,target),/gratuito no ponto/);
   assert.equal(covers({...radius,cobertura_raio_km:30},curitiba),false);
   assert.equal(covers({...radius,latitude:null},target),false);
   assert.equal(covers(radius,{state:'SC'}),false);
@@ -68,19 +66,46 @@ test('only owners publish coverage and validated radii require a published base'
     if(id) await tx.query("select set_config('app.uid',$1,true)",[id]);
     return (await tx.query(sql,params)).rows;
   });
-  const publish=(actor,id,mode,states,radius,travel,free)=>act(actor,'insert into cobertura_tecnicos values($1,$2,$3,$4,$5,$6)',[id,mode,states,radius,travel,free]);
-  await assert.rejects(publish(other,owner,'brasil',[],null,'gratis',null));
-  await assert.rejects(publish(owner,owner,'estados',[],null,'gratis',null));
-  await assert.rejects(publish(owner,owner,'estados',['ZZ'],null,'gratis',null));
-  await assert.rejects(publish(owner,owner,'raio',[],30,'raio',10),/Publique a base/);
+  // Existing settings and an already-sent proposal predate quote-specific travel.
+  await act(owner,"insert into cobertura_tecnicos values($1,'brasil','{}',null,'gratis',null)",[owner]);
+  await db.exec(`
+    create table orcamentos(id integer primary key,ordem_servico_id integer,status text,valor_deslocamento numeric default 0,pct_entrada_deslocamento integer);
+    insert into orcamentos values (1,7,'enviado',0,0);
+  `);
+  const revision=(await readdir(migrations)).find(s=>s.endsWith('_deslocamento_por_orcamento.sql'));
+  await db.exec(await readFile(new URL(revision,migrations),'utf8'));
+  const publish=(actor,id,mode,states,radius)=>act(actor,
+    `insert into cobertura_tecnicos(tecnico_id,cobertura_modo,cobertura_estados,cobertura_raio_km) values($1,$2,$3,$4)
+     on conflict(tecnico_id) do update set tecnico_id=excluded.tecnico_id,cobertura_modo=excluded.cobertura_modo,
+     cobertura_estados=excluded.cobertura_estados,cobertura_raio_km=excluded.cobertura_raio_km returning tecnico_id`,
+    [id,mode,states,radius]);
+  await assert.rejects(publish(other,owner,'brasil',[],null));
+  await assert.rejects(publish(owner,owner,'estados',[],null));
+  await assert.rejects(publish(owner,owner,'estados',['ZZ'],null));
+  await assert.rejects(publish(owner,owner,'raio',[],30),/Publique a base/);
   await act(owner,'update tecnicos set latitude=-26.3,longitude=-48.85 where id=$1',[owner]);
-  await assert.rejects(publish(owner,owner,'raio',[],30,'raio',50));
-  await publish(owner,owner,'raio',[],30,'raio',10);
-  await publish(other,other,'brasil',[],null,'gratis',null);
-  assert.equal((await act(null,'select * from cobertura_tecnicos')).length,1);
-  assert.equal((await act(null,'select * from tecnicos_reputacao'))[0].deslocamento_gratis_km,10);
-  await assert.rejects(act(owner,'update tecnicos set latitude=null where id=$1',[owner]),/Altere as regras/);
-  assert.equal((await act(other,"update cobertura_tecnicos set deslocamento_modo='orcamento',deslocamento_gratis_km=null where tecnico_id=$1 returning *",[owner])).length,0);
-  await act(owner,"update cobertura_tecnicos set cobertura_modo='brasil',cobertura_raio_km=null,deslocamento_modo='gratis',deslocamento_gratis_km=null where tecnico_id=$1",[owner]);
+  await publish(owner,owner,'raio',[],30);
+  await publish(other,other,'brasil',[],null);
+  for(const actor of [null,owner,other]){
+    await assert.rejects(act(actor,'select deslocamento_modo,deslocamento_gratis_km from cobertura_tecnicos'),/permission denied/);
+  }
+  await assert.rejects(act(owner,"update cobertura_tecnicos set deslocamento_modo='gratis' where tecnico_id=$1",[owner]),/permission denied/);
+  assert.equal((await act(null,'select cobertura_modo from cobertura_tecnicos')).length,1);
+  const [listed]=await act(null,'select * from tecnicos_reputacao');
+  assert.equal(listed.cobertura_raio_km,30);
+  assert.equal(listed.deslocamento_modo,null);
+  assert.equal(listed.deslocamento_gratis_km,null);
+  await assert.rejects(act(owner,'update tecnicos set latitude=null where id=$1',[owner]),/Altere o raio/);
+  await publish(owner,owner,'estados',['SC','PR'],null);
   await act(owner,'update tecnicos set latitude=null, longitude=null where id=$1',[owner]);
+  await db.exec("update orcamentos set status='aprovado' where id=1");
+  assert.equal((await db.query('select deslocamento_gratuito from orcamentos where id=1')).rows[0].deslocamento_gratuito,null);
+  const send=(id,price,waiver,deposit=0)=>db.query(
+    "insert into orcamentos values($1,7,'enviado',$2,$3,$4) returning deslocamento_gratuito",[id,price,deposit,waiver]);
+  for(const args of [[2,0,null],[2,0,false],[2,15,true],[2,0,true,50]]) await assert.rejects(send(...args));
+  assert.equal((await send(2,0,true)).rows[0].deslocamento_gratuito,true);
+  assert.equal((await send(3,45,false,50)).rows[0].deslocamento_gratuito,false);
+  assert.equal((await send(4,45,null)).rows[0].deslocamento_gratuito,false);
+  await db.exec("insert into orcamentos values(5,7,'rascunho',0,0,null)");
+  await assert.rejects(db.exec("update orcamentos set status='enviado' where id=5"));
 });
