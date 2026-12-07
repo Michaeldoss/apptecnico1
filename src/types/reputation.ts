@@ -4,7 +4,12 @@ export interface Review {
   id: string; score: number; body: string; reply: string | null; created_at: string;
   context: ReviewContext; author_role: string; mine: boolean;
 }
+export type StorefrontStyle = {
+  title: string; tagline: string; color: string; align: 'left' | 'center' | 'right'; shape: 'round' | 'soft' | 'wide';
+  height: number; size: number; zoom: number; x: number; y: number; coverZoom: number; coverX: number; coverY: number;
+};
 export interface SocialProfile {
+  storefront?: {style: Partial<StorefrontStyle>; cover: string | null; baseLogo: string | null; revision: number};
   name: string; image: string | null; bio: string | null; since: string; city?: string; state?: string;
   about?: string; skills?: string[]; count: number; mean: number | null; rows: Review[];
 }

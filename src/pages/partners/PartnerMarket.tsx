@@ -136,7 +136,7 @@ function Storefront({ id }: { id: string }) {
     );
   return (
     <>
-      <h2 className="partner-heading">{offers.data[0].shop}</h2>
+      <h2 className="partner-heading">Produtos para afiliação</h2>
       {user && area && area !== 'admin' && (
         <Link className="ux-link" to={'/' + area + '/afiliados?aba=links'}>
           Meus links de indicação

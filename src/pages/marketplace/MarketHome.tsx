@@ -92,19 +92,6 @@ export default function MarketHome() {
       return { offers: data ?? [], count: count ?? 0 };
     },
   });
-  const seller = useQuery({
-    queryKey: ['market-seller', shop],
-    enabled: validProductId(shop),
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('lojas_public')
-        .select('nome_empresa,cidade,estado')
-        .eq('id', shop!)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
   const filtered = !!(
     term ||
     category ||
@@ -135,14 +122,13 @@ export default function MarketHome() {
                   : term
                     ? 'Resultados para “' + term + '”'
                     : shop
-                      ? seller.data?.nome_empresa || 'Anúncios da loja'
+                      ? 'Produtos da loja'
                       : category
                         ? categoryLabel(category)
                         : 'Anúncios disponíveis'}
           </h1>
           {deals && <p>Anúncios em estoque cujo preço caiu nos últimos 30 dias.</p>}
           {machine && <p>Compatibilidade informada pela loja para este modelo.</p>}
-          {seller.data && <p>{[seller.data.cidade, seller.data.estado].filter(Boolean).join(' · ')}</p>}
         </div>
       )}
       {shop && validProductId(shop) && <SocialCard key={shop} role="loja" id={shop} compact/>}

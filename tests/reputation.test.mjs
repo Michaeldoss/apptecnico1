@@ -24,6 +24,7 @@ test('reputation follows the transaction, profile audience and independent moder
     create table market_checkout_details(request_id uuid,buyer_id uuid,shop_id uuid,delivery_recorded_at timestamptz,delivery_state text,method text);
   `);
   await db.exec(await readFile(new URL('../supabase/migrations/20261207190000_perfis_e_avaliacoes.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../supabase/migrations/20261207190001_aparencia_da_vitrine.sql',import.meta.url),'utf8'));
   const [buyer,tech,shop,other,moderator,service,open,cancel,order,market]=Array.from({length:10},()=>randomUUID());
   for(const id of [buyer,tech,shop,other,moderator]) await db.query('insert into auth.users(id) values($1)',[id]);
   await db.query("insert into clientes values($1,'Cliente Exemplo')",[buyer]);
@@ -70,5 +71,30 @@ test('reputation follows the transaction, profile audience and independent moder
   await as(buyer,'select social_save($1,$2,null)',['cliente','Atendimentos em horário comercial']);
   assert.match((await profile(tech,'cliente',buyer)).bio,/comercial/);
   await assert.rejects(as(other,'select social_save($1,$2,null)',['loja','outra loja']));
+  const storefront=async(actor,id)=>as(actor,'select storefront_profile($1,0) result',[id]);
+  const style={title:'Oficina de impressão',tagline:'Assistência e peças',color:'#124854',align:'center',shape:'wide',
+    size:96,height:210,zoom:125,x:-5,y:10,coverZoom:110,coverX:40,coverY:50};
+  const save=(actor,version,look=style,logo=null,cover=null)=>as(actor,'select storefront_save($1,$2,$3,$4,$5)',
+    [version,look,'Catálogo da loja',logo,cover]);
+  const image='data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==';
+  await as(shop,"select social_save('loja','Apresentação anterior',$1)",[image]);
+  assert.equal((await storefront(null,shop)).image,image);
+  assert.equal((await storefront(null,shop)).storefront.revision,0);
+  await assert.rejects(save(null,0)); await assert.rejects(save(buyer,0));
+  await assert.rejects(save(shop,0,{...style,zoom:0}));
+  await assert.rejects(save(shop,0,{...style,title:null}));
+  await assert.rejects(save(shop,0,style,null,'outro formato'));
+  await save(shop,0,style,null,image);
+  const published=await storefront(null,shop);
+  assert.equal(published.image,image);assert.equal(published.storefront.cover,image);
+  assert.deepEqual(published.storefront.style,style);assert.equal(published.storefront.revision,1);
+  assert.equal(published.mean,5);assert.equal(published.bio,'Catálogo da loja');
+  await assert.rejects(save(shop,0));assert.equal((await storefront(shop,shop)).storefront.revision,1);
+  await save(shop,1,{...style,align:'right'});
+  assert.equal((await storefront(null,shop)).storefront.cover,image);
+  await save(shop,2,style,'','');
+  assert.equal((await storefront(null,shop)).storefront.cover,null);
+  assert.equal((await storefront(null,shop)).image,null);
+  assert.equal(await storefront(null,other),null);
   await assert.rejects(as(null,'select * from instalei_private.reviews'));
 });

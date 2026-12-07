@@ -7,17 +7,20 @@ import { supabase } from '@/integrations/supabase/client';
 import { prepareProductPhoto } from '@/lib/productPhoto';
 import { publicPhoto } from '@/lib/marketplace';
 import type { ReputationRole, Review, ReviewContext, SocialProfile } from '@/types/reputation';
+import { StoreHeader, storefrontBio } from './StoreHeader';
+import { StorefrontEditor } from './StorefrontEditor';
 import './reputation.css';
+import './storefront.css';
 
 export const names = {loja:'Loja', tecnico:'Técnico', cliente:'Cliente'};
 export const profileUrl = (role: ReputationRole,id: string) => '/perfil/' + role + '/' + id;
 export function ratingText(mean: number | null, count: number) {
   return count && mean != null ? Number(mean).toLocaleString('pt-BR',{minimumFractionDigits:1}) + ' · ' + count + (count===1?' avaliação':' avaliações') : 'Sem avaliações';
 }
-function useProfile(role: ReputationRole,id: string,offset=0) {
+function useProfile(role: ReputationRole,id: string,offset=0,storefront=false) {
   const { user }=useAuth();
-  return useQuery({queryKey:['social-profile',user?.id ?? 'visitante',role,id,offset],enabled:!!id,staleTime:30000,queryFn:async()=>{
-    const res=await supabase.rpc('social_profile',{p_role:role,p_id:id,p_offset:offset});
+  return useQuery({queryKey:['social-profile',user?.id ?? 'visitante',role,id,offset,storefront],enabled:!!id,staleTime:30000,queryFn:async()=>{
+    const res=storefront ? await supabase.rpc('storefront_profile',{p_id:id,p_offset:offset}) : await supabase.rpc('social_profile',{p_role:role,p_id:id,p_offset:offset});
     if(res.error) throw res.error;
     return res.data;
   }});
@@ -117,7 +120,7 @@ export function SocialCard({role,id,compact=false}:{role:ReputationRole;id:strin
   const {user}=useAuth();
   const cache=useQueryClient();
   const [offset,setOffset]=useState(0);
-  const query=useProfile(role,id,compact?0:offset);
+  const query=useProfile(role,id,compact?0:offset,role==='loja');
   const p=query.data;
   const refresh=()=>cache.invalidateQueries({queryKey:['social-profile']});
   if(query.isPending) return <p className="rep-state" role="status">Carregando perfil…</p>;
@@ -125,19 +128,21 @@ export function SocialCard({role,id,compact=false}:{role:ReputationRole;id:strin
   if(!p) return <p className="rep-state">Perfil indisponível para esta conta.</p>;
   const owner=user?.id===id;
   const heading=compact?'h2':'h1'; const Title=heading;
-  return <section className="rep-profile" data-role={role}><header>
+  const bio=role==='loja'?storefrontBio(p):p.bio || p.about;
+  return <section className="rep-profile" data-role={role}>{role==='loja'?<StoreHeader profile={p} compact={compact}/>:<header>
     {publicPhoto(p.image)?<img alt="" src={p.image!}/>:<span className="rep-avatar" aria-hidden="true">{p.name?.trim().slice(0,1) || <UserRound/>}</span>}
     <div><small>{names[role]} no Instalei</small><Title>{p.name || names[role]}</Title>
-    <p>{[p.city,p.state].filter(Boolean).join(' / ')}{(p.city || p.state) && ' · '}Desde {new Date(p.since).getFullYear()}</p></div></header>
+    <p>{[p.city,p.state].filter(Boolean).join(' / ')}{(p.city || p.state) && ' · '}Desde {new Date(p.since).getFullYear()}</p></div></header>}
     <div className="rep-content"><p className="rep-total"><Star size={18} aria-hidden="true"/>{ratingText(p.mean,p.count)}</p>
-    {(p.bio || p.about) && <p>{p.bio || p.about}</p>}
+    {bio && <p>{bio}</p>}
     {!!p.skills?.length && <p>{p.skills.join(' · ')}</p>}
     {role==='cliente' && <small>Visível para você e para os profissionais e lojas com quem tem um chamado ou pedido.</small>}
+    {owner && role==='loja' && <StorefrontEditor profile={p} refresh={refresh}/>}
     {compact ? <><Link className="rep-link" to={profileUrl(role,id)}>Ver perfil e comentários <ChevronRight size={15}/></Link>
       {p.rows[0]?.body && <blockquote>{p.rows[0].body}</blockquote>}</>:<>
       {role==='tecnico' && !owner && <Link className="ux-primary" to={'/cliente/solicitar-servico?tipo=orcamento&tecnico='+id}>Pedir orçamento</Link>}
       {role==='loja' && <Link className="ux-primary" to={'/marketplace?loja='+id}>Ver produtos da loja</Link>}
-      {owner && <ProfileEditor role={role} profile={p} refresh={refresh}/>}
+      {owner && role!=='loja' && <ProfileEditor role={role} profile={p} refresh={refresh}/>}
       <h2><MessageSquare size={19}/> Avaliações</h2>
       {!p.count && <p>A primeira avaliação aparece aqui depois de uma experiência registrada.</p>}
       {p.rows.map(r=><ReviewEntry key={r.id} review={r} owner={owner} onChange={refresh}/>)}

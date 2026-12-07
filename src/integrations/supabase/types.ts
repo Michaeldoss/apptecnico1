@@ -1,4 +1,4 @@
-import type { SocialProfile, ReviewOrder, ReviewFlag } from '@/types/reputation';
+import type { StorefrontStyle, SocialProfile, ReviewOrder, ReviewFlag } from '@/types/reputation';
 import type { MarketOffer, MarketRequest, CheckoutDetail } from '@/lib/marketplace';
 import type { MediationCase, MediationEntry } from '@/types/mediation'
 import type { Job, JobDraft, Application, JobMessage } from '@/types/opportunities'
@@ -1687,6 +1687,8 @@ export type Database = {
       }
     }
     Functions: {
+      storefront_profile: {Args:{p_id:string;p_offset:number};Returns:SocialProfile | null}
+      storefront_save: {Args:{p_revision:number;p_style:StorefrontStyle;p_bio:string;p_logo:string | null;p_cover:string | null};Returns:undefined}
       social_profile: {Args:{p_role:string;p_id:string;p_offset:number};Returns:SocialProfile | null}
       social_save: {Args:{p_role:string;p_bio:string;p_photo:string | null};Returns:undefined}
       review_order: {Args:{p_context:string;p_id:string};Returns:ReviewOrder | null}
