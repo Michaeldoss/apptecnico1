@@ -45,7 +45,7 @@ export default function AccountProfile({ area }: { area: Area }) {
       if (area === 'tecnico') {
         const { data, error } = await supabase
           .from('tecnicos')
-          .select('cpf_cnpj,nome,cep,endereco,numero,complemento,bairro,cidade,estado,telefone,email,especialidades,latitude,longitude')
+          .select('cpf_cnpj,nome,cep,endereco,numero,complemento,bairro,cidade,estado,telefone,email,especialidades,latitude,longitude,experiencia_anos')
           .eq('id', id!)
           .single();
         if (error) throw error;
@@ -74,7 +74,7 @@ export default function AccountProfile({ area }: { area: Area }) {
         area === 'loja'
           ? { cnpj:field('businessId') || null, nome_empresa: field('name'), nome_contato: field('contact'), descricao: field('about') }
           : area === 'tecnico'
-            ? { cpf_cnpj:field('businessId') || null, nome: field('name'), especialidades: data.getAll('specialty').map(String) }
+            ? { cpf_cnpj:field('businessId') || null, nome: field('name'), experiencia_anos: field('experience') ? Number(field('experience')) : null, especialidades: data.getAll('specialty').map(String) }
             : { nome: field('name') };
       const { error } = await supabase
         .from(table)
@@ -83,7 +83,7 @@ export default function AccountProfile({ area }: { area: Area }) {
         .select('id')
         .single();
       if (error) throw error;
-      await Promise.all([info.refetch(), cache.invalidateQueries({queryKey:['identity-verification',id]}), cache.invalidateQueries({queryKey:['shipping-address',id]}), cache.invalidateQueries({ queryKey: ['directory'] }), cache.invalidateQueries({ queryKey: ['order-technician-options'] })]);
+      await Promise.all([info.refetch(), cache.invalidateQueries({queryKey:['identity-verification',id]}), cache.invalidateQueries({queryKey:['shipping-address',id]}), cache.invalidateQueries({ queryKey: ['technician-card-previews'] }), cache.invalidateQueries({ queryKey: ['social-profile'] }), cache.invalidateQueries({ queryKey: ['directory'] }), cache.invalidateQueries({ queryKey: ['order-technician-options'] })]);
       setContactDraft(null);
       setFeedback('Cadastro atualizado.');
     } catch {
@@ -158,6 +158,8 @@ export default function AccountProfile({ area }: { area: Area }) {
               </label>
             </>
           )}
+          {area==='tecnico' && <label>Anos de experiência<input type="number" name="experience" min="0" max="99" step="1"
+            defaultValue={'experiencia_anos' in p ? p.experiencia_anos ?? '' : ''}/></label>}
           {area === 'tecnico' && (
             <fieldset className="ux-wide">
               <legend>Especialidades atendidas</legend>

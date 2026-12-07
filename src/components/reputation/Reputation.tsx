@@ -1,4 +1,5 @@
-import { coverageText } from '@/lib/service-coverage';
+import TechnicianProfile from './TechnicianProfile';
+import { RatingStars, scoreLabel } from './TechnicianIdentity';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -16,9 +17,7 @@ import './storefront.css';
 export const names = {loja:'Loja', tecnico:'Técnico', cliente:'Cliente'};
 export const profileUrl = (role: ReputationRole,id: string) => '/perfil/' + role + '/' + id;
 export function ratingText(mean: number | null, count: number) {
-  const score=Number(mean);
-  const formatted=score<5 && score>=4.95 ? '4,9+' : score.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
-  return count && mean != null ? formatted + ' · ' + count + (count===1?' avaliação':' avaliações') : 'Sem avaliações';
+  return count && mean != null ? scoreLabel(mean) + ' · ' + count + (count===1?' avaliação':' avaliações') : 'Sem avaliações';
 }
 function useProfile(role: ReputationRole,id: string,offset=0,storefront=false) {
   const { user }=useAuth();
@@ -59,7 +58,7 @@ export function ReviewForm({context,id}:{context:ReviewContext;id:string}) {
     try {
       const res=await supabase.rpc('review_submit',{p_context:context,p_id:id,p_score:score,p_body:body});
       if(res.error) throw res.error;
-      await Promise.all([query.refetch(),cache.invalidateQueries({queryKey:['social-profile']}),cache.invalidateQueries({queryKey:['order-technician-options']})]);
+      await Promise.all([query.refetch(),cache.invalidateQueries({queryKey:['social-profile']}),cache.invalidateQueries({queryKey:['order-technician-options']}),cache.invalidateQueries({queryKey:['technician-card-previews']})]);
     } catch(err){setMessage(feedback(err));} finally{setBusy(false);}
   }
   return <section className="rep-compose">
@@ -90,7 +89,7 @@ function ReviewEntry({review,owner,onChange}:{review:Review;owner:boolean;onChan
     }catch(err){setMsg(feedback(err));}finally{setBusy(false);}
   }
   return <article className="rep-entry"><div><strong>{review.author_role}{review.mine?' · você':''}</strong><time dateTime={review.created_at}>{stamp(review.created_at)}</time></div>
-    <span className="rep-score" aria-label={review.score+' de 5 estrelas'}>{'★'.repeat(review.score)}<span>{'☆'.repeat(5-review.score)}</span></span>
+    <span className="rep-score" role="img" aria-label={review.score+' de 5 estrelas'}><RatingStars score={review.score}/></span>
     <small>{review.context==='servico'?'Atendimento registrado':'Compra registrada'}</small>
     {review.body && <p>{review.body}</p>}{review.reply && <blockquote><strong>Resposta do perfil</strong><p>{review.reply}</p></blockquote>}
     {user && <div className="rep-tools">{owner && <button type="button" onClick={()=>setAction('reply')}>{review.reply?'Editar resposta':'Responder'}</button>}
@@ -112,21 +111,12 @@ function ProfileEditor({profile,role,refresh}:{profile:SocialProfile;role:Reputa
       if(error)throw error;await refresh();setMsg('Apresentação atualizada.');
     } catch(err){setMsg(feedback(err));}finally{setBusy(false);}
   }
-  return <details className="rep-editor"><summary>Editar minha apresentação</summary><form onSubmit={save}>
-    <label>Apresentação<textarea name="bio" maxLength={320} defaultValue={profile.bio || ''} rows={3}/></label>
+  return <details className="rep-editor"><summary>{role==='tecnico'?'Editar foto e apresentação':'Editar minha apresentação'}</summary><form onSubmit={save}>
+    <label>Apresentação<textarea name="bio" aria-label="Apresentação" maxLength={320} defaultValue={profile.bio || ''} rows={3}/></label>
     <label>Foto de apresentação<input type="file" name="foto" accept="image/jpeg,image/png,image/webp"/></label>
     <label><input type="checkbox" name="limpar"/> Restaurar imagem padrão</label>
     <button className="ux-secondary" disabled={busy}>{busy?'Salvando…':'Salvar apresentação'}</button>
     {msg && <p role="status">{msg}</p>}</form></details>;
-}
-function PublicCoverage({id}:{id:string}) {
-  const query=useQuery({queryKey:['service-coverage',id],queryFn:async()=>{
-    const {data,error}=await supabase.from('cobertura_tecnicos').select('cobertura_modo,cobertura_estados,cobertura_raio_km').eq('tecnico_id',id).maybeSingle();
-    if(error) throw error;
-    return data;
-  }});
-  if(!query.data) return null;
-  return <div><h3>Área de atendimento</h3><p>{coverageText(query.data)}</p></div>;
 }
 export function SocialCard({role,id,compact=false}:{role:ReputationRole;id:string;compact?:boolean}) {
   const {user}=useAuth();
@@ -134,13 +124,21 @@ export function SocialCard({role,id,compact=false}:{role:ReputationRole;id:strin
   const [offset,setOffset]=useState(0);
   const query=useProfile(role,id,compact?0:offset,role==='loja');
   const p=query.data;
-  const refresh=()=>cache.invalidateQueries({queryKey:['social-profile']});
+  const refresh=()=>Promise.all([cache.invalidateQueries({queryKey:['social-profile']}),cache.invalidateQueries({queryKey:['technician-card-previews']})]);
   if(query.isPending) return <p className="rep-state" role="status">Carregando perfil…</p>;
   if(query.isError) return <button className="ux-link" onClick={()=>void query.refetch()}>Tentar carregar o perfil novamente</button>;
   if(!p) return <p className="rep-state">Perfil indisponível para esta conta.</p>;
   const owner=user?.id===id;
   const heading=compact?'h2':'h1'; const Title=heading;
   const bio=role==='loja'?storefrontBio(p):p.bio || p.about;
+  const reviewFeed=<>
+      {!p.count && <p>A primeira avaliação aparece aqui depois de uma experiência registrada.</p>}
+      {p.rows.map(r=><ReviewEntry key={r.id} review={r} owner={owner} onChange={refresh}/>)}
+      {(offset>0 || offset+15<p.count) && <div className="rep-tools"><button disabled={!offset} onClick={()=>setOffset(offset-15)}>Anteriores</button>
+      <button disabled={offset+15>=p.count} onClick={()=>setOffset(offset+15)}>Próximas</button></div>}
+    </>;
+  if(role==='tecnico' && !compact) return <TechnicianProfile id={id} profile={p} owner={owner}
+    editor={owner && <ProfileEditor role={role} profile={p} refresh={refresh}/>} reviews={reviewFeed}/>;
   return <section className="rep-profile" data-role={role}>{role==='loja'?<StoreHeader profile={p} compact={compact}/>:<header>
     {publicPhoto(p.image)?<img alt="" src={p.image!}/>:<span className="rep-avatar" aria-hidden="true">{p.name?.trim().slice(0,1) || <UserRound/>}</span>}
     <div><small>{names[role]} no Instalei</small><Title>{p.name || names[role]}</Title>
@@ -150,16 +148,12 @@ export function SocialCard({role,id,compact=false}:{role:ReputationRole;id:strin
     {!!p.skills?.length && <p>{p.skills.join(' · ')}</p>}
     {role==='cliente' && <small>Visível para você e para os profissionais e lojas com quem tem um chamado ou pedido.</small>}
     {owner && role==='loja' && <StorefrontEditor profile={p} refresh={refresh}/>}
+    {compact && owner && role==='tecnico' && <ProfileEditor role={role} profile={p} refresh={refresh}/>}
     {compact ? <><Link className="rep-link" to={profileUrl(role,id)}>Ver perfil e comentários <ChevronRight size={15}/></Link>
       {p.rows[0]?.body && <blockquote>{p.rows[0].body}</blockquote>}</>:<>
-      {role==='tecnico' && <PublicCoverage id={id}/>}
-      {role==='tecnico' && !owner && <Link className="ux-primary" to={'/cliente/solicitar-servico?tipo=orcamento&tecnico='+id}>Pedir orçamento</Link>}
       {role==='loja' && <Link className="ux-primary" to={'/marketplace?loja='+id}>Ver produtos da loja</Link>}
       {owner && role!=='loja' && <ProfileEditor role={role} profile={p} refresh={refresh}/>}
       <h2 id="avaliacoes" style={{scrollMarginTop:96}}><MessageSquare size={19}/> Avaliações</h2>
-      {!p.count && <p>A primeira avaliação aparece aqui depois de uma experiência registrada.</p>}
-      {p.rows.map(r=><ReviewEntry key={r.id} review={r} owner={owner} onChange={refresh}/>)}
-      {(offset>0 || offset+15<p.count) && <div className="rep-tools"><button disabled={!offset} onClick={()=>setOffset(offset-15)}>Anteriores</button>
-      <button disabled={offset+15>=p.count} onClick={()=>setOffset(offset+15)}>Próximas</button></div>}
+      {reviewFeed}
     </>}</div></section>;
 }

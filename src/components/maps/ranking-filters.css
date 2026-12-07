@@ -33,14 +33,5 @@ body:has(.td-dialog[open]) {overflow:hidden}
 .td-scope {display:flex;align-items:center;gap:.4rem;margin-top:.45rem;font-weight:650}
 .td-group+.td-group,.td-empty+.td-group {margin-top:1.6rem}
 .td-group h3 {font-weight:700;font-size:1.15rem;margin:0 0 .65rem;color:#1b384e}
-.td-people {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr));gap:.85rem;list-style:none;margin:0;padding:0}
-.td-people li {display:flex;flex-direction:column;gap:.35rem;background:white;border:1px solid #cad6e0;border-radius:12px;padding:1rem;color:#254055;overflow-wrap:anywhere}
-.td-person-title {display:flex;gap:.7rem;align-items:center;margin-bottom:.35rem}
-.td-person-title img,.td-monogram {width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}
-.td-monogram {display:grid;place-items:center;background:#e8f0f4;color:#245261;font-weight:700}
-.td-name {color:#17324b;font-weight:750;font-size:1.03rem}
-.td-people p,.td-profile-link {display:flex;gap:.4rem;align-items:center;font-size:.91rem}
-.td-people svg {flex:none}
-.td-profile-link {color:#224a90;font-weight:700;margin-top:auto;padding-top:.6rem;align-self:start;min-height:40px}
 .td-empty {border-left:3px solid #6f91ad;background:#eff4f8;color:#294659;padding:.8rem 1rem}
 @media(max-width:700px){.td-toolbar {flex-wrap:wrap;gap:.5rem}.td-nav {flex:1 0 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.td-nav a{padding:.45rem .55rem}.td-filter-trigger{margin-left:auto}}

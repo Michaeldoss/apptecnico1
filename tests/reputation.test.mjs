@@ -25,6 +25,8 @@ test('reputation follows the transaction, profile audience and independent moder
   `);
   await db.exec(await readFile(new URL('../supabase/migrations/20261207190000_perfis_e_avaliacoes.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../supabase/migrations/20261207190001_aparencia_da_vitrine.sql',import.meta.url),'utf8'));
+  await db.exec('alter table tecnicos add column experiencia_anos integer, add column verificado boolean');
+  await db.exec(await readFile(new URL('../supabase/migrations/20261207191520_technician_public_cards.sql',import.meta.url),'utf8'));
   const [buyer,tech,shop,other,moderator,service,open,cancel,order,market]=Array.from({length:10},()=>randomUUID());
   for(const id of [buyer,tech,shop,other,moderator]) await db.query('insert into auth.users(id) values($1)',[id]);
   await db.query("insert into clientes values($1,'Cliente Exemplo')",[buyer]);
@@ -96,5 +98,19 @@ test('reputation follows the transaction, profile audience and independent moder
   assert.equal((await storefront(null,shop)).storefront.cover,null);
   assert.equal((await storefront(null,shop)).image,null);
   assert.equal(await storefront(null,other),null);
+  const preview=()=>as(null,'select to_jsonb(c) result from technician_card_previews(array[$1::uuid]) c',[tech]);
+  await as(tech,"select social_save('tecnico','Especialista em plotters',$1)",[image]);
+  assert.equal((await preview()).photo,image);
+  assert.equal((await preview()).bio,'Especialista em plotters');
+  assert.equal((await preview()).excerpt,null); // The existing review was hidden by moderation.
+  assert.deepEqual((await preview()).ratings,[0,0,0,0,0]);
+  for(const [score,body,sandbox,hidden] of [[4,'Atendimento pontual',false,false],[5,'',false,false],[1,'Privado',true,false],[2,'Oculto',false,true]]) {
+    await db.query("insert into instalei_private.reviews(context,transaction_id,author,subject,role,score,body,sandbox,hidden) values('servico',$1,$2,$3,'tecnico',$4,$5,$6,$7)",[randomUUID(),buyer,tech,score,body,sandbox,hidden]);
+  }
+  const result=await preview();
+  assert.equal(result.excerpt,'Atendimento pontual');assert.equal(result.excerpt_score,4);
+  assert.deepEqual(result.ratings,[0,0,0,1,1]);assert.equal('author' in result,false);
+  await db.query('update tecnicos set ativo=false where id=$1',[tech]);
+  assert.equal(await preview(),undefined);
   await assert.rejects(as(null,'select * from instalei_private.reviews'));
 });

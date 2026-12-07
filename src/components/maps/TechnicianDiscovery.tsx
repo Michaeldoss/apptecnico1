@@ -1,12 +1,11 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Clock3, MapPin, Star, Wrench } from 'lucide-react';
+import { ArrowUpRight, BadgeCheck, Clock3, MapPin, MessageSquareQuote } from 'lucide-react';
 import type { loadOrderTechnicians } from '@/components/service-orders/OrderTechnician';
-import { profileUrl, ratingText } from '@/components/reputation/Reputation';
+import { TechnicianAvatar, TechnicianRating, coverPhoto, skillLabel, useTechnicianPreviews } from '@/components/reputation/TechnicianIdentity';
+import { profileUrl } from '@/components/reputation/Reputation';
 import { coverageText } from '@/lib/service-coverage';
 import { compareRanking, performanceLabels, type Ranking } from '@/lib/technician-ranking';
-import { equipmentTypeLabels, type EquipmentType } from '@/types/equipment';
-import { serviceTypeLabels } from '@/types/technician';
 
 type Tech = Awaited<ReturnType<typeof loadOrderTechnicians>>[number];
 export type DirectoryTab = 'destaques' | 'regioes' | 'avaliacoes' | 'mapa';
@@ -22,26 +21,41 @@ export function directoryStates(t:Tech):readonly string[] {
   return t.cobertura_modo==='estados' ? t.cobertura_estados ?? [] : t.estado ? [t.estado.trim().toUpperCase()] : [];
 }
 
-function Cards({items,reviews=false,performance=false}:{items:Tech[];reviews?:boolean;performance?:boolean}) {
-  const [limit,setLimit] = useState(9);
+type CardListProps = {items:Tech[];reviews?:boolean;performance?:boolean};
+function CardBatch({items,reviews,performance}:CardListProps) {
+  const prefix=useId();
+  const previews=useTechnicianPreviews(items.map(t=>t.id));
+  return <>{items.map(t=>{
+    const p=previews.data?.get(t.id);
+    const name=t.nome || 'Técnico';
+    const skills=t.especialidades ?? [];
+    const base=[t.cidade,t.estado].filter(Boolean).join(' / ');
+    const scope=t.cobertura_modo && coverageText(t);
+    return <li key={t.id} className="ts-card">
+      <Link className="ts-card-link" to={profileUrl('tecnico',t.id)+(reviews?'#avaliacoes':'')}
+        aria-label={(reviews?'Ler avaliações de ':'Ver perfil de ')+name} aria-describedby={prefix+t.id}>
+        <div className="ts-card-cover" aria-hidden="true"><img src={coverPhoto(t.id,skills)} alt="" loading="lazy"/></div>
+        <div className="ts-card-body">
+          <TechnicianAvatar photo={p?.photo ?? t.foto_perfil_url} name={name}/>
+          <h4>{name}{t.verificado && <BadgeCheck size={18} aria-label="Perfil verificado"/>}</h4>
+          {skills.length>0 && <p className="ts-skill-line">{skills.slice(0,2).map(skillLabel).join(' · ')}</p>}
+          <span id={prefix+t.id}><TechnicianRating mean={t.stars} count={t.reviews_count}/></span>
+          {(base || scope) && <p className="ts-location"><MapPin size={15} aria-hidden="true"/>{[base,scope].filter(Boolean).join(' · ')}</p>}
+          {performance && performanceLabels(t).map(line=><p className="ts-location" key={line}><Clock3 size={15} aria-hidden="true"/>{line}</p>)}
+          {p?.excerpt ? <blockquote className="ts-excerpt"><MessageSquareQuote size={16} aria-hidden="true"/><div><small>Cliente{p.excerpt_score ? ' · '+p.excerpt_score+'/5' : ''}</small><span>“{p.excerpt}”</span></div></blockquote>
+            : p?.bio && <p className="ts-short-bio">{p.bio}</p>}
+          <span className="ts-card-cta">{reviews?'Ler avaliações':'Ver perfil do técnico'}<ArrowUpRight size={16} aria-hidden="true"/></span>
+        </div>
+      </Link>
+    </li>;
+  })}</>;
+}
+function Cards({items,reviews=false,performance=false}:CardListProps) {
+  const [pages,setPages]=useState(1);
+  const batches=Array.from({length:Math.min(pages,Math.ceil(items.length/9))},(_,page)=>items.slice(page*9,(page+1)*9));
   return <>
-    <ul className="td-people">{items.slice(0,limit).map(t=>{
-      const url=profileUrl('tecnico',t.id);
-      const skill=t.especialidades?.[0];
-      return <li key={t.id}>
-        <div className="td-person-title">{t.foto_perfil_url && /^https?:\/\//.test(t.foto_perfil_url)
-          ? <img src={t.foto_perfil_url} alt="" loading="lazy"/> : <span className="td-monogram" aria-hidden="true">{t.nome?.trim().slice(0,1) || <Wrench size={18}/>}</span>}
-          <div><Link to={url} className="td-name">{t.nome || 'Técnico'}</Link>
-          {skill && <p>{equipmentTypeLabels[skill as EquipmentType] ?? serviceTypeLabels[skill] ?? skill}</p>}</div></div>
-        <p><MapPin size={15} aria-hidden="true"/>{[t.cidade,t.estado].filter(Boolean).join(' / ') || 'Base não informada'}</p>
-        <p>{coverageText(t)}</p>
-        {performance && performanceLabels(t).map(line=><p key={line}><Clock3 size={15} aria-hidden="true"/>{line}</p>)}
-        <Link className="td-profile-link" to={url+(reviews?'#avaliacoes':'')} aria-label={(reviews?'Ler avaliações de ':'Ver perfil de ')+(t.nome || 'técnico')}>
-          {t.reviews_count>0 && t.stars!=null ? <><Star size={15} aria-hidden="true"/>{ratingText(t.stars,t.reviews_count)}</> : 'Ver perfil'}<ArrowUpRight size={15} aria-hidden="true"/>
-        </Link>
-      </li>;
-    })}</ul>
-    {items.length>limit && <button className="ux-secondary" onClick={()=>setLimit(n=>n+9)}>Mostrar mais técnicos</button>}
+    <ul className="ts-card-grid">{batches.map((batch,index)=><CardBatch key={index} items={batch} reviews={reviews} performance={performance}/>)}</ul>
+    {items.length>pages*9 && <button className="ux-secondary" onClick={()=>setPages(n=>n+1)}>Mostrar mais técnicos</button>}
   </>;
 }
 
@@ -73,8 +87,7 @@ export default function TechnicianDiscovery({tab,technicians,sort,state,scope,fi
     {tab==='avaliacoes' ? reviewed.length ? <Cards items={order(reviewed,sort==='padrao'?'nota':sort)} reviews/> :
       <p className="td-empty" role="status">{filtered?'Nenhum técnico com avaliações publicadas corresponde a esses filtros.':'Ainda não há avaliações publicadas para os técnicos.'}</p>
       : display.length ? display.map(({name,items})=><section className="td-group" key={name}><h3>{name}</h3><Cards items={items} performance={tab==='destaques'}/></section>)
-      : <p className="td-empty" role="status">{tab==='regioes'?'Nenhum técnico localizado para esta seleção.':
-        'Ainda não há histórico suficiente para destacar profissionais nesta seleção.'}</p>}
+      : (tab==='regioes' || !technicians.length) && <p className="td-empty" role="status">Nenhum técnico localizado para esta seleção.</p>}
     {tab==='destaques' && !display.length && technicians.length>0 && <section className="td-group"><h3>Conheça os técnicos cadastrados</h3><Cards items={technicians.slice(0,6)}/></section>}
   </section>;
 }

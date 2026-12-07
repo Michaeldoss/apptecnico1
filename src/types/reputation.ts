@@ -18,3 +18,14 @@ export interface ReviewOrder {
   mine: {score: number; body: string; hidden: boolean} | null;
 }
 export interface ReviewFlag { id: string; score: number; body: string; reply: string | null; reason: string; filed_at: string }
+
+export interface TechnicianPreview {
+  id: string;
+  photo: string | null;
+  bio: string | null;
+  experience: number | null;
+  verified: boolean | null;
+  excerpt: string | null;
+  excerpt_score: number | null;
+  ratings: number[];
+}

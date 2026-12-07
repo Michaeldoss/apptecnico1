@@ -11,7 +11,7 @@ export default function ReviewModeration(){
   async function decide(id:string,hide:boolean){
     setBusy(true); setMessage('');
     try{const r=await supabase.rpc('review_moderation',{p_review:id,p_hide:hide});if(r.error)throw r.error;
-    await Promise.all([query.refetch(),cache.invalidateQueries({queryKey:['social-profile']}),cache.invalidateQueries({queryKey:['order-technician-options']})]);setMessage('Denúncia analisada.');
+    await Promise.all([query.refetch(),cache.invalidateQueries({queryKey:['social-profile']}),cache.invalidateQueries({queryKey:['order-technician-options']}),cache.invalidateQueries({queryKey:['technician-card-previews']})]);setMessage('Denúncia analisada.');
     }catch{setMessage('Falha ao registrar a decisão. Atualize a fila.');}finally{setBusy(false);}
   }
   return <section className="ux-order-sheet"><h2>Denúncias de avaliações</h2>
