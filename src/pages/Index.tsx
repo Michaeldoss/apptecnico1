@@ -1,21 +1,40 @@
 import { Link } from 'react-router-dom';
-import {
-  BriefcaseBusiness, Handshake,
-  ShoppingBag, Wrench,
-} from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { areaForRole } from '@/components/layout/navigation';
-import { useAuth } from '@/context/AuthContext';
 import AssistanceFinder from '@/components/home/AssistanceFinder';
-import HomeAccess from '@/components/home/HomeAccess';
+import { useAuth } from '@/context/AuthContext';
 import '@/components/home/campaign.css';
 
-const steps = [
-  ['Escolha o técnico', 'Busque por máquina e cidade. Confira as especialidades dos profissionais cadastrados na lista ou no mapa.'],
-  ['Combine o serviço', 'Descreva o problema no chamado. Converse com o técnico e confira o orçamento antes de aprovar.'],
-  ['Acompanhe a visita', 'Veja as atualizações do atendimento, consulte a ordem de serviço e confirme quando o trabalho terminar.'],
+const serviceSteps = [
+  ['Escolha quem atende a sua máquina.', 'Busque por equipamento e cidade. Na lista ou no mapa, confira as especialidades do técnico.'],
+  ['Peça um orçamento.', 'Na lista de técnicos, selecione “Pedir orçamento” e descreva a falha. Converse pelo chamado e confira os valores antes de aprovar.'],
+  ['Acompanhe o serviço.', 'Em Meus serviços, veja o andamento da visita, consulte a ordem de serviço e confirme a conclusão.'],
 ];
+
+const sellerSteps = [
+  ['Cadastre a loja.', 'Informe o nome da loja, o responsável e os dados de acesso. Depois, entre na Central do vendedor.'],
+  ['Publique o primeiro anúncio.', 'Inclua fotos, preço, quantidade em estoque e as máquinas compatíveis com a peça.'],
+  ['Prepare o envio.', 'Configure a origem e as embalagens em Frete e entrega. Consulte os novos pedidos no painel da loja.'],
+];
+
+const clientSteps = [
+  ['Crie seu acesso.', 'No cadastro de cliente, informe seu nome, e-mail e senha.'],
+  ['Registre seu equipamento.', 'Em Minhas máquinas, salve os dados da máquina que você usa.'],
+  ['Abra seu primeiro chamado.', 'Em Solicitar atendimento, descreva o problema e informe a cidade. Depois, volte a Meus serviços para ver a resposta do técnico.'],
+];
+
+const jobSteps = [
+  ['Encontre uma oportunidade.', 'Pesquise por função, cidade ou tipo de contratação. Abra a vaga para ler as condições da empresa.'],
+  ['Envie a candidatura.', 'Entre na sua conta e conte sua experiência com os equipamentos e sua disponibilidade. Envie a apresentação pela própria vaga.'],
+  ['Acompanhe a resposta.', 'Em Minhas candidaturas, consulte a etapa da seleção e converse com a empresa.'],
+];
+
+function Steps({ items }: { items: string[][] }) {
+  return <ol className="sh-guide-steps">
+    {items.map(([title, detail]) => <li key={title}><strong>{title}</strong>{' '}{detail}</li>)}
+  </ol>;
+}
 
 export default function Index() {
   const { userType } = useAuth();
@@ -24,75 +43,102 @@ export default function Index() {
     <>
       <Navbar />
       <main id="conteudo" className="service-home">
-        <section className="sh-hero" aria-labelledby="home-heading">
+        <header className="sh-hero">
           <div className="sh-frame sh-hero-layout">
             <div className="sh-intro">
-              <h1 id="home-heading">Encontre um técnico para <em>sua máquina.</em></h1>
-              <p>Compare as especialidades dos técnicos cadastrados na sua região, peça um orçamento e acompanhe o atendimento.</p>
+              <h1>Encontre um técnico para <em>sua máquina.</em></h1>
+              <p>Precisa instalar uma plotter, corrigir uma falha de impressão ou agendar uma visita? Comece pelo equipamento e pela cidade onde ele está.</p>
+              <a className="sh-hero-action" href="#busca-tecnica">Encontrar um técnico</a>
             </div>
             <div className="sh-hero-photo">
               <img src="/fotografia/manutencao.webp" width="900" height="780" fetchPriority="high"
                 alt="Técnico ajustando os componentes internos de uma máquina na oficina" />
             </div>
           </div>
-        </section>
+        </header>
+
+        <nav className="sh-guide-index" aria-label="Nesta página">
+          <div className="sh-frame">
+            <a href="#contratar">Contratar um técnico</a>
+            <a href="#vender">Vender no Marketplace</a>
+            <a href="#cliente">Ser cliente</a>
+            <a href="#vagas">Encontrar vagas</a>
+          </div>
+        </nav>
 
         <div className="sh-frame">
-          <div className="sh-tools">
-            <AssistanceFinder />
-            <HomeAccess area={area} />
-          </div>
-
-          <section className="sh-how" aria-labelledby="how-heading">
-            <div className="sh-section-head">
-              <h2 id="how-heading">Como contratar assistência</h2>
-              <Link className="sh-text-link" to="/servicos">Ver tipos de serviço</Link>
+          <section className="sh-assistance" id="contratar" aria-labelledby="contratar-titulo">
+            <div className="sh-assistance-copy">
+              <h2 id="contratar-titulo">Como contratar um técnico</h2>
+              <Steps items={serviceSteps} />
+              {(!area || area === 'cliente') &&
+                <Link className="sh-text-link" to="/cliente/servicos">Acompanhar um chamado</Link>}
             </div>
-            <ol className="sh-steps">
-              {steps.map(([title, description]) => (
-                <li key={title}><h3>{title}</h3><p>{description}</p></li>
-              ))}
-            </ol>
-          </section>
-
-          <section className="sh-explore" aria-labelledby="explore-heading">
-            <h2 id="explore-heading">Mais no Instalei</h2>
-            <div className="sh-hub">
-              <article className="sh-market">
-                <img src="/market/plotter.webp" width="1440" height="600" loading="lazy" alt="" />
-                <div className="sh-market-copy">
-                  <ShoppingBag size={25} aria-hidden="true" />
-                  <h3>Marketplace</h3>
-                  <p>Encontre peças, tintas, suprimentos e máquinas nas lojas do setor.</p>
-                  <div className="sh-actions">
-                    <Link className="sh-button" to="/marketplace">Explorar produtos</Link>
-                    <Link className="sh-text-link" to="/marketplace/vender">Vender no Instalei</Link>
-                  </div>
-                </div>
-              </article>
-              <article className="sh-side sh-jobs">
-                <span className="sh-icon"><BriefcaseBusiness aria-hidden="true" /></span>
-                <div><h3>Vagas e oportunidades</h3><p>Encontre trabalho no setor ou publique uma vaga da sua empresa.</p>
-                  <div className="sh-actions"><Link className="sh-text-link" to="/oportunidades">Ver vagas</Link>
-                    <Link className="sh-text-link" to="/oportunidades/empresa/nova">Publicar vaga</Link></div>
-                </div>
-              </article>
-              <article className="sh-side sh-partners">
-                <span className="sh-icon"><Handshake aria-hidden="true" /></span>
-                <div><h3>Programa de afiliados</h3><p>Conheça as lojas parceiras e os produtos disponíveis para indicação.</p>
-                  <Link className="sh-text-link" to="/lojas-parceiras">Ver lojas parceiras</Link>
-                </div>
-              </article>
+            <div id="busca-tecnica" className="sh-search-area" tabIndex={-1}>
+              <AssistanceFinder />
             </div>
           </section>
 
-          <section className="sh-pro" id="tecnicos" aria-labelledby="pro-heading">
-            <div className="sh-pro-title"><Wrench size={24} aria-hidden="true" /><h2 id="pro-heading">Você presta assistência técnica?</h2></div>
-            <p>Cadastre suas especialidades e sua região de atendimento para receber solicitações de clientes.</p>
-            <Link className="sh-button" to={area === 'tecnico' ? '/tecnico/perfil' : '/tecnico/register'}>
-              {area === 'tecnico' ? 'Editar meu perfil técnico' : 'Cadastrar perfil técnico'}
-            </Link>
+          <section className="sh-chapter sh-selling" id="vender" aria-labelledby="vender-titulo">
+            <div className="sh-chapter-copy">
+              <h2 id="vender-titulo">Como vender no Marketplace</h2>
+              <Steps items={sellerSteps} />
+              <div className="sh-actions">
+                {area === 'loja'
+                  ? <Link className="sh-button" to="/loja/products/create">Cadastrar produto</Link>
+                  : !area && <Link className="sh-button" to="/loja/register" state={{ from: { pathname: '/marketplace/vender' } }}>Cadastrar minha loja</Link>}
+                <Link className={area && area !== 'loja' ? 'sh-button' : 'sh-text-link'} to="/marketplace/vender">Abrir Central do vendedor</Link>
+              </div>
+            </div>
+            <img className="sh-chapter-photo" src="/fotografia/componentes.webp" alt="" loading="lazy" width="900" height="620" />
           </section>
+
+          <section className="sh-chapter sh-client" id="cliente" aria-labelledby="cliente-titulo">
+            <div className="sh-chapter-copy">
+              <h2 id="cliente-titulo">Como ser cliente do Instalei</h2>
+              <Steps items={clientSteps} />
+              <div className="sh-actions">
+                {!area && <>
+                  <Link className="sh-button" to="/cliente/register">Criar conta de cliente</Link>
+                  <Link className="sh-text-link" to="/cliente/painel">Já sou cliente</Link>
+                </>}
+                {area === 'cliente' && <>
+                  <Link className="sh-button" to="/cliente/solicitar-servico">Solicitar atendimento</Link>
+                  <Link className="sh-text-link" to="/cliente/painel">Abrir meu painel</Link>
+                </>}
+                {area && area !== 'cliente' && <p>Para criar um cadastro de cliente, saia da conta atual pelo menu do seu perfil.</p>}
+              </div>
+            </div>
+            <img className="sh-chapter-photo" src="/fotografia/grafica.webp" alt="" loading="lazy" width="900" height="620" />
+          </section>
+
+          <section className="sh-chapter sh-jobs" id="vagas" aria-labelledby="vagas-titulo">
+            <div className="sh-chapter-copy">
+              <h2 id="vagas-titulo">Como encontrar vagas e se candidatar</h2>
+              <Steps items={jobSteps} />
+              <div className="sh-actions">
+                <Link className="sh-button" to="/oportunidades">Ver vagas abertas</Link>
+                <Link className="sh-text-link" to="/oportunidades/candidaturas">Minhas candidaturas</Link>
+              </div>
+              <p className="sh-employer">Sua empresa está contratando? <Link to="/oportunidades/empresa/nova">Publicar uma vaga</Link></p>
+            </div>
+            <img className="sh-chapter-photo" src="/fotografia/oficina.webp" alt="" loading="lazy" width="900" height="620" />
+          </section>
+
+          <aside className="sh-related" aria-label="Outras formas de participar">
+            {(!area || area === 'tecnico') && <div id="tecnicos">
+              <h2>Você presta assistência?</h2>
+              <p>Informe as máquinas que atende e sua região para aparecer na busca de técnicos.</p>
+              <Link className="sh-text-link" to={area === 'tecnico' ? '/tecnico/perfil' : '/tecnico/register'}>
+                {area === 'tecnico' ? 'Editar meu perfil técnico' : 'Cadastrar perfil técnico'}
+              </Link>
+            </div>}
+            <div>
+              <h2>Quer indicar produtos?</h2>
+              <p>Consulte as lojas com programa de afiliados e a comissão oferecida por produto.</p>
+              <Link className="sh-text-link" to="/lojas-parceiras">Conhecer as lojas parceiras</Link>
+            </div>
+          </aside>
         </div>
       </main>
       <Footer />
