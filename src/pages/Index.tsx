@@ -1,19 +1,15 @@
-import { type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
-  BriefcaseBusiness, ChevronDown, ClipboardList, Handshake, MapPin, Search, Settings2,
+  BriefcaseBusiness, Handshake,
   ShoppingBag, Wrench,
 } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
-import { areaForRole, areas, homeShortcuts } from '@/components/layout/navigation';
+import { areaForRole } from '@/components/layout/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { equipmentCategories, equipmentTypeLabels } from '@/types/equipment';
+import AssistanceFinder from '@/components/home/AssistanceFinder';
+import HomeAccess from '@/components/home/HomeAccess';
 import '@/components/home/campaign.css';
-
-const familyLabels: Record<string, string> = {
-  printers: 'Impressão', finishing: 'Recorte e acabamento', cnc: 'CNC e laser', others: 'Costura',
-};
 
 const steps = [
   ['Escolha o técnico', 'Busque por máquina e cidade. Confira as especialidades dos profissionais cadastrados na lista ou no mapa.'],
@@ -22,20 +18,8 @@ const steps = [
 ];
 
 export default function Index() {
-  const navigate = useNavigate();
   const { userType } = useAuth();
   const area = areaForRole(userType);
-  const isClient = !area || area === 'cliente';
-
-  function find(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const params = new URLSearchParams();
-    for (const [name, raw] of new FormData(event.currentTarget)) {
-      if (typeof raw === 'string' && raw.trim()) params.set(name, raw.trim());
-    }
-    navigate({ pathname: '/encontrar-tecnico', search: params.toString() });
-  }
-
   return (
     <>
       <Navbar />
@@ -44,61 +28,20 @@ export default function Index() {
           <div className="sh-frame sh-hero-layout">
             <div className="sh-intro">
               <h1 id="home-heading">Encontre um técnico para <em>sua máquina.</em></h1>
-              <p>Contrate assistência para impressão, corte e acabamento. Escolha o profissional e acompanhe o serviço pelo Instalei.</p>
-              <Link className="sh-inline" to={isClient ? '/cliente/servicos' : areas[area].home}>
-                <ClipboardList size={18} aria-hidden="true" />
-                {isClient ? 'Acompanhar meu chamado' : 'Acessar meu painel'}
-              </Link>
+              <p>Compare as especialidades dos técnicos cadastrados na sua região, peça um orçamento e acompanhe o atendimento.</p>
             </div>
             <div className="sh-hero-photo">
               <img src="/fotografia/manutencao.webp" width="900" height="780" fetchPriority="high"
                 alt="Técnico ajustando os componentes internos de uma máquina na oficina" />
             </div>
-            <form className="sh-finder" onSubmit={find} aria-label="Buscar assistência técnica">
-              <label className="sh-field">
-                <span>Qual é o equipamento?</span>
-                <span className="sh-control">
-                  <Settings2 size={19} aria-hidden="true" />
-                  <select name="equipamento" defaultValue="">
-                    <option value="">Qualquer equipamento</option>
-                    {equipmentCategories.map((group) => (
-                      <optgroup key={group.id} label={familyLabels[group.id] ?? group.label}>
-                        {group.types.map((type) => (
-                          <option key={type} value={type}>{equipmentTypeLabels[type]}</option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                  <ChevronDown className="sh-chevron" size={16} aria-hidden="true" />
-                </span>
-              </label>
-              <label className="sh-field">
-                <span>Em qual cidade?</span>
-                <span className="sh-control">
-                  <MapPin size={19} aria-hidden="true" />
-                  <input name="cidade" maxLength={100} autoComplete="address-level2" placeholder="Digite a cidade" />
-                </span>
-              </label>
-              <button className="sh-button sh-search" type="submit"><Search size={20} aria-hidden="true" /> Buscar técnicos</button>
-            </form>
           </div>
         </section>
 
         <div className="sh-frame">
-          <nav className="sh-families" aria-label="Buscar técnicos por família de equipamento">
-            <span>Buscar por família</span>
-            {equipmentCategories.map((g) => (
-              <Link key={g.id} to={'/encontrar-tecnico?categoria=' + g.id}>{familyLabels[g.id] ?? g.label}</Link>
-            ))}
-          </nav>
-          {area && (
-            <nav className="sh-account" aria-label={'Atalhos do ' + areas[area].label}>
-              <strong>{areas[area].label}</strong>
-              {homeShortcuts[area].map(({ to, label, icon: Icon }) => (
-                <Link className="sh-inline" to={to} key={to}><Icon size={17} aria-hidden="true" />{label}</Link>
-              ))}
-            </nav>
-          )}
+          <div className="sh-tools">
+            <AssistanceFinder />
+            <HomeAccess area={area} />
+          </div>
 
           <section className="sh-how" aria-labelledby="how-heading">
             <div className="sh-section-head">
