@@ -38,7 +38,12 @@ const UnifiedLogin = () => {
   const { login, userType, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
-  const { state, search } = useLocation();
+  const { state, search, hash } = useLocation();
+  const query = new URLSearchParams(search);
+  const fragment = new URLSearchParams(hash.slice(1));
+  const confirmationError = query.get('confirmed') === 'true' &&
+    [query, fragment].some(params => ['error', 'error_code', 'error_description'].some(key => params.has(key)));
+  const expiredLink = [query, fragment].some(params => params.get('error_code') === 'otp_expired');
   const googleMessages: Record<string, string> = {
     cancelled: 'Você cancelou a entrada pelo Google. Para continuar, escolha uma conta ou entre por e-mail.',
     expired: 'Sua tentativa de entrada pelo Google expirou. Toque em Continuar com Google para começar de novo.',
@@ -86,12 +91,14 @@ const UnifiedLogin = () => {
   };
 
   async function resendConfirmation() {
+    if (isLoading || !(await form.trigger('email'))) return;
+    const email = form.getValues('email').trim().toLowerCase();
     setIsLoading(true);
     try {
-      const { error } = await supabase.auth.resend({ type: 'signup', email: pendingEmail, options: { emailRedirectTo: window.location.origin + '/login?confirmed=true' } });
+      const { error } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: window.location.origin + '/login?confirmed=true' } });
       if (error) throw error;
       setResent(true);
-      setProblem('Reenvio solicitado. Confira a caixa de entrada e o spam.');
+      setProblem('');
     } catch {
       setProblem('Não foi possível reenviar agora. Aguarde alguns minutos e tente novamente.');
     } finally {
@@ -105,13 +112,16 @@ const UnifiedLogin = () => {
           <h1>Entrar no Instalei</h1>
           <p>{requestedLabel ? <>Entre para continuar em <strong>{requestedLabel}</strong>.</> : 'Acesse seu painel com a sua conta.'}</p>
         </header>
-        {new URLSearchParams(search).get('confirmed') === 'true' && <p className="account-note" role="status">Se você já confirmou seu e-mail, entre com a senha do cadastro.</p>}
-                {googleMessage && <p role="alert" className="ux-notice">{googleMessage}</p>}
+        {confirmationError && !resent && !problem && <p role="alert" className="ux-notice">
+          {expiredLink ? 'Este link expirou ou já foi usado. Tente entrar. Se a confirmação continuar pendente, solicite outro e-mail.'
+            : 'O Instalei não conseguiu concluir a confirmação pelo link. Informe seu e-mail abaixo para receber uma nova confirmação.'}
+        </p>}
+        {googleMessage && <p role="alert" className="ux-notice">{googleMessage}</p>}
         <GoogleLoginButton returnTo={requested} />
         <p className="account-divider">ou entre com e-mail</p>
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">{problem&&<p role="alert" className="ux-notice">{problem}</p>}
-                  {pendingEmail && <Button type="button" variant="outline" disabled={isLoading || resent} onClick={resendConfirmation}>{resent ? 'Reenvio solicitado' : 'Reenviar confirmação'}</Button>}
+
                   
                   {/* Email */}
                   <FormField
@@ -129,13 +139,19 @@ const UnifiedLogin = () => {
                             autoComplete="username"
                             placeholder="seu@email.com" 
                             className="h-12"
-                            {...field} 
+                            {...field}
+                            onChange={event => { field.onChange(event); setResent(false); setPendingEmail(''); setProblem(''); }}
                           />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
+
+                  {(pendingEmail || confirmationError) && <div>
+                    <Button type="button" variant="outline" disabled={isLoading || resent} onClick={resendConfirmation}>Reenviar confirmação</Button>
+                    {resent && <p role="status" className="account-note">Reenvio solicitado. Abra a mensagem mais recente na caixa de entrada ou no spam.</p>}
+                  </div>}
 
                   {/* Senha */}
                   <FormField
