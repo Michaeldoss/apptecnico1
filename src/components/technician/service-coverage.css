@@ -1,0 +1,7 @@
+.coverage-settings { scroll-margin-top: 6rem; }
+.coverage-settings > p { margin-block: .5rem 1.25rem; }
+.coverage-settings .coverage-states { display: flex; flex-wrap: wrap; gap: .45rem; border: 1px solid #ccd7e3; border-radius: .75rem; padding: .8rem; }
+.coverage-states legend { font-weight: 700; padding-inline: .35rem; }
+.coverage-settings .coverage-states label { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; padding: .35rem .6rem; border: 1px solid #c6d1dd; border-radius: .45rem; cursor: pointer; }
+.coverage-settings .coverage-states input { width: 1rem; height: 1rem; min-height: 0; margin: 0; }
+.coverage-states label:has(:checked) { background: #e2f2ee; border-color: #397065; color: #144b41; }

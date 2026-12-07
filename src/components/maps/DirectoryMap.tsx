@@ -1,3 +1,4 @@
+import { coverageText, travelText } from '@/lib/service-coverage';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { groupMapBubbles, type DirectoryWindow } from '@/lib/map-bubbles';
@@ -38,6 +39,7 @@ export default function DirectoryMap({locations, visible, mapWindow, setMapWindo
     const count = members.length;
     const caption = count===1 ? first.tech.nome || 'Técnico' : count+' técnicos';
     const labels = members.slice(0,5).map(({tech}) => (tech.nome || 'Técnico')+' · '+ratingText(tech.stars,tech.reviews_count));
+    if(count===1) labels.push(coverageText(first.tech),travelText(first.tech,locations.destination));
     if (count>5) labels.push('Mais '+(count-5)+' na lista.');
     const regional = members.every(row=>row.regional);
     if (regional && members.every(row=>row.tech.cidade===first.tech.cidade)) labels.push('Referência municipal: '+first.tech.cidade);
@@ -53,9 +55,11 @@ export default function DirectoryMap({locations, visible, mapWindow, setMapWindo
     wasVisible.current=!!selected;
   },[active,selected,visit]);
   const atPin = selected ? groups.find(group => group.members[0].tech.id===selected)?.members : undefined;
-  const nearby = atPin ?? visible.slice(0,limit);
+  const localIds=new Set(visible.map(row=>row.tech.id));
+  const available=locations.destination ? [...visible,...rows.filter(row=>!localIds.has(row.tech.id))] : visible;
+  const nearby = atPin ?? available.slice(0,limit);
   const ResultsContainer = inline && !atPin ? 'details' : 'div';
-  const pending = loading || lookup.isPending || !mapWindow;
+  const pending = loading || lookup.isPending || (locations.byPoint && locations.borders.isPending) || !mapWindow;
   const expandControl = inline ? <button type="submit" form="busca-assistencia-form" value="ampliar" className="map-expand-control">
     <Maximize2 size={16} aria-hidden="true"/> Ampliar mapa
   </button> : enlarged ? <button type="button" className="ux-secondary" onClick={()=>
@@ -70,6 +74,10 @@ export default function DirectoryMap({locations, visible, mapWindow, setMapWindo
     {!origin && city && lookup.isSuccess && (candidates.length>1
       ? <div className="map-location-message">Qual estado de {city}? {candidates.map(c=><button key={c.state} className="ux-secondary" onClick={()=>chooseState(c.state)}>{c.state}</button>)}</div>
       : <p className="map-location-message" role="status">Cidade não localizada. Confira o nome e a UF, informe o CEP ou use sua localização.</p>)}
+    {locations.byPoint && !locations.borders.isPending && <p className="map-location-message" role="status">{locations.borders.isError
+      ? <>Não foi possível identificar o estado. <button type="button" className="ux-link" onClick={()=>void locations.borders.refetch()}>Tentar novamente</button></>
+      : locations.destination?.city ? locations.destination.city+' / '+locations.destination.state : locations.destination?.state ? locations.municipalities.isPending ? 'Identificando o município do ponto escolhido…' : 'Para incluir coberturas municipais, informe a cidade e a UF na busca.' : 'Ponto fora da área identificada no Brasil. Confira a cidade e a UF.'}</p>}
+    {!city && !origin && locations.destination?.state && <p className="map-location-message">Informe a cidade para incluir técnicos com atendimento municipal ou por raio.</p>}
     {lookup.isError && <p role="alert">Não foi possível localizar os municípios. <button className="ux-link" onClick={()=>void lookup.refetch()}>Tentar novamente</button></p>}
     <div className="directory-map-body">
       <Suspense fallback={<p role="status">Abrindo mapa…</p>}>
@@ -86,23 +94,25 @@ export default function DirectoryMap({locations, visible, mapWindow, setMapWindo
           }}/>
       </Suspense>
       <aside className="directory-map-key" aria-label="Profissionais e legenda do mapa">
-        {(!inline || atPin) && <h3>{atPin?'Técnicos neste balão':'Técnicos nesta área'}</h3>}
-        {pending?<p role="status">Localizando técnicos…</p>:failed?<p role="alert">Falha ao atualizar os técnicos.</p>:!visible.length?
-          <p role="status">{pins.length?'Nenhum técnico nesta área. Afaste ou mova o mapa.':'Nenhum técnico com localização publicada para esta busca.'}</p>:null}
+        {(!inline || atPin) && <h3>{atPin?'Técnicos neste balão':locations.destination?'Quem atende este local':'Técnicos nesta área'}</h3>}
+        {pending?<p role="status">Localizando técnicos…</p>:failed?<p role="alert">Falha ao atualizar os técnicos.</p>:!available.length?
+          <p role="status">{locations.destination?'Nenhum técnico com cobertura confirmada para esta busca.':pins.length?'Nenhum técnico nesta área. Afaste ou mova o mapa.':'Nenhum técnico com localização publicada para esta busca.'}</p>:null}
         {!inline && !pending && !failed && visible.length>0 && <p role="status">{visible.length} {visible.length===1?'profissional na área visível':'profissionais na área visível'}</p>}
         {nearby.length>0 && <ResultsContainer key={atPin ? selected : 'resultados'} className="map-result-details">
-          {inline && !atPin && <summary>{visible.length} {visible.length===1?'técnico nesta área':'técnicos nesta área'}</summary>}
+          {inline && !atPin && <summary>{available.length} {available.length===1?'técnico':'técnicos'} {locations.destination?'para este local':'nesta área'}</summary>}
           {origin && <p>Distâncias aproximadas em linha reta.</p>}
-          <ol className="map-shortlist">{nearby.map(({tech,regional,distance})=><li key={tech.id}>
+          <ol className="map-shortlist">{nearby.map(({tech,regional,distance,point})=><li key={tech.id}>
           <strong>{tech.nome || 'Técnico'}</strong>
           <span>{[tech.cidade,tech.estado].filter(Boolean).join(' / ')}{distance!==null && ' · '+km.format(distance)+' km'}
             {regional && ' · referência municipal'}</span>
-          {!atPin && <button type="button" className="ux-link" onClick={()=>selectPin(tech.id)}>Ver no mapa</button>}
+          <span>{coverageText(tech)} · {travelText(tech,locations.destination)}</span>
+          {!localIds.has(tech.id) && <small>{point ? 'Atende este local a partir de outra área do mapa' : 'Base sem localização publicada'}</small>}
+          {!atPin && localIds.has(tech.id) && <button type="button" className="ux-link" onClick={()=>selectPin(tech.id)}>Ver no mapa</button>}
           <ProfileLink role="tecnico" id={tech.id} mean={tech.stars} count={tech.reviews_count}/>
-          <Link className="ux-link" to={requestUrl(tech.id,'orcamento')}>Pedir orçamento</Link>
+          <Link className="ux-link" to={requestUrl(tech.id,'orcamento')} state={locations.byPoint?{serviceOrigin:origin}:undefined}>Pedir orçamento</Link>
         </li>)}</ol>
         {atPin ? <button className="ux-link" onClick={()=>selectPin()}>Voltar aos resultados</button> :
-          visible.length>limit && <button className="ux-link" onClick={()=>setLimit(limit+5)}>Ver mais técnicos</button>}
+          available.length>limit && <button className="ux-link" onClick={()=>setLimit(limit+5)}>Ver mais técnicos</button>}
         </ResultsContainer>}
         {canPublish && <Link className="ux-link" to="/tecnico/perfil#base-de-atendimento">Configurar minha base</Link>}
         {!inline && <a className="ux-link" href="#filtros-tecnicos" onClick={event=>{

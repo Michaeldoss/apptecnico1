@@ -1,3 +1,5 @@
+import ServiceCoverage from '@/components/technician/ServiceCoverage';
+import { servicePoint } from '@/lib/service-location';
 import { SocialCard } from '@/components/reputation/Reputation';
 import FormAutofill from '@/components/address/FormAutofill';
 import { readContactDraft, type ScoreContact } from '@/components/verification/profileScore';
@@ -183,7 +185,10 @@ export default function AccountProfile({ area }: { area: Area }) {
         </form>
       )}
       {area === 'tecnico' && id && p && 'latitude' in p && (
-        <ServiceBase key={id} id={id} latitude={p.latitude} longitude={p.longitude}/>
+        <>
+          <ServiceCoverage key={id} id={id} city={p.cidade} uf={p.estado} hasBase={!!servicePoint(p.latitude,p.longitude)}/>
+          <ServiceBase key={id+'-base'} id={id} latitude={p.latitude} longitude={p.longitude}/>
+        </>
       )}
       {area === 'tecnico' && (
         <details className="ux-overview">

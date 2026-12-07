@@ -1,3 +1,4 @@
+import { servicePoint, type MapOrigin } from '@/lib/service-location';
 import FormAutofill from '@/components/address/FormAutofill';
 import ReceivingBank from '@/components/payments/ReceivingBank';
 import ServiceMediation from '@/components/service-orders/ServiceMediation';
@@ -9,6 +10,7 @@ import {
   TechnicianSelect,
   chooseLater,
   useOrderTechnicians,
+  useOrderCoverage,
 } from '@/components/service-orders/OrderTechnician';
 import OrderDocuments from '@/components/service-orders/OrderDocuments';
 import OrderFinance from '@/components/service-orders/OrderFinance';
@@ -21,7 +23,7 @@ import { canCancel, orderStatuses, quoteClosed } from '@/lib/service-workflow';
 import VisitFee from '@/components/service-orders/VisitFee';
 import OrderQuote from '@/components/service-orders/OrderQuote';
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, ClipboardList, MapPin, Plus } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -58,7 +60,12 @@ export function OrderRequest() {
   const directory = useOrderTechnicians();
   const [changedTech, setChangedTech] = useState<string | null>(null);
   const choice = changedTech ?? params.get('tecnico') ?? '';
-  const provider = directory.data?.find((t) => t.id === choice && t.id !== user?.id);
+  const [serviceCity,setServiceCity]=useState(params.get('cidade') ? [params.get('cidade'),params.get('estado')].filter(Boolean).join('/') : '');
+  const fromMap=useLocation().state?.serviceOrigin as MapOrigin | undefined;
+  const mapPoint=fromMap?.point && servicePoint(fromMap.point[0],fromMap.point[1]);
+  const [usePoint,setUsePoint]=useState(!!mapPoint);
+  const {options,destination}=useOrderCoverage(directory,serviceCity,usePoint && mapPoint ? fromMap : undefined);
+  const provider = options.find((t) => t.id === choice && t.id !== user?.id);
   const requested = params.get('equipamento') ?? params.get('equipment') ?? '';
   const [machineEdit, setMachineEdit] = useState<string | null>(null);
   const machineQuery = useQuery({
@@ -92,7 +99,9 @@ export function OrderRequest() {
     const f = new FormData(e.currentTarget);
     const subject = String(f.get('title')).trim(),
       description = String(f.get('description')).trim(),
-      place = String(f.get('address')).trim();
+      street = String(f.get('address') ?? '').trim(),
+      municipality = destination?.city ? destination.city + '/' + destination.state : serviceCity.trim(),
+      place = [street,usePoint && mapPoint ? 'Ponto escolhido no mapa ('+mapPoint.map(n=>n.toFixed(5)).join(' / ')+')' : '',municipality].filter(Boolean).join(', ');
     if (!subject || description.length < 10 || !place) {
       setProblem(
         'Informe o assunto, a cidade ou endereço e descreva a necessidade em pelo menos 10 caracteres.',
@@ -224,18 +233,23 @@ export function OrderRequest() {
             placeholder="O que a máquina está fazendo? Quando começou?"
           />
         </label>
+        {mapPoint && <label className="tech-later ux-wide"><input type="checkbox" checked={usePoint} onChange={e=>setUsePoint(e.target.checked)}/> Usar o ponto que selecionei no mapa como local da visita</label>}
         <label>CEP do atendimento <small>opcional</small><input name="cep" autoComplete="postal-code" maxLength={9} inputMode="numeric"/></label>
-        <FormAutofill cep="cep" address={false} fields={{local:'address'}}/>
+        <FormAutofill cep="cep" address={false} fields={{endereco:'address',cidade:'serviceCity',estado:'serviceState'}}
+          onFilled={form=>{const data=new FormData(form);setUsePoint(false);setServiceCity([data.get('serviceCity'),data.get('serviceState')].filter(Boolean).join('/'));}}/>
+        <input type="hidden" name="serviceState"/>
+        <label>Cidade e UF do atendimento<input name="serviceCity" autoComplete="address-level2" placeholder="Ex.: Joinville/SC" required
+          value={serviceCity} onChange={e=>{setUsePoint(false);setServiceCity(e.target.value);}} maxLength={120}/></label>
         <label>
-          Cidade ou endereço do serviço
-          <input name="address" autoComplete="street-address" maxLength={260} required />
+          Rua e número do serviço <small>opcional</small>
+          <input name="address" autoComplete="street-address" maxLength={135} />
         </label>
         <label>
           Data de preferência <small>opcional</small>
           <input name="day" type="date" min={today()} />
         </label>
         <TechnicianSelect
-          directory={directory}
+          directory={directory} eligible={options} destination={destination}
           client={user?.id ?? ''}
           value={provider?.id ?? (choice === chooseLater ? chooseLater : '')}
           onChange={setChangedTech}
@@ -382,7 +396,7 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
               )}
               <p className="whitespace-pre-line">{order.descricao}</p>
               {needsTechnician(order) && user && (
-                <AssignOrderTechnician key={order.id} orderId={order.id} client={user.id} />
+                <AssignOrderTechnician key={order.id} orderId={order.id} client={user.id} address={order.endereco_servico} />
               )}
               <dl>
                 {order.tecnico_id && (

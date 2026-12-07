@@ -21,3 +21,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Limites estaduais aproximados para consultas por coordenadas. Fonte: CodeGeo, via https://github.com/codeforgermany/click_that_hood/blob/main/public/data/brazil-states.geojson
+Limites municipais consultados por UF: https://raw.githubusercontent.com/tbrugz/geodata-br/56dca53e56a8082a2d388c9b7f0464c708f6e5d9/geojson/ (Geodata BR).

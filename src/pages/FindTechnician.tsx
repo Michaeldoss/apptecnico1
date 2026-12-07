@@ -1,3 +1,4 @@
+import { coverageText, travelText } from '@/lib/service-coverage';
 import { ProfileLink } from '@/components/reputation/Reputation';
 import FormAutofill from '@/components/address/FormAutofill';
 import { useMemo, useState } from 'react';
@@ -59,7 +60,6 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
     const text = searchText([t.nome, t.cidade, t.estado, ...specs].join(' '));
     return (
       (!query || text.includes(searchText(query))) &&
-      (!!city || !state || t.estado === state) &&
       (!equipment || matchesEquipment(specs, equipment)) &&
       (!group || group.types.some((type) => matchesEquipment(specs, type))) &&
       (!specialty ||
@@ -77,7 +77,7 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
   const [allRegions,setAllRegions] = useState(false);
   const visible = locations.rows.flatMap(row => row.point && mapWindow && withinArea(row.point,mapWindow.area)
     ? [{...row,point:row.point}] : []);
-  const matches = allRegions ? locations.rows : visible;
+  const matches = locations.destination || allRegions ? locations.rows : visible;
   function chooseState(uf:string) {
     const next=new URLSearchParams(params);
     next.set('cidade',locations.city);
@@ -108,6 +108,8 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
   };
   const requestUrl = (id: string, type: string) => {
     const request = new URLSearchParams({tecnico: id, tipo: type});
+    if(locations.destination?.city) request.set('cidade',locations.destination.city);
+    if(locations.destination?.state) request.set('estado',locations.destination.state);
     if (equipment) request.set('equipamento', equipment);
     return '/cliente/solicitar-servico?' + request;
   };
@@ -130,6 +132,7 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
           </p>
         </div>
       </div>
+      <p>{coverageText(t)} · {travelText(t,locations.destination)}</p>
       <ProfileLink role="tecnico" id={t.id} mean={t.stars} count={t.reviews_count}/>
       <div className="ux-tags">
         {(t.especialidades ?? []).map((spec) => (
@@ -141,13 +144,13 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
       <div className="ux-inline">
         <Link
           className="ux-primary"
-          to={requestUrl(t.id, 'orcamento')}
+          to={requestUrl(t.id, 'orcamento')} state={locations.byPoint?{serviceOrigin:locations.origin}:undefined}
         >
           Pedir orçamento
         </Link>
         <Link
           className="ux-link"
-          to={requestUrl(t.id, 'visita')}
+          to={requestUrl(t.id, 'visita')} state={locations.byPoint?{serviceOrigin:locations.origin}:undefined}
         >
           Solicitar visita
         </Link>
@@ -249,10 +252,10 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false}
                 : matches.length
                   ? matches.length +
                     ' ' +
-                    (matches.length === 1 ? 'técnico encontrado' : 'técnicos encontrados') + (allRegions ? ' em todas as regiões' : ' nesta área')
-                  : allRegions ? 'Nenhum técnico encontrado com esses filtros.' : 'Nenhum técnico nesta área do mapa.'}
+                    (matches.length === 1 ? 'técnico encontrado' : 'técnicos encontrados') + (locations.destination ? ' para o local consultado' : allRegions ? ' em todas as regiões' : ' nesta área')
+                  : locations.destination ? 'Nenhum técnico com cobertura confirmada para esta pesquisa.' : allRegions ? 'Nenhum técnico encontrado com esses filtros.' : 'Nenhum técnico nesta área do mapa.'}
           </p>
-          {(allRegions || locations.rows.length>matches.length) && <button className="ux-link"
+          {!locations.destination && (allRegions || locations.rows.length>matches.length) && <button className="ux-link"
             onClick={()=>setAllRegions(!allRegions)}>{allRegions?'Mostrar só esta área':'Ver todos os técnicos compatíveis'}</button>}
           {Array.from(params.keys()).some((k) => k in names) && (
             <button

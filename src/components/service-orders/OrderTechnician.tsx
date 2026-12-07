@@ -1,3 +1,6 @@
+import type { MapOrigin } from '@/lib/service-location';
+import { useNearbyDirectory } from '@/components/maps/useNearbyDirectory';
+import { orderMapOrigin, orderCity, type Destination } from '@/lib/service-coverage';
 import { TechnicianSearch } from './TechnicianSearch';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,7 +13,7 @@ export async function loadOrderTechnicians() {
   for (let offset = 0; ; offset += 500) {
     const { data, error } = await supabase
       .from('tecnicos_reputacao')
-      .select('id,nome,cidade,estado,latitude,longitude,especialidades,foto_perfil_url,verificado,stars,reviews_count')
+      .select('id,nome,cidade,estado,latitude,longitude,especialidades,foto_perfil_url,verificado,stars,reviews_count,cobertura_modo,cobertura_estados,cobertura_raio_km,deslocamento_modo,deslocamento_gratis_km')
       .eq('ativo', true)
       .order('nome')
       .order('id')
@@ -55,23 +58,31 @@ export function useOrderTechnicians(live = false, onConnection?: (connected: boo
 }
 
 type Directory = ReturnType<typeof useOrderTechnicians>;
+export function useOrderCoverage(directory:Directory, address:string, point?:MapOrigin) {
+  const region=orderCity(address);
+  const locations=useNearbyDirectory(directory.data ?? [],region.city,region.state,undefined,point);
+  return {options:locations.destination?.state && (locations.destination?.city || point) ? locations.rows.map(row=>row.tech) : [],destination:locations.destination};
+}
 type SelectProps = {
   directory: Directory;
+  eligible: Awaited<ReturnType<typeof loadOrderTechnicians>>;
+  destination?: Destination;
   client: string;
   value: string;
   onChange: (value: string) => void;
   allowLater?: boolean;
 };
 
-export function TechnicianSelect({ directory, client, value, onChange, allowLater }: SelectProps) {
+export function TechnicianSelect({ directory, eligible, destination, client, value, onChange, allowLater }: SelectProps) {
   const options = useMemo(
-    () => directory.data?.filter((t) => t.id !== client) ?? [],
-    [directory.data, client],
+    () => eligible.filter((t) => t.id !== client),
+    [eligible, client],
   );
   return (
     <>
-      {directory.isSuccess && (
-        <TechnicianSearch options={options} client={client} value={value} onChange={onChange} />
+      {!destination?.state && <p className="ux-wide" role="status">Informe a cidade e a UF do atendimento para consultar os técnicos disponíveis.</p>}
+      {directory.isSuccess && destination?.state && (
+        <TechnicianSearch destination={destination} options={options} client={client} value={value} onChange={onChange} />
       )}
       {allowLater && (
         <label className="tech-later ux-wide">
@@ -95,7 +106,7 @@ export function TechnicianSelect({ directory, client, value, onChange, allowLate
           Carregando técnicos…
         </p>
       ) : (
-        !options.length && (
+        destination?.state && !options.length && (
           <p className="ux-wide" role="status">
             Nenhum técnico disponível agora.{' '}
             <button type="button" className="ux-link" onClick={() => void directory.refetch()}>
@@ -114,15 +125,22 @@ export function AssignedTechnician({ id }: { id: string }) {
   return <>{technician?.nome || (directory.isPending ? 'Consultando…' : 'Técnico vinculado')}</>;
 }
 
-export function AssignOrderTechnician({ orderId, client }: { orderId: string; client: string }) {
+export function AssignOrderTechnician({ orderId, client, address }: { orderId: string; client: string; address:string }) {
   const directory = useOrderTechnicians();
   const cache = useQueryClient();
+  const original=orderCity(address ?? '');
+  const [municipality,setMunicipality]=useState([original.city,original.state].filter(Boolean).join('/'));
+  const originalLookup=useOrderCoverage(directory,address ?? '');
+  const hasMunicipality=!!originalLookup.destination?.city;
+  const fixedPoint=useMemo(()=>orderMapOrigin(address ?? ''),[address]);
+  const {options,destination}=useOrderCoverage(directory,hasMunicipality?address:municipality,fixedPoint);
   const [selection, setSelection] = useState('');
+  const eligible=options.some(t=>t.id===selection && t.id!==client);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || !selection) return;
+    if (busy || !eligible) return;
     setBusy(true);
     setProblem('');
     try {
@@ -149,8 +167,9 @@ export function AssignOrderTechnician({ orderId, client }: { orderId: string; cl
       <h3>Escolher técnico para este chamado</h3>
       <p>Seu pedido está salvo. Escolha quem vai recebê-lo no painel de atendimentos.</p>
       <form className="ux-form" onSubmit={submit}>
+        <label>Cidade e UF do atendimento<input value={municipality} readOnly={hasMunicipality} placeholder="Ex.: Joinville/SC" onChange={e=>{setMunicipality(e.target.value);setSelection('');}} required/></label>
         <TechnicianSelect
-          directory={directory}
+          directory={directory} eligible={options} destination={destination}
           client={client}
           value={selection}
           onChange={setSelection}
@@ -158,7 +177,7 @@ export function AssignOrderTechnician({ orderId, client }: { orderId: string; cl
         <div className="ux-inline ux-wide">
           <button
             className="ux-primary"
-            disabled={busy || !directory.data?.some((t) => t.id === selection)}
+            disabled={busy || !eligible}
           >
             {busy ? 'Encaminhando…' : 'Encaminhar chamado'}
           </button>

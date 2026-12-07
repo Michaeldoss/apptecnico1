@@ -1,3 +1,4 @@
+import { coverageText, travelText } from '@/lib/service-coverage';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -116,6 +117,16 @@ function ProfileEditor({profile,role,refresh}:{profile:SocialProfile;role:Reputa
     <button className="ux-secondary" disabled={busy}>{busy?'Salvando…':'Salvar apresentação'}</button>
     {msg && <p role="status">{msg}</p>}</form></details>;
 }
+function PublicCoverage({id}:{id:string}) {
+  const query=useQuery({queryKey:['service-coverage',id],queryFn:async()=>{
+    const {data,error}=await supabase.from('cobertura_tecnicos').select('*').eq('tecnico_id',id).maybeSingle();
+    if(error) throw error;
+    return data;
+  }});
+  if(!query.data) return null;
+  return <div><h3>Área de atendimento</h3><p>{coverageText(query.data)}</p>
+    <p>{travelText({...query.data,cidade:null,estado:null,latitude:null,longitude:null})}</p></div>;
+}
 export function SocialCard({role,id,compact=false}:{role:ReputationRole;id:string;compact?:boolean}) {
   const {user}=useAuth();
   const cache=useQueryClient();
@@ -140,6 +151,7 @@ export function SocialCard({role,id,compact=false}:{role:ReputationRole;id:strin
     {owner && role==='loja' && <StorefrontEditor profile={p} refresh={refresh}/>}
     {compact ? <><Link className="rep-link" to={profileUrl(role,id)}>Ver perfil e comentários <ChevronRight size={15}/></Link>
       {p.rows[0]?.body && <blockquote>{p.rows[0].body}</blockquote>}</>:<>
+      {role==='tecnico' && <PublicCoverage id={id}/>}
       {role==='tecnico' && !owner && <Link className="ux-primary" to={'/cliente/solicitar-servico?tipo=orcamento&tecnico='+id}>Pedir orçamento</Link>}
       {role==='loja' && <Link className="ux-primary" to={'/marketplace?loja='+id}>Ver produtos da loja</Link>}
       {owner && role!=='loja' && <ProfileEditor role={role} profile={p} refresh={refresh}/>}

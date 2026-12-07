@@ -1,3 +1,4 @@
+import type { Coverage } from '@/lib/service-coverage';
 import type { StorefrontStyle, SocialProfile, ReviewOrder, ReviewFlag } from '@/types/reputation';
 import type { MarketOffer, MarketRequest, CheckoutDetail } from '@/lib/marketplace';
 import type { MediationCase, MediationEntry } from '@/types/mediation'
@@ -20,6 +21,7 @@ export type Database = {
   }
   public: {
     Tables: {
+      cobertura_tecnicos: { Row: Coverage & {tecnico_id:string}; Insert: Coverage & {tecnico_id:string}; Update: Partial<Coverage>; Relationships:[] }
       market_checkout_details: { Row: CheckoutDetail; Insert:never; Update:never; Relationships:[] }
       marketplace_questions: { Row: { id:string; shop_id:string; buyer_id:string; product_id:string; product_name:string; question:string; answer:string|null; created_at:string; answered_at:string|null }; Insert:never; Update:never; Relationships:[] }
       marketplace_requests: { Row: MarketRequest; Insert: never; Update: never; Relationships: [] }
@@ -1641,7 +1643,7 @@ export type Database = {
       }
     }
     Views: {
-      tecnicos_reputacao: {Row: Database["public"]["Views"]["tecnicos_public"]["Row"] & {stars:number|null; reviews_count:number}; Relationships:[]}
+      tecnicos_reputacao: {Row: Database["public"]["Views"]["tecnicos_public"]["Row"] & Partial<Coverage> & {stars:number|null; reviews_count:number}; Relationships:[]}
       marketplace_offer_types: { Row: { categoria: string; tipo_peca: string; tipo_busca: string }; Relationships: [] }
       marketplace_offers: { Row: MarketOffer; Relationships: [] }
       rastreio_os: {

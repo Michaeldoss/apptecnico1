@@ -13,7 +13,6 @@ import {
   PlusCircle, 
   Trash2,
   DollarSign,
-  MapPin,
   Save
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -41,8 +40,6 @@ const TechnicianExpensesConfig = () => {
   const [valorRefeicao, setValorRefeicao] = useState(40.00);
 
   // Configurações
-  const [raioAtendimentoKm, setRaioAtendimentoKm] = useState(50);
-  const [cobraDeslocamentoAcimaKm, setCobraDeslocamentoAcimaKm] = useState(10);
 
   // Despesas extras personalizadas
   const [despesasExtras, setDespesasExtras] = useState<DespesaExtra[]>([
@@ -85,8 +82,6 @@ const TechnicianExpensesConfig = () => {
       valorPassagemAviao,
       valorDiariaHospedagem,
       valorRefeicao,
-      raioAtendimentoKm,
-      cobraDeslocamentoAcimaKm,
       despesasExtras
     });
 
@@ -269,52 +264,6 @@ const TechnicianExpensesConfig = () => {
                   />
                   <span className="text-sm font-medium text-muted-foreground">/refeição</span>
                 </div>
-              </div>
-            </div>
-          </div>
-
-          <Separator />
-
-          {/* Configurações de Raio */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 mb-4">
-              <MapPin className="h-5 w-5 text-primary" />
-              <h3 className="text-lg font-bold text-foreground">Configurações de Atendimento</h3>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="raio-atendimento" className="text-foreground">
-                  Raio de Atendimento (KM)
-                </Label>
-                <Input
-                  id="raio-atendimento"
-                  type="number"
-                  min="0"
-                  value={raioAtendimentoKm}
-                  onChange={(e) => setRaioAtendimentoKm(Number(e.target.value))}
-                  className="border-2 border-border focus:border-primary"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Distância máxima que você atende
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="cobra-deslocamento" className="text-foreground">
-                  Cobrar deslocamento acima de (KM)
-                </Label>
-                <Input
-                  id="cobra-deslocamento"
-                  type="number"
-                  min="0"
-                  value={cobraDeslocamentoAcimaKm}
-                  onChange={(e) => setCobraDeslocamentoAcimaKm(Number(e.target.value))}
-                  className="border-2 border-border focus:border-primary"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Distância a partir da qual cobra deslocamento
-                </p>
               </div>
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { coverageText, travelText, type Destination, type Coverage } from '@/lib/service-coverage';
 import { ratingText } from '@/components/reputation/Reputation';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -9,7 +10,7 @@ import { searchText } from '@/lib/equipmentSearch';
 import { servicePoint, summarizeVisits, withinArea, type MapArea } from '@/lib/service-location';
 const ServiceAreaMap = lazy(() => import('@/components/maps/ServiceAreaMap'));
 
-type Option = {
+type Option = Partial<Coverage> & {
   stars: number|null; reviews_count:number;
   id: string;
   nome: string | null;
@@ -19,11 +20,11 @@ type Option = {
   latitude: number | null;
   longitude: number | null;
 };
-type Props = { options: Option[]; client: string; value: string; onChange: (id: string) => void };
+type Props = { destination?:Destination; options: Option[]; client: string; value: string; onChange: (id: string) => void };
 const label = (t: Option) =>
   [t.nome || 'Técnico', ratingText(t.stars,t.reviews_count), [t.cidade, t.estado].filter(Boolean).join('/')].filter(Boolean).join(' · ');
 
-export function TechnicianSearch({ options, client, value, onChange }: Props) {
+export function TechnicianSearch({ options, client, value, onChange, destination }: Props) {
   const [mode, setMode] = useState<'lista' | 'mapa' | 'anteriores'>('lista');
   const [search, setSearch] = useState('');
   const skills = (t: Option) =>
@@ -67,7 +68,7 @@ export function TechnicianSearch({ options, client, value, onChange }: Props) {
               <li key={t.id}>
                 <button type="button" aria-pressed={value === t.id} onClick={() => onChange(t.id)}>
                   <span>
-                    <strong>{t.nome || 'Técnico'}</strong><small>{ratingText(t.stars,t.reviews_count)}</small>
+                    <strong>{t.nome || 'Técnico'}</strong><small>{ratingText(t.stars,t.reviews_count)}</small><small>{coverageText(t)} · {travelText(t,destination)}</small>
                     <small>
                       {[[t.cidade, t.estado].filter(Boolean).join('/'), skills(t).join(' · ')]
                         .filter(Boolean)
