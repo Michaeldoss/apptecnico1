@@ -32,7 +32,7 @@ function CardBatch({items,reviews,performance}:CardListProps) {
     const base=[t.cidade,t.estado].filter(Boolean).join(' / ');
     const scope=t.cobertura_modo && coverageText(t);
     return <li key={t.id} className="ts-card">
-      <Link className="ts-card-link" to={profileUrl('tecnico',t.id)+(reviews?'#avaliacoes':'')}
+      <Link className="ts-card-link" to={profileUrl('tecnico',t.id)+(reviews?'?aba=avaliacoes':'')}
         aria-label={(reviews?'Ler avaliações de ':'Ver perfil de ')+name} aria-describedby={prefix+t.id}>
         <div className="ts-card-cover" aria-hidden="true"><img src={coverPhoto(t.id,skills)} alt="" loading="lazy"/></div>
         <div className="ts-card-body">

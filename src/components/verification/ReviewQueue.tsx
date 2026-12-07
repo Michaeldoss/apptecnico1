@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { documentLabel, extras, verificationError, type Category, type Review } from './model';
 
 export default function ReviewQueue({id}: {id: string}) {
+  const cache=useQueryClient();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
@@ -35,7 +36,7 @@ export default function ReviewQueue({id}: {id: string}) {
     try {
       const {error}=await supabase.rpc('decidir_documentos',{p_conta:row.conta,p_versao:row.versao,p_aprovar:approve,p_itens:approve?form.getAll('bonus').map(String):[],p_motivo:String(form.get('motivo')??'')});
       if(error) throw error;
-      await queue.refetch(); setNote(approve?'Identidade aprovada.':'Correção solicitada.');
+      await Promise.all([queue.refetch(),cache.invalidateQueries({queryKey:['social-profile']})]); setNote(approve?'Identidade aprovada.':'Correção solicitada.');
     } catch(err) {setNote(verificationError(err));} finally {setBusy(false);}
   }
   return <section className="id-review">

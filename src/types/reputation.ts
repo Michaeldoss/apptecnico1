@@ -8,7 +8,10 @@ export type StorefrontStyle = {
   title: string; tagline: string; color: string; align: 'left' | 'center' | 'right'; shape: 'round' | 'soft' | 'wide';
   height: number; size: number; zoom: number; x: number; y: number; coverZoom: number; coverX: number; coverY: number;
 };
+export type Training = {kind:'curso'|'certificado'; title:string; issuer:string; year:string};
 export interface SocialProfile {
+  training?:Training[]; checks?:{identity?:boolean;qualification?:boolean;registration?:boolean};
+  completed?:number; company?:string|null; distribution?:number[]|null;
   storefront?: {style: Partial<StorefrontStyle>; cover: string | null; baseLogo: string | null; revision: number};
   name: string; image: string | null; bio: string | null; since: string; city?: string; state?: string;
   about?: string; skills?: string[]; count: number; mean: number | null; rows: Review[];

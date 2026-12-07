@@ -1,7 +1,7 @@
-import TechnicianProfile from './TechnicianProfile';
-import { RatingStars, scoreLabel } from './TechnicianIdentity';
+import NetworkProfile from './NetworkProfile';
+import { RatingStars, scoreLabel, TechnicianRating } from './TechnicianIdentity';
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, MessageSquare, Star, UserRound } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -21,7 +21,9 @@ export function ratingText(mean: number | null, count: number) {
 }
 function useProfile(role: ReputationRole,id: string,offset=0,storefront=false) {
   const { user }=useAuth();
-  return useQuery({queryKey:['social-profile',user?.id ?? 'visitante',role,id,offset,storefront],enabled:!!id,staleTime:30000,queryFn:async()=>{
+  return useQuery({queryKey:['social-profile',user?.id ?? 'visitante',role,id,offset,storefront],enabled:!!id,staleTime:30000,
+    placeholderData:(old,last)=>last?.queryKey[1]===(user?.id ?? 'visitante') && last.queryKey[2]===role && last.queryKey[3]===id ? old : undefined,
+    queryFn:async()=>{
     const res=storefront ? await supabase.rpc('storefront_profile',{p_id:id,p_offset:offset}) : await supabase.rpc('social_profile',{p_role:role,p_id:id,p_offset:offset});
     if(res.error) throw res.error;
     return res.data;
@@ -33,6 +35,19 @@ export function ProfileLink({role,id,mean,count}:{role:ReputationRole;id:string;
 }
 export function Counterparty({role,id}:{role:ReputationRole;id:string}) {
   const profile=useProfile(role,id);
+  const location=useLocation();
+  if(role==='cliente'){
+    const p=profile.data;
+    if(profile.isPending) return <small role="status">Carregando perfil do cliente…</small>;
+    if(profile.isError) return <button type="button" className="ux-link" onClick={()=>void profile.refetch()}>Recarregar perfil do cliente</button>;
+    if(!p)return <small>Perfil do cliente indisponível para esta conta.</small>;
+    const comment=p.rows.find(r=>r.body?.trim());
+    return <Link className="np-client-reference" to={profileUrl(role,id)} state={{fromService:location.pathname+location.search}}>
+      <strong>{p.name || 'Cliente'}</strong><TechnicianRating mean={p.mean} count={p.count}/>
+      {comment && <span className="np-comment">“{comment.body}”</span>}
+      <span className="np-client-link">Ver perfil e avaliações do cliente <ChevronRight size={15}/></span>
+    </Link>;
+  }
   return <ProfileLink role={role} id={id} mean={profile.data?.mean} count={profile.data?.count}/>;
 }
 function feedback(error: unknown) {
@@ -99,7 +114,7 @@ function ReviewEntry({review,owner,onChange}:{review:Review;owner:boolean;onChan
     {msg && <p role="status">{msg}</p>}
   </article>;
 }
-function ProfileEditor({profile,role,refresh}:{profile:SocialProfile;role:ReputationRole;refresh:()=>Promise<unknown>}) {
+function ProfileEditor({profile,role,refresh,expanded=false}:{profile:SocialProfile;role:ReputationRole;expanded?:boolean;refresh:()=>Promise<unknown>}) {
   const [msg,setMsg]=useState(''),[busy,setBusy]=useState(false);
   async function save(e:FormEvent<HTMLFormElement>){
     e.preventDefault();if(busy)return;
@@ -111,7 +126,7 @@ function ProfileEditor({profile,role,refresh}:{profile:SocialProfile;role:Reputa
       if(error)throw error;await refresh();setMsg('Apresentação atualizada.');
     } catch(err){setMsg(feedback(err));}finally{setBusy(false);}
   }
-  return <details className="rep-editor"><summary>{role==='tecnico'?'Editar foto e apresentação':'Editar minha apresentação'}</summary><form onSubmit={save}>
+  return <details className="rep-editor" open={expanded || undefined}><summary>{role==='tecnico'?'Editar foto e apresentação':'Editar minha apresentação'}</summary><form onSubmit={save}>
     <label>Apresentação<textarea name="bio" aria-label="Apresentação" maxLength={320} defaultValue={profile.bio || ''} rows={3}/></label>
     <label>Foto de apresentação<input type="file" name="foto" accept="image/jpeg,image/png,image/webp"/></label>
     <label><input type="checkbox" name="limpar"/> Restaurar imagem padrão</label>
@@ -134,11 +149,11 @@ export function SocialCard({role,id,compact=false}:{role:ReputationRole;id:strin
   const reviewFeed=<>
       {!p.count && <p>A primeira avaliação aparece aqui depois de uma experiência registrada.</p>}
       {p.rows.map(r=><ReviewEntry key={r.id} review={r} owner={owner} onChange={refresh}/>)}
-      {(offset>0 || offset+15<p.count) && <div className="rep-tools"><button disabled={!offset} onClick={()=>setOffset(offset-15)}>Anteriores</button>
-      <button disabled={offset+15>=p.count} onClick={()=>setOffset(offset+15)}>Próximas</button></div>}
+      {(offset>0 || offset+15<p.count) && <div className="rep-tools"><button disabled={!offset || query.isPlaceholderData} onClick={()=>setOffset(offset-15)}>Anteriores</button>
+      <button disabled={offset+15>=p.count || query.isPlaceholderData} onClick={()=>setOffset(offset+15)}>Próximas</button></div>}
     </>;
-  if(role==='tecnico' && !compact) return <TechnicianProfile id={id} profile={p} owner={owner}
-    editor={owner && <ProfileEditor role={role} profile={p} refresh={refresh}/>} reviews={reviewFeed}/>;
+  if(role!=='loja' && !compact) return <NetworkProfile role={role} id={id} profile={p} owner={owner} refresh={refresh}
+    editor={owner && <ProfileEditor role={role} profile={p} refresh={refresh} expanded/>} reviews={reviewFeed}/>;
   return <section className="rep-profile" data-role={role}>{role==='loja'?<StoreHeader profile={p} compact={compact}/>:<header>
     {publicPhoto(p.image)?<img alt="" src={p.image!}/>:<span className="rep-avatar" aria-hidden="true">{p.name?.trim().slice(0,1) || <UserRound/>}</span>}
     <div><small>{names[role]} no Instalei</small><Title>{p.name || names[role]}</Title>
@@ -148,7 +163,7 @@ export function SocialCard({role,id,compact=false}:{role:ReputationRole;id:strin
     {!!p.skills?.length && <p>{p.skills.join(' · ')}</p>}
     {role==='cliente' && <small>Visível para você e para os profissionais e lojas com quem tem um chamado ou pedido.</small>}
     {owner && role==='loja' && <StorefrontEditor profile={p} refresh={refresh}/>}
-    {compact && owner && role==='tecnico' && <ProfileEditor role={role} profile={p} refresh={refresh}/>}
+    {compact && owner && role!=='loja' && <ProfileEditor role={role} profile={p} refresh={refresh}/>}
     {compact ? <><Link className="rep-link" to={profileUrl(role,id)}>Ver perfil e comentários <ChevronRight size={15}/></Link>
       {p.rows[0]?.body && <blockquote>{p.rows[0].body}</blockquote>}</>:<>
       {role==='loja' && <Link className="ux-primary" to={'/marketplace?loja='+id}>Ver produtos da loja</Link>}

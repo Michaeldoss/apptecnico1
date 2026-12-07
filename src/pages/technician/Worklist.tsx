@@ -1,4 +1,4 @@
-import { ProfileLink } from '@/components/reputation/Reputation';
+import { Counterparty } from '@/components/reputation/Reputation';
 import ServiceMediation from '@/components/service-orders/ServiceMediation';
 import AttendanceIssue from '@/components/service-orders/AttendanceIssue';
 import { orderTone } from '@/lib/status-tone';
@@ -128,7 +128,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
                 {!selected && <>
                 <span className="ux-status portal-status" data-tone={orderTone(o)}>{trackingState(o,'tecnico').label}</span>
                 <h2>{o.titulo}</h2>
-                {o.cliente_id && <ProfileLink role="cliente" id={o.cliente_id}/>}
+                {o.cliente_id && <Counterparty role="cliente" id={o.cliente_id}/>}
                 <p>
                   {o.endereco_servico} ·{' '}
                   {o.data_agendada && visitActive(o.status) ? new Date(o.data_agendada).toLocaleString('pt-BR') : 'Data a combinar'}

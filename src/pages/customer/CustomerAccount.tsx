@@ -66,7 +66,7 @@ export default function CustomerProfile() {
         .single();
       if (error) throw error;
       cache.setQueryData(key, data);
-      await Promise.all([cache.invalidateQueries({queryKey:['shipping-address',user.id]}), cache.invalidateQueries({queryKey:['identity-verification',user.id]})]);
+      await Promise.all([cache.invalidateQueries({queryKey:['social-profile']}),cache.invalidateQueries({queryKey:['shipping-address',user.id]}), cache.invalidateQueries({queryKey:['identity-verification',user.id]})]);
       setContactDraft(null);
       setFeedback('Alterações salvas.');
     } catch {

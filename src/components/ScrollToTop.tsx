@@ -2,8 +2,10 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 export function ScrollToTop() {
   const { pathname, hash } = useLocation();
+  // Older links to a social profile use the hash as a tab identifier.
+  const anchor = /^\/perfil\/(tecnico|cliente)\//.test(pathname) ? '' : hash;
   useEffect(() => {
-    let pendingAnchor = hash.slice(1);
+    let pendingAnchor = anchor.slice(1);
     if (!pendingAnchor) window.scrollTo(0, 0);
     const update = () => {
       if (pendingAnchor) {
@@ -26,6 +28,6 @@ export function ScrollToTop() {
     const root = document.getElementById('root');
     if (root) observer.observe(root, { childList: true, subtree: true, characterData: true });
     return () => observer.disconnect();
-  }, [pathname, hash]);
+  }, [pathname, anchor]);
   return null;
 }

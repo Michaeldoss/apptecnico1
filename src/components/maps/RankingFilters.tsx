@@ -59,8 +59,7 @@ export default function RankingFilters({params,onChange}:{params:URLSearchParams
     <button type="button" className="td-filter-trigger" aria-haspopup="dialog" onClick={open}>
       <SlidersHorizontal size={17} aria-hidden="true"/> Filtro {applied>0 && <span aria-label={applied+' critérios ativos'}>{applied}</span>}
     </button>
-    <dialog ref={dialog} className="td-dialog" aria-labelledby={title} onClose={()=>setDraft(null)}
-      onClick={event=>{if(event.target===dialog.current) dialog.current.close();}}>
+    <dialog ref={dialog} className="td-dialog" aria-labelledby={title} onClose={()=>setDraft(null)}>
       {draft && <form key={revision} onSubmit={submit}>
         <header><h2 id={title}>Filtrar técnicos</h2><button type="button" aria-label="Fechar filtros" onClick={()=>dialog.current?.close()}><X size={20}/></button></header>
         <div className="td-filter-body">

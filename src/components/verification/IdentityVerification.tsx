@@ -1,6 +1,6 @@
 import FormAutofill from '@/components/address/FormAutofill';
 import { useState, type FormEvent } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { FileCheck2, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -28,6 +28,7 @@ function readFile(file: File) {
 export default function IdentityVerification({ id, area, contact, contactDraft }: {
   id: string; area: Area; contact: ScoreContact; contactDraft: ScoreContact | null;
 }) {
+  const cache=useQueryClient();
   const info = useQuery({queryKey: ['identity-verification', id], queryFn: myVerification, staleTime: 0, retry: false});
   const data = info.data;
   const sheet = data?.ficha;
@@ -63,7 +64,7 @@ export default function IdentityVerification({ id, area, contact, contactDraft }
     try {
       const result = await fn();
       if (result.error) throw result.error;
-      await info.refetch();
+      await Promise.all([info.refetch(),cache.invalidateQueries({queryKey:['social-profile']})]);
       setIdentityDraft(null); setPerson(undefined); setConfirmEdit(false);
       setNotice(success);
     } catch (e) { setNotice(verificationError(e)); }

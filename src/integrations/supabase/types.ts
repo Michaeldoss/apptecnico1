@@ -1710,6 +1710,7 @@ export type Database = {
       storefront_save: {Args:{p_revision:number;p_style:StorefrontStyle;p_bio:string;p_logo:string | null;p_cover:string | null};Returns:undefined}
       technician_card_previews: {Args:{p_ids:string[]};Returns:import("@/types/reputation").TechnicianPreview[]}
       social_profile: {Args:{p_role:string;p_id:string;p_offset:number};Returns:SocialProfile | null}
+      save_profile_training: {Args:{p_items:import("@/types/reputation").Training[];p_previous:import("@/types/reputation").Training[]};Returns:undefined}
       social_save: {Args:{p_role:string;p_bio:string;p_photo:string | null};Returns:undefined}
       review_order: {Args:{p_context:string;p_id:string};Returns:ReviewOrder | null}
       review_submit: {Args:{p_context:string;p_id:string;p_score:number;p_body:string};Returns:undefined}

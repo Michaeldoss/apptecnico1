@@ -39,6 +39,7 @@ export default function Navbar({ area }: { area?: Area }) {
   const [search, setSearch] = useState(false);
   const [query, setQuery] = useState('');
   const returnFocus = useRef<HTMLButtonElement>(null);
+  const customerProfile = /^\/perfil\/cliente\/[^/]+\/?$/.test(pathname);
   const technicianProfile = /^\/perfil\/tecnico\/[^/]+\/?$/.test(pathname);
   const publicMenu = publicMenuFor(account);
   const groups = publicMenu;
@@ -264,7 +265,7 @@ export default function Navbar({ area }: { area?: Area }) {
             <ChevronRight size={13} />
             {technicianProfile && <><Link to="/encontrar-tecnico">Encontrar técnico</Link><ChevronRight size={13}/></>}
             <span aria-current="page">
-              {technicianProfile ? 'Perfil do técnico' : pathname.startsWith('/produto/') || pathname.startsWith('/marketplace/produto/')
+              {technicianProfile ? 'Perfil do técnico' : customerProfile ? 'Perfil do cliente' : pathname.startsWith('/produto/') || pathname.startsWith('/marketplace/produto/')
                 ? 'Anúncio de loja'
                 : pathname.startsWith('/store/product/')
                   ? 'Detalhes do produto'
