@@ -16,7 +16,7 @@ export default function UnifiedRegister({ role }: { role?: keyof typeof roles })
   const { state } = useLocation();
   const { isAuthenticated, userType } = useAuth();
   if (isAuthenticated && userType) return <Navigate to={destinationAfterLogin(userType, requestedPath(state?.from))} replace />;
-  if (role) return <AccountLayout photo={roles[role].photo}>
+  if (role) return <AccountLayout area={roles[role].area} photo={roles[role].photo}>
     <UserRegistrationForm key={role} userType={role} />
   </AccountLayout>;
   return <PublicLayout className="role-picker">

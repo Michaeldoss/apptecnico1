@@ -103,7 +103,7 @@ const Terms = () => {
   ];
 
   return (
-    <PublicLayout>
+    <PublicLayout section="ajuda">
       <PhotoHeading title="Termos de uso" description="Condições de uso da plataforma Instalei." photo="bancada"/>
 
       <div className="ux-legal">

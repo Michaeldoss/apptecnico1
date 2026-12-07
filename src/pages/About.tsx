@@ -3,7 +3,7 @@ import PublicLayout from '@/components/layout/PublicLayout';
 import PhotoHeading from '@/components/layout/PhotoHeading';
 export default function About() {
   return (
-    <PublicLayout>
+    <PublicLayout section="ajuda">
       <PhotoHeading
         title="Sobre o Instalei"
         description="Assistência técnica e peças para quem trabalha com impressão digital, corte e acabamento."

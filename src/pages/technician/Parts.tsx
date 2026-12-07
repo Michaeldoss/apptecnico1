@@ -23,15 +23,18 @@ const TechnicianParts = () => {
   return (
     <TechnicianLayout title="Controle de Peças e Estoque">
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div className="relative w-full max-w-sm">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="w-full max-w-sm">
+            <label htmlFor="part-search" className="mb-1 block font-semibold">Pesquisar peças</label>
+            <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
+            <Input id="part-search" type="search"
               placeholder="Buscar por nome, MCM, máquina..."
               className="pl-8"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
+            </div>
           </div>
           
           <Button onClick={() => setIsAddingPart(true)}>
@@ -41,7 +44,7 @@ const TechnicianParts = () => {
         </div>
 
         <Tabs defaultValue="inventory" className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList aria-label="Controle de peças" className="grid h-auto w-full grid-cols-2 sm:grid-cols-4">
             <TabsTrigger value="inventory">Estoque</TabsTrigger>
             <TabsTrigger value="alerts">Alertas</TabsTrigger>
             <TabsTrigger value="reports">Relatórios</TabsTrigger>

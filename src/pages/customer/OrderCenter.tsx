@@ -38,8 +38,8 @@ const statusName: Record<string, string> = {
   estornado: 'Estornado',
 };
 const date = (raw: string | null) => (raw ? new Date(raw).toLocaleDateString('pt-BR') : 'A combinar');
-const amount = (v: number | null) =>
-  v === null ? 'A combinar' : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const amount = (v: number | null | undefined) =>
+  v == null ? 'A combinar' : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const nice = (s: string | null) => statusName[s ?? ''] ?? (s || 'Não informado').replace(/_/g, ' ');
 const needsTechnician = (order: { status: string | null; tecnico_id: string | null }) =>
   order.status === 'aberta' && !order.tecnico_id;
@@ -459,11 +459,12 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
             {!(orders.data ?? []).some((o) =>
               [o.titulo, o.descricao, o.id].join(' ').toLowerCase().includes(filter.toLowerCase()),
             ) && (
-              <p className="ux-empty">
-                {filter
+              <div className="ux-empty">
+                <p role="status">{filter
                   ? 'Nenhum atendimento corresponde à busca.'
-                  : 'Você ainda não tem atendimentos registrados.'}
-              </p>
+                  : 'Você ainda não tem atendimentos registrados.'}</p>
+                {filter ? <button className="ux-link" onClick={() => setFilter('')}>Limpar busca</button> : <Link className="ux-link" to="/cliente/solicitar-servico">Solicitar atendimento</Link>}
+              </div>
             )}
           </div>
         </>

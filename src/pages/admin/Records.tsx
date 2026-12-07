@@ -137,12 +137,13 @@ export default function AdminRecords({ view }: { view: View }) {
       ) : !filtered.length ? (
         <p className="ux-empty">Nenhum registro encontrado.</p>
       ) : (
-        <div className="ux-table-scroll">
+        <div className="ux-table-scroll" role="region" aria-label={titles[view]} tabIndex={0}>
           <table>
+            <caption className="sr-only">{titles[view]}</caption>
             <thead>
               <tr>
                 {columns.map((c) => (
-                  <th key={c}>{c}</th>
+                  <th scope="col" key={c}>{c}</th>
                 ))}
               </tr>
             </thead>

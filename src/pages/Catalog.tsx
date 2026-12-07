@@ -50,7 +50,7 @@ export default function Catalog({ mode = 'parts' }: { mode?: 'parts' | 'publish'
         ? (ref?.nome ?? 'Referência não encontrada')
         : 'Catálogo de referência';
   return (
-    <PublicLayout>
+    <PublicLayout section="catalogo">
       <PhotoHeading
         title={title}
         description={

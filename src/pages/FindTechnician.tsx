@@ -1,20 +1,18 @@
-import { lazy, Suspense, useState } from 'react';
+import { useState } from 'react';
+import DirectoryMap from '@/components/maps/DirectoryMap';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useOrderTechnicians } from '@/components/service-orders/OrderTechnician';
 import { MapPin, Search, UserRound } from 'lucide-react';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import PublicLayout from '@/components/layout/PublicLayout';
 import PhotoHeading from '@/components/layout/PhotoHeading';
 import { equipmentCategories, equipmentTypeLabels, type EquipmentType } from '@/types/equipment';
 import { matchesEquipment, searchText } from '@/lib/equipmentSearch';
 import { brazilianStates, serviceTypeLabels } from '@/types/technician';
-import { servicePoint } from '@/lib/service-location';
 import { useAuth } from '@/context/AuthContext';
-const ServiceAreaMap = lazy(() => import('@/components/maps/ServiceAreaMap'));
 export default function FindTechnician() {
   const [params, setParams] = useSearchParams();
   const { isAuthenticated, userType } = useAuth();
-  const [selected, setSelected] = useState<string | null>(null);
+  const [connected, setConnected] = useState(false);
   const names = {
     cidade: 'Cidade',
     estado: 'Estado',
@@ -23,7 +21,7 @@ export default function FindTechnician() {
     equipamento: 'Equipamento',
     categoria: 'Categoria',
   };
-  const { data, isLoading, isError, refetch } = useOrderTechnicians();
+  const { data, isLoading, isError, refetch, dataUpdatedAt } = useOrderTechnicians(true, setConnected);
   const value = params.get('equipamento') ?? '';
   const equipment = Object.prototype.hasOwnProperty.call(equipmentTypeLabels, value)
     ? (value as EquipmentType)
@@ -58,21 +56,18 @@ export default function FindTechnician() {
       if (value) next.set(key, value);
       else next.delete(key);
     }
-    setSelected(null);
+    const model = next.get('equipamento');
+    if (model && group && !group.types.some(type => type === model)) next.delete('categoria');
     setParams(next);
   }
   const applyCategory = (id: string) => {
     const next = new URLSearchParams(params);
+    const category = equipmentCategories.find(g => g.id === id);
+    if (category && equipment && !category.types.includes(equipment)) next.delete('equipamento');
     if (id) next.set('categoria', id);
     else next.delete('categoria');
-    setSelected(null);
     setParams(next);
   };
-  const markers = matches.flatMap(t => {
-    const point = servicePoint(t.latitude, t.longitude);
-    return point ? [{id:t.id, label:[t.nome || 'Técnico',t.cidade,t.estado].filter(Boolean).join(' · '),point}] : [];
-  });
-  const selectedTech = matches.find(t => t.id === selected);
   const requestUrl = (id: string, type: string) => {
     const request = new URLSearchParams({tecnico: id, tipo: type});
     if (equipment) request.set('equipamento', equipment);
@@ -120,16 +115,18 @@ export default function FindTechnician() {
     </article>
   );
   return (
-    <PublicLayout>
+    <PublicLayout section="assistencia">
       <PhotoHeading
         title="Encontrar técnico"
         description="Busque por equipamento, especialidade e região."
         photo="tecnico"
       />
       <section className="in-frame ux-section ux-directory">
-        <form
+        <DirectoryMap technicians={matches} loading={isLoading} failed={isError} connected={connected} updated={dataUpdatedAt} canPublish={userType === 'technician'} filterKey={params.toString()} requestUrl={requestUrl} />
+        <form id="filtros-tecnicos"
           key={params.toString()}
           className="ux-filter-form"
+          aria-label="Buscar técnicos por equipamento e localização"
           onSubmit={(e) => {
             e.preventDefault();
             apply(e.currentTarget);
@@ -194,7 +191,7 @@ export default function FindTechnician() {
             </div>
           </details>
         </form>
-        <div className="ux-chips" aria-label="Categoria de equipamento">
+        <div className="ux-chips" role="group" aria-label="Categoria de equipamento">
           <button aria-pressed={!group} onClick={() => applyCategory('')}>
             Todos
           </button>
@@ -204,7 +201,7 @@ export default function FindTechnician() {
             </button>
           ))}
         </div>
-        <div className="ux-results-heading">
+        <div id="resultados-tecnicos" className="ux-results-heading" tabIndex={-1}>
           <p className="in-search-status" role="status">
             {isLoading
               ? 'Buscando técnicos…'
@@ -220,7 +217,6 @@ export default function FindTechnician() {
             <button
               className="ux-link"
               onClick={() => {
-                setSelected(null);
                 setParams({});
               }}
             >
@@ -234,7 +230,6 @@ export default function FindTechnician() {
               <button className="ux-secondary" onClick={() => {
                 const next = new URLSearchParams(params);
                 next.delete('cidade');
-                setSelected(null);
                 setParams(next);
               }}>Buscar em outras cidades</button>
             )}
@@ -250,27 +245,7 @@ export default function FindTechnician() {
             Tentar novamente
           </button>
         ) : (
-          <Tabs defaultValue="list">
-            <TabsList>
-              <TabsTrigger value="list">Lista de Técnicos</TabsTrigger>
-              <TabsTrigger value="map">Mapa</TabsTrigger>
-            </TabsList>
-            <TabsContent value="list">
-              <div className="ux-people">{matches.map(renderTech)}</div>
-            </TabsContent>
-            <TabsContent value="map">
-              {markers.length ? (
-                <>
-                  <Suspense fallback={<p>Carregando mapa…</p>}>
-                    <ServiceAreaMap pins={markers} selected={selected ?? undefined} onSelect={setSelected}/>
-                  </Suspense>
-                  {selectedTech && renderTech(selectedTech)}
-                </>
-              ) : (
-                <p className="ux-empty">Nenhum técnico desta busca informou a posição no mapa.</p>
-              )}
-            </TabsContent>
-          </Tabs>
+          <div className="ux-people">{matches.map(renderTech)}</div>
         )}
       </section>
     </PublicLayout>

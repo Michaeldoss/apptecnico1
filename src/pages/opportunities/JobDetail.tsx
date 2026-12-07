@@ -62,7 +62,7 @@ function Detail({ id }: { id: string }) {
   }
   const v = job.data;
   return (
-    <PublicLayout className="jobs">
+    <PublicLayout section="oportunidades" className="jobs">
       <div className="in-frame jobs-board jobs-detail">
         <Link className="ux-link" to={base}>
           ← Voltar às oportunidades

@@ -18,6 +18,10 @@ export default function OrderTracking({role}:{role:TrackingRole}) {
       <label className="ux-list-filter">Buscar chamado<input type="search" value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Assunto, etapa, cidade ou protocolo"/></label>}
     {q.isPending?<p role="status">Consultando chamados…</p>:q.isError?<p role="alert">Não foi possível carregar o rastreamento. <button className="ux-link" onClick={()=>void q.refetch()}>Tentar novamente</button></p>:
       rows?.length?rows.map(o=><OrderJourney key={o.id} order={o} role={role} expanded={!!selected || rows.length===1}/>):
-      <p className="ux-empty">{selected?'Este chamado não está disponível nesta conta.':term?'Nenhum chamado corresponde à busca.':'Você ainda não tem chamados para acompanhar.'}</p>}
+      <div className="ux-empty">
+        <p role="status">{selected?'Este chamado não está disponível nesta conta.':term?'Nenhum chamado corresponde à busca.':'Você ainda não tem chamados para acompanhar.'}</p>
+        {term && !selected && <button className="ux-link" onClick={() => setFilter('')}>Limpar busca</button>}
+        {!selected && !term && role === 'cliente' && <Link className="ux-link" to="/cliente/solicitar-servico">Solicitar atendimento</Link>}
+      </div>}
   </Workspace>;
 }

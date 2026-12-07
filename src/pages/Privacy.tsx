@@ -6,7 +6,7 @@ import PublicLayout from '@/components/layout/PublicLayout';
 
 const Privacy = () => {
   return (
-    <PublicLayout>
+    <PublicLayout section="ajuda">
       <PhotoHeading title="Política de privacidade" description="Uso de informações e canais de contato." photo="bancada"/>
 
       <div className="ux-legal">

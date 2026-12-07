@@ -94,7 +94,7 @@ export default function OrderInbox({ area }: { area: 'cliente' | 'tecnico' }) {
   return (
     <main ref={shell} className="im-shell" data-portal={area} data-open={!!order} id="conteudo">
       <div className="im-top">
-        <Brand to={areas[area].home} />
+        <Brand />
         <span className="im-top-divider" />
         <span>Mensagens</span>
         <Link className="im-portal" to={areas[area].home}>

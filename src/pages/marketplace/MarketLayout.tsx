@@ -131,10 +131,7 @@ export default function MarketLayout({ children }: { children: ReactNode }) {
           Ir para o conteúdo
         </a>
         <div className="ret-head-frame">
-          <div className="ret-brand">
-            <Brand to="/marketplace" />
-            <span>Marketplace</span>
-          </div>
+          <Brand marketplace />
           <form className="ret-search" onSubmit={submit} role="search" aria-label="Pesquisar no Marketplace">
             <input
               value={draft}
@@ -212,7 +209,7 @@ export default function MarketLayout({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </header>
-      <main className="mk ret-main" id="conteudo">
+      <main className="mk ret-main" id="conteudo" tabIndex={-1}>
         <div className="mk-frame mk-body">{children}</div>
       </main>
       <Footer />

@@ -223,6 +223,7 @@ const CompanyReviews = () => {
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <Input
+                  aria-label="Pesquisar avaliações por cliente, produto ou título"
                   placeholder="Buscar por cliente, produto ou título..."
                   value={searchTerm}
                   onChange={(event) => setSearchTerm(event.target.value)}
@@ -231,6 +232,7 @@ const CompanyReviews = () => {
               </div>
 
               <select
+                aria-label="Filtrar avaliações por nota"
                 value={selectedRating}
                 onChange={(event) => setSelectedRating(event.target.value)}
                 className="h-11 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-violet-200"
@@ -333,9 +335,10 @@ const CompanyReviews = () => {
 
                         {!review.response && (
                           <div className="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                            <p className="font-black text-slate-950">Responder avaliação</p>
+                            <label className="block font-black text-slate-950" htmlFor={'resposta-' + review.id}>Responder avaliação</label>
 
                             <Textarea
+                              id={'resposta-' + review.id}
                               placeholder="Escreva uma resposta profissional para o cliente..."
                               value={responseDrafts[review.id] || ''}
                               onChange={(event) =>

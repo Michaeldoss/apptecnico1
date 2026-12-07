@@ -50,7 +50,7 @@ export default function FAQ() {
   const [query, setQuery] = useState('');
   const filtered = topics.filter((t) => clean(t.slice(0, 2).join(' ')).includes(clean(query.trim())));
   return (
-    <PublicLayout>
+    <PublicLayout section="ajuda">
       <PhotoHeading
         title="Perguntas frequentes"
         description="Encontre uma orientação e abra a página para resolver."
@@ -77,7 +77,10 @@ export default function FAQ() {
             </div>
           </details>
         ))}
-        {!filtered.length && <p>Nenhuma orientação encontrada para essa busca.</p>}
+        {!filtered.length && <div className="ux-empty">
+          <p role="status">Nenhuma orientação encontrada para essa busca.</p>
+          <button type="button" className="ux-link" onClick={() => setQuery('')}>Ver todas as perguntas</button>
+        </div>}
         <Link className="ux-link" to="/contact">
           Falar com o Instalei
         </Link>

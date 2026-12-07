@@ -30,7 +30,7 @@ const services = [
 ];
 export default function Services() {
   return (
-    <PublicLayout>
+    <PublicLayout section="assistencia">
       <PhotoHeading
         title="Serviços técnicos"
         description="Escolha o tipo de atendimento para sua máquina."

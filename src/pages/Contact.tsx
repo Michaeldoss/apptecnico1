@@ -15,7 +15,7 @@ export default function Contact() {
     window.location.href = href;
   }
   return (
-    <PublicLayout>
+    <PublicLayout section="ajuda">
       <PhotoHeading
         title="Fale com o Instalei"
         description="Escolha um canal ou prepare sua mensagem para a equipe."

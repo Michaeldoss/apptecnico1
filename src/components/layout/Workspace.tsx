@@ -18,6 +18,7 @@ export default function Workspace({
   const section = areas[area];
   const PortalIcon = { loja: Store, tecnico: Wrench, cliente: UserRound, admin: ShieldCheck }[area];
   const selected = activePage(section.groups, pathname);
+  const parentPage = selected && [selected.to, ...(selected.aliases ?? [])].some(path => pathname.startsWith(path + '/')) ? selected : undefined;
   const [mobile, setMobile] = useState(false);
   useEffect(() => {
     setMobile(false);
@@ -46,7 +47,7 @@ export default function Workspace({
     </nav>
   );
   return (
-    <div className={'in-workspace ux-workspace in-' + area} data-page={pathname} data-portal={area === 'admin' ? undefined : area}>
+    <div className={'in-workspace ux-workspace in-' + area} data-page={pathname} data-portal={area}>
       <Navbar area={area} />
       <div className="ux-work-frame">
         <aside className="ux-rail">
@@ -64,13 +65,17 @@ export default function Workspace({
             <ChevronRight size={13} />
             <Link to={section.home}>{section.label}</Link>
             <ChevronRight size={13} />
+            {parentPage && <>
+              <Link to={parentPage.to}>{parentPage.label}</Link>
+              <ChevronRight size={13} aria-hidden="true" />
+            </>}
             <span aria-current="page">{title === section.label ? 'Visão geral' : title}</span>
           </nav>
           <Sheet open={mobile} onOpenChange={setMobile}>
             <SheetTrigger asChild>
               <button type="button" className="ux-work-menu"><LayoutGrid size={17} aria-hidden="true"/> {section.label} <ChevronDown size={15} aria-hidden="true"/></button>
             </SheetTrigger>
-            <SheetContent side="left" className="portal-drawer" data-portal={area === 'admin' ? undefined : area}>
+            <SheetContent side="left" className="portal-drawer" data-portal={area}>
               <SheetTitle>{section.label}</SheetTitle>
               <SheetDescription className="sr-only">Escolha uma página do seu painel.</SheetDescription>
               {navigation}

@@ -144,7 +144,8 @@ export default function ProductCreate() {
       ) : id && (!row || product.isError) ? (
         <p className="ux-empty">Produto indisponível nesta loja.</p>
       ) : (
-        <form className="ux-form ux-order-form" key={id ?? 'novo'} onSubmit={submit}>
+        <form className="ux-form ux-order-form listing-editor" key={id ?? 'novo'} onSubmit={submit}>
+          <fieldset className="listing-fields"><legend>Identificação do produto</legend>
           <label>
             Nome do produto
             <input name="nome" maxLength={150} defaultValue={row?.nome} required />
@@ -184,6 +185,8 @@ export default function ProductCreate() {
             Descrição e condições
             <textarea name="descricao" required rows={4} defaultValue={row?.descricao ?? ''} />
           </label>
+          </fieldset>
+          <fieldset className="listing-fields"><legend>Preço e disponibilidade</legend>
           <label>
             Preço de venda (R$)
             <input name="preco" type="number" min=".01" step=".01" required defaultValue={row?.preco} />
@@ -199,11 +202,6 @@ export default function ProductCreate() {
               defaultValue={row?.estoque ?? 1}
             />
           </label>
-          <fieldset className="ux-wide"><legend>Embalagem para cotação de frete</legend>
-            <p>Meça e pese uma unidade com sua proteção individual. O Instalei acrescenta o peso da caixa da loja uma vez por volume.</p>
-            <div className="ux-inline">{packageFields.map(f=><label key={f.key}>{f.label}<input name={f.key} type="number" min={f.step} step={f.step} defaultValue={row?.[f.key]??''}/></label>)}</div>
-            <ProductBoxes initial={row?.caixas_por_quantidade} net={row?.peso_liquido_kg}/>
-          </fieldset>
           <details className="ux-wide">
             <summary>Calcular preço por acréscimo sobre o custo</summary>
             <div className="ux-inline">
@@ -237,6 +235,12 @@ export default function ProductCreate() {
               )}
             </div>
           </details>
+          </fieldset>
+          <fieldset className="ux-wide"><legend>Embalagem para cotação de frete</legend>
+            <p>Meça e pese uma unidade com sua proteção individual. O Instalei acrescenta o peso da caixa da loja uma vez por volume.</p>
+            <div className="ux-inline">{packageFields.map(f=><label key={f.key}>{f.label}<input name={f.key} type="number" min={f.step} step={f.step} defaultValue={row?.[f.key]??''}/></label>)}</div>
+            <ProductBoxes initial={row?.caixas_por_quantidade} net={row?.peso_liquido_kg}/>
+          </fieldset>
           <label className="ux-wide">
             Fotos do produto <small>Até 5 fotos JPG, PNG ou WebP</small>
             <input

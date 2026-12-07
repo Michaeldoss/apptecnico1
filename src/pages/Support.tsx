@@ -30,7 +30,7 @@ const links = [
 ];
 export default function Support() {
   return (
-    <PublicLayout>
+    <PublicLayout section="ajuda">
       <PhotoHeading
         title="Central de ajuda"
         description="Escolha o assunto que você precisa resolver."

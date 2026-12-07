@@ -41,6 +41,7 @@ export default function StoreShipping() {
         .eq("id", user!.id)
         .single();
       if (error) throw error;
+      if (!data) throw new Error("Cadastro da loja indisponível.");
       return data;
     },
   });

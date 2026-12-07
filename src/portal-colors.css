@@ -175,3 +175,8 @@
   .ux-nav .ux-panel-link .portal-small-panel {display:block;}
   .ux-nav .ux-panel-link span {display:none;}
 }
+
+[data-portal="admin"] {
+  --portal-primary: #3c4e67; --portal-dark: #253347; --portal-tint: #edf1f6;
+  --portal-line: #becada; --portal-mark: #bdcadc; --portal-hsl: 215 26% 32%;
+}

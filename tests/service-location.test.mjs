@@ -36,3 +36,16 @@ test('repeat visits show one technician and the most recent recorded date', () =
     ],
   );
 });
+
+import { cityKey, distanceKm } from '../src/lib/service-location.ts';
+test('municipal fallback is state-specific and distance orders nearby bases', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const sc = JSON.parse(await readFile(new URL('../public/mapa/SC.json', import.meta.url), 'utf8'));
+  const joinville = sc[cityKey(' Joinville ')];
+  const jaragua = sc[cityKey('Jaraguá do Sul')];
+  const saoJose = sc[cityKey('São José')];
+  assert.ok(joinville && jaragua && saoJose);
+  assert.equal(distanceKm(joinville, joinville), 0);
+  assert.ok(distanceKm(joinville, jaragua) < distanceKm(joinville, saoJose));
+  assert.ok(distanceKm([0,179.9],[0,-179.9]) < 23);
+});

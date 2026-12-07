@@ -285,7 +285,7 @@ export default function PartnerMarket({ mode }: { mode: 'directory' | 'shop' | '
   const { shopId, linkId } = useParams();
   const id = (mode === 'shop' ? shopId : linkId) ?? '';
   return (
-    <PublicLayout>
+    <PublicLayout section="catalogo">
       <PhotoHeading
         title={
           mode === 'directory'

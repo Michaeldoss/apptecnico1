@@ -10,6 +10,7 @@ type PublicLayoutProps = {
   subtitle?: string;
   showHeader?: boolean;
   className?: string;
+  section?: 'assistencia' | 'catalogo' | 'oportunidades' | 'ajuda';
 };
 
 const PublicLayout: React.FC<PublicLayoutProps> = ({ 
@@ -17,11 +18,11 @@ const PublicLayout: React.FC<PublicLayoutProps> = ({
   title, 
   subtitle, 
   showHeader = false,
-  className 
+  className, section
 }) => {
 
   return (
-    <div className="in-public min-h-screen flex flex-col">
+    <div className="in-public min-h-screen flex flex-col" data-section={section}>
       <Navbar />
       
       {showHeader && title && (

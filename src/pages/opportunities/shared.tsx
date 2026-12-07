@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BriefcaseBusiness, Building2, FileText, MapPin } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -53,18 +53,18 @@ export function JobPortal({ title, children }: { title: string; children: ReactN
     <Workspace area={areaForRole(userType) ?? 'cliente'} title={title}>
       <div className="jobs">
         <nav className="jobs-links" aria-label="Oportunidades profissionais">
-          <Link to={base}>
+          <NavLink to={base} end>
             <BriefcaseBusiness />
             Ver vagas
-          </Link>
-          <Link to={mine}>
+          </NavLink>
+          <NavLink to={mine} end>
             <FileText />
             Minhas candidaturas
-          </Link>
-          <Link to={employer}>
+          </NavLink>
+          <NavLink to={employer}>
             <Building2 />
             Área da empresa
-          </Link>
+          </NavLink>
         </nav>
         {children}
       </div>

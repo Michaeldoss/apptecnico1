@@ -1,5 +1,5 @@
 import { TechnicianSearch } from './TechnicianSearch';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -21,10 +21,35 @@ export async function loadOrderTechnicians() {
   }
 }
 
-export function useOrderTechnicians() {
+export function useOrderTechnicians(live = false, onConnection?: (connected: boolean) => void) {
+  const cache = useQueryClient();
+  useEffect(() => {
+    if (!live) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function refresh() {
+      if (timer !== undefined || document.hidden) return;
+      timer = setTimeout(() => {
+        timer = undefined;
+        void cache.invalidateQueries({ queryKey: ['order-technician-options'] });
+      }, 350);
+    }
+    const channel = supabase.channel('public-technician-map')
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'mapa_tecnicos_revisao' }, refresh)
+      .subscribe(status => {
+        onConnection?.(status === 'SUBSCRIBED');
+        if (status === 'SUBSCRIBED') refresh();
+      });
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      void supabase.removeChannel(channel);
+    };
+  }, [cache, live, onConnection]);
   return useQuery({
     queryKey: ['order-technician-options'],
     staleTime: 30000,
+    refetchInterval: live ? 60000 : false,
     queryFn: loadOrderTechnicians,
   });
 }

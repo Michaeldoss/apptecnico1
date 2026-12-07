@@ -44,7 +44,7 @@
 .ret-brand .in-symbol i {
   background: #75ecd8;
 }
-.ret-brand > span {
+.ret-brand-caption {
   font-size: 10px;
   line-height: 1;
   font-weight: 650;
@@ -608,7 +608,7 @@
     transform-origin: left center;
     margin-right: -6px;
   }
-  .ret-brand > span {
+  .ret-brand-caption {
     font-size: 9px;
   }
   .ret-search {

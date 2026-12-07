@@ -51,7 +51,7 @@ export default function Board() {
     setParams(next);
   }
   return (
-    <PublicLayout className="jobs jobs-public">
+    <PublicLayout section="oportunidades" className="jobs jobs-public">
       <PhotoHeading
         photo="oficina"
         title="Vagas e oportunidades"

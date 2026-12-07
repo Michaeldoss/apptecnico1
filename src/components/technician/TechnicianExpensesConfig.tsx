@@ -342,10 +342,11 @@ const TechnicianExpensesConfig = () => {
 
             <div className="space-y-3">
               {despesasExtras.map((despesa) => (
-                <div key={despesa.id} className="flex items-end gap-3 p-4 bg-muted/50 rounded-lg border border-border">
-                  <div className="flex-1 space-y-2">
-                    <Label className="text-foreground text-sm">Nome da Despesa</Label>
+                <div key={despesa.id} className="flex flex-wrap items-end gap-3 p-4 bg-muted/50 rounded-lg border border-border">
+                  <div className="min-w-40 flex-1 space-y-2">
+                    <Label htmlFor={'despesa-nome-' + despesa.id} className="text-foreground text-sm">Nome da Despesa</Label>
                     <Input
+                      id={'despesa-nome-' + despesa.id}
                       value={despesa.nome}
                       onChange={(e) => handleUpdateDespesaExtra(despesa.id, 'nome', e.target.value)}
                       placeholder="Ex: Equipamento especial, Certificação..."
@@ -354,14 +355,15 @@ const TechnicianExpensesConfig = () => {
                   </div>
 
                   <div className="w-32 space-y-2">
-                    <Label className="text-foreground text-sm">Valor</Label>
+                    <Label htmlFor={'despesa-valor-' + despesa.id} className="text-foreground text-sm">Valor</Label>
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-muted-foreground">R$</span>
                       <Input
                         type="number"
                         step="0.01"
                         min="0"
-                        value={despesa.valor}
+                        id={'despesa-valor-' + despesa.id}
+                      value={despesa.valor}
                         onChange={(e) => handleUpdateDespesaExtra(despesa.id, 'valor', Number(e.target.value))}
                         className="border-2 border-border focus:border-primary"
                       />
@@ -369,8 +371,9 @@ const TechnicianExpensesConfig = () => {
                   </div>
 
                   <div className="w-32 space-y-2">
-                    <Label className="text-foreground text-sm">Unidade</Label>
+                    <Label htmlFor={'despesa-unidade-' + despesa.id} className="text-foreground text-sm">Unidade</Label>
                     <Input
+                      id={'despesa-unidade-' + despesa.id}
                       value={despesa.unidade}
                       onChange={(e) => handleUpdateDespesaExtra(despesa.id, 'unidade', e.target.value)}
                       placeholder="Ex: por uso"
@@ -380,6 +383,7 @@ const TechnicianExpensesConfig = () => {
 
                   <Button
                     type="button"
+                    aria-label={'Remover despesa: ' + (despesa.nome || 'despesa extra')}
                     onClick={() => handleRemoveDespesaExtra(despesa.id)}
                     variant="ghost"
                     size="icon"

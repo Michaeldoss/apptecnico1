@@ -267,10 +267,12 @@ const SimulationDemo = () => {
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+                  aria-label="Mensagem na simulação"
                   placeholder="Digite uma mensagem..."
                   className="flex-1"
                 />
                 <Button
+                  aria-label="Enviar mensagem na simulação"
                   onClick={handleSendMessage}
                   className="bg-green-600 hover:bg-green-700"
                   disabled={!newMessage.trim()}

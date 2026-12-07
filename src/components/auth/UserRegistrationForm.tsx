@@ -124,7 +124,7 @@ export default function UserRegistrationForm({ userType }: { userType: Kind }) {
               <label>Cidade de atendimento<input name="cidade" defaultValue={draft.cidade ?? ''} required autoComplete="address-level2" minLength={2} maxLength={100} /></label>
               <label>Estado<select name="estado" required defaultValue={draft.estado ?? ''}><option value="">Selecione o estado</option>{brazilianStates.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label>
               <label>Equipamento principal<select name="equipamento" required defaultValue={draft.equipamento ?? ''}><option value="">Selecione o equipamento</option>{Object.entries(equipmentTypeLabels).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-              <p className="text-sm">Seu nome, sua região e suas especialidades aparecem na busca de técnicos. Você pode incluir outros equipamentos no painel.</p>
+              <p className="text-sm">Seu nome e suas especialidades aparecem na busca. Sua cidade e seu estado indicam a região no mapa. Depois, você pode marcar sua base de atendimento no perfil.</p>
             </>}
             </fieldset>
             <fieldset className="account-fields"><legend>Dados de acesso</legend>

@@ -41,7 +41,7 @@ export default function ServiceBase({
         cache.invalidateQueries({ queryKey: ['directory'] }),
       ]);
       setEditing(false);
-      setMessage(draft ? 'Base publicada no mapa.' : 'Base removida do mapa.');
+      setMessage(draft ? 'Base publicada no mapa.' : 'Base removida. A região da cidade cadastrada continua visível.');
     } catch {
       setMessage('Não foi possível salvar a base. Tente novamente.');
     } finally {
@@ -49,9 +49,9 @@ export default function ServiceBase({
     }
   }
   return (
-    <section className="ux-order-sheet tech-search-panel">
+    <section id="base-de-atendimento" className="ux-order-sheet tech-search-panel">
       <h2>Base de atendimento no mapa</h2>
-      <p>Marque o ponto comercial que os clientes podem ver ao escolher um técnico.</p>
+      <p>Sua cidade e seu estado indicam a região atendida. Publique a base comercial para mostrar um ponto mais preciso aos clientes.</p>
       {editing ? (
         <>
           <Suspense fallback={<p role="status">Abrindo mapa…</p>}>
