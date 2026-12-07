@@ -1,3 +1,4 @@
+import { SocialCard } from '@/components/reputation/Reputation';
 import RetailHome from './RetailHome';
 import { useAuth } from '@/context/AuthContext';
 import { useMarketPreference } from '@/lib/market-preferences';
@@ -144,6 +145,7 @@ export default function MarketHome() {
           {seller.data && <p>{[seller.data.cidade, seller.data.estado].filter(Boolean).join(' · ')}</p>}
         </div>
       )}
+      {shop && validProductId(shop) && <SocialCard key={shop} role="loja" id={shop} compact/>}
       <section className="mk-shelf" id="anuncios">
         <div className="mk-section-head">
           <h2>{filtered ? 'Resultados' : 'Anúncios das lojas'}</h2>

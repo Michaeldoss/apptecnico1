@@ -1,3 +1,4 @@
+import { SocialCard } from '@/components/reputation/Reputation';
 import FreightEstimate from '@/components/commerce/FreightEstimate';
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -309,7 +310,7 @@ export default function PartnerMarket({ mode }: { mode: 'directory' | 'shop' | '
         ) : !validId(id) ? (
           <p className="ux-empty">Endereço inválido.</p>
         ) : mode === 'shop' ? (
-          <Storefront key={id} id={id} />
+          <><SocialCard key={id} role="loja" id={id} compact/><Storefront key={id} id={id}/></>
         ) : (
           <Referral key={id} id={id} />
         )}

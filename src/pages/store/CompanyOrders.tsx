@@ -1,3 +1,4 @@
+import { ReviewForm } from '@/components/reputation/Reputation';
 import OrderDocuments from '@/components/service-orders/OrderDocuments';
 import Questions from '@/pages/marketplace/Questions';
 import Requests from '@/pages/marketplace/Requests';
@@ -48,6 +49,7 @@ function Details({ order, buyer }: { order: StoreOrder; buyer:boolean }) {
   });
   return (
     <div className="ux-records">
+      {order.stage==="completed" && <ReviewForm context="loja" id={order.id}/>}
       <OrderDocuments order={order.id} technician={!buyer} context="loja"/>
       <ul>
         {order.items.map((p, i) => (

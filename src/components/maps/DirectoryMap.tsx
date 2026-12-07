@@ -1,3 +1,4 @@
+import { ProfileLink, ratingText } from '@/components/reputation/Reputation';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -51,7 +52,9 @@ export default function DirectoryMap({ technicians, loading, failed, connected, 
   }
   const pins = [...groups.entries()].map(([id, rows]) => ({
     id, point: rows[0].point, regional: rows.every(row => row.regional),
-    label: rows.length > 1 ? rows.length + ' técnicos nesta localização' : (rows[0].tech.nome || 'Técnico') + (rows[0].regional ? ' · região de ' + rows[0].tech.cidade : ' · base publicada'),
+    label: rows.slice(0,4).map(({tech}) => (tech.nome || 'Técnico') + ' · ' + ratingText(tech.stars,tech.reviews_count)).join('\n')
+      + (rows.length>4?'\n+'+(rows.length-4)+' técnicos neste ponto':'')
+      + (rows[0].regional?'\nRegião de '+rows[0].tech.cidade:''),
   }));
   const active = selection?.key === filterKey ? selection.pin : undefined;
   const atPin = active ? groups.get(active) : undefined;
@@ -82,6 +85,7 @@ export default function DirectoryMap({ technicians, loading, failed, connected, 
         <p className="map-legend"><i aria-hidden="true"/>Base publicada <i className="regional" aria-hidden="true"/>Região da cidade</p>
         {origin && <p>Distância em linha reta {origin.device ? 'da sua localização' : 'do ponto escolhido'}.</p>}
         {nearby.length > 0 && <ul className="map-shortlist">{nearby.map(({tech,regional,distance}) => <li key={tech.id}>
+          <ProfileLink role="tecnico" id={tech.id} mean={tech.stars} count={tech.reviews_count}/>
           <strong>{tech.nome || 'Técnico'}</strong>
           <span>{regional ? 'Região de ' : 'Base de atendimento'}{regional ? tech.cidade : tech.cidade ? ' · ' + tech.cidade : ''}
             {distance !== null && ' · aprox. ' + km.format(distance) + ' km'}</span>

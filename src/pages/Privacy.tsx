@@ -29,7 +29,7 @@ const Privacy = () => {
                   <li>Informações de pagamento (processadas por terceiros seguros)</li>
                   <li>Descrições de problemas técnicos e serviços solicitados</li>
                   <li>Comunicações conosco (chat, email, telefone)</li>
-                  <li>Avaliações e feedback sobre serviços</li>
+                  <li>Avaliações em estrelas, comentários e respostas sobre compras e atendimentos registrados. As opiniões sobre técnicos e lojas aparecem nos perfis públicos. As opiniões sobre compradores e clientes ficam disponíveis ao titular e às contrapartes dos seus pedidos ou chamados. Cada perfil permite denunciar comentários para análise.</li>
                 </ul>
               </section>
 

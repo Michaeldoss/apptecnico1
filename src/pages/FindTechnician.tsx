@@ -1,3 +1,4 @@
+import { ProfileLink } from '@/components/reputation/Reputation';
 import FormAutofill from '@/components/address/FormAutofill';
 import { useState } from 'react';
 import DirectoryMap from '@/components/maps/DirectoryMap';
@@ -92,6 +93,7 @@ export default function FindTechnician() {
           </p>
         </div>
       </div>
+      <ProfileLink role="tecnico" id={t.id} mean={t.stars} count={t.reviews_count}/>
       <div className="ux-tags">
         {(t.especialidades ?? []).map((spec) => (
           <span key={spec}>

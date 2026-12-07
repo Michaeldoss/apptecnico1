@@ -1,3 +1,4 @@
+import { Counterparty } from '@/components/reputation/Reputation';
 import { savePreference, useMarketPreference } from '@/lib/market-preferences';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -113,6 +114,7 @@ function Listing({ id }: { id: string }) {
             </button>
           </div>
           {favoriteError && <p role="alert">Não foi possível salvar neste navegador.</p>}
+          <Counterparty role="loja" id={p.loja_id}/>
           <Link className="mk-seller-link" to={'/marketplace?loja=' + p.loja_id}>
             <Store size={16} />
             {p.loja}{' '}

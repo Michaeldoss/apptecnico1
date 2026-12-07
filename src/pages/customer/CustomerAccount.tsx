@@ -1,3 +1,4 @@
+import { SocialCard } from '@/components/reputation/Reputation';
 import FormAutofill from '@/components/address/FormAutofill';
 import IdentityVerification from '@/components/verification/IdentityVerification';
 import { useState, type FormEvent } from 'react';
@@ -75,6 +76,7 @@ export default function CustomerProfile() {
       title="Meu perfil"
       subtitle="Mantenha os contatos e o endereço onde sua equipe recebe assistência."
     >
+      {user && p && <SocialCard key={user.id} role="cliente" id={user.id} compact/>}
       {user && p && <IdentityVerification key={user.id} id={user.id} area="cliente" name={p.nome} documentNumber={p.cpf_cnpj ?? ''}/>}
       {profile.isPending ? (
         <p role="status">Consultando cadastro…</p>

@@ -41,6 +41,7 @@ const OrderTracking=React.lazy(()=>import('@/pages/OrderTracking'));
 const OrderAlerts=React.lazy(()=>import('@/pages/OrderAlerts'));
 const OrderInbox=React.lazy(()=>import('@/pages/OrderInbox'));
 const Contacts=React.lazy(()=>import('@/pages/technician/Contacts'));
+const ReputationProfile = React.lazy(() => import('@/pages/ReputationProfile'));
 const MarketSeller = React.lazy(() => import('@/pages/marketplace/MarketSeller'));
 const MarketCompare = React.lazy(() => import('@/pages/marketplace/Compare'));
 const MarketHome = React.lazy(() => import('@/pages/marketplace/MarketHome'));
@@ -123,6 +124,7 @@ function App() {
               <Route path="/find-technician" element={<FindTechnician />} />
               <Route path="/mediacao" element={<MediationAccess/>}/>
               <Route path="/pagamentos/teste-pix" element={<PixPilot />} />
+              <Route path="/perfil/:role/:id" element={<ReputationProfile/>}/>
               <Route path="/encontrar-tecnico" element={<FindTechnician />} />
               <Route path="/lojas-parceiras" element={<PartnerMarket mode="directory" />} />
               <Route path="/lojas-parceiras/:shopId" element={<PartnerMarket mode="shop" />} />

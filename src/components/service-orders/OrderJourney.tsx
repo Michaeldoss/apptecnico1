@@ -1,3 +1,4 @@
+import { Counterparty, ReviewForm } from '@/components/reputation/Reputation';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarClock, Check, ChevronDown, CircleDot, CircleCheck, Clock3, CircleAlert, CreditCard, ArrowRight, FileCheck2, MapPin, Send, Wrench } from 'lucide-react';
@@ -44,6 +45,7 @@ export default function OrderJourney({order:o,role,expanded=false,links=true}:{o
   return <section className="oj-card" aria-label={'Rastreamento de '+o.titulo}>
     <header className="oj-top"><div><h2>{o.titulo || 'Atendimento'}</h2><small>{o.endereco_servico || 'Local a combinar'}{o.created_at?' · '+new Date(o.created_at).toLocaleDateString('pt-BR'):''}</small></div>
     <span className="oj-status portal-status" data-tone={tone}><StatusIcon size={16} aria-hidden="true"/>{label}</span></header>
+    {!links && (tech?o.cliente_id:o.tecnico_id) && <Counterparty role={tech?'cliente':'tecnico'} id={(tech?o.cliente_id:o.tecnico_id)!}/>}
     <ol className="oj-phases" aria-label="Fases do chamado">{phases.map(([Icon,title],i)=><li key={title} aria-current={i===phase?'step':undefined}><span className="oj-phase-icon"><Icon size={17} aria-hidden="true"/></span><span>{title}</span></li>)}</ol>
     <div className="oj-next" data-tone={terminal?tone:'active'}><span className="oj-next-icon" aria-hidden="true">{terminal?<StatusIcon size={19}/>:<ArrowRight size={19}/>}</span><div><strong>{terminal?'Encerramento':'Próximo passo'}</strong><p>{hint}</p></div></div>
     <div className="oj-facts">
@@ -56,6 +58,7 @@ export default function OrderJourney({order:o,role,expanded=false,links=true}:{o
     {o.valor_cliente!=null && o.valor_tecnico!=null && <p className="oj-breakdown">Cliente <strong>{formatCurrency(o.valor_cliente)}</strong> · Técnico <strong>{formatCurrency(o.valor_tecnico)}</strong></p>}
     <footer><button type="button" aria-expanded={open} onClick={()=>setOpen(!open)}><ChevronDown size={16} className={open?'oj-flip':''}/>{open?'Ocultar histórico':'Ver histórico'}</button>
     {links && <Link className="ux-link" to={url}>{action}</Link>}</footer>
+    {!links && terminal && <ReviewForm key={o.id} context="servico" id={o.id}/>}
     {open && <JourneyHistory id={o.id} version={o.versao_etapa} quote={o.cotacao} role={role}/>}
   </section>;
 }

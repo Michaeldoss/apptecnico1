@@ -1,3 +1,4 @@
+import type { SocialProfile, ReviewOrder, ReviewFlag } from '@/types/reputation';
 import type { MarketOffer, MarketRequest, CheckoutDetail } from '@/lib/marketplace';
 import type { MediationCase, MediationEntry } from '@/types/mediation'
 import type { Job, JobDraft, Application, JobMessage } from '@/types/opportunities'
@@ -1628,6 +1629,7 @@ export type Database = {
       }
     }
     Views: {
+      tecnicos_reputacao: {Row: Database["public"]["Views"]["tecnicos_public"]["Row"] & {stars:number|null; reviews_count:number}; Relationships:[]}
       marketplace_offers: { Row: MarketOffer; Relationships: [] }
       rastreio_os: {
         Row: Pick<Database["public"]["Tables"]["ordens_servico"]["Row"], "id" | "cliente_id" | "tecnico_id" | "titulo" | "descricao" | "status" | "endereco_servico" | "data_agendada" | "created_at" | "valor_total" | "categoria" | "avaliacao" | "versao_etapa" | "aceite_final_em" | "updated_at" | "data_conclusao" | "valor_servico"> & { etapa_anterior:string | null; cotacao: string | null; financeiro: string; valor_retido: number | null; valor_tecnico:number|null; valor_cliente:number|null; taxa_decisao:string|null; houve_chegada:boolean;mediacao_ativa:string|null }
@@ -1685,6 +1687,12 @@ export type Database = {
       }
     }
     Functions: {
+      social_profile: {Args:{p_role:string;p_id:string;p_offset:number};Returns:SocialProfile | null}
+      social_save: {Args:{p_role:string;p_bio:string;p_photo:string | null};Returns:undefined}
+      review_order: {Args:{p_context:string;p_id:string};Returns:ReviewOrder | null}
+      review_submit: {Args:{p_context:string;p_id:string;p_score:number;p_body:string};Returns:undefined}
+      review_response: {Args:{p_review:string;p_text:string;p_report:boolean};Returns:undefined}
+      review_moderation: {Args:{p_review:string|null;p_hide:boolean|null};Returns:ReviewFlag[]}
       decidir_documentos: {Args: {p_conta:string;p_versao:number;p_aprovar:boolean;p_motivo:string;p_itens:string[]}; Returns:undefined}
       conta_recebimento: {Args:Record<never,never>; Returns:Json}
       alterar_conta_recebimento: {Args:{p_banco:Json|null;p_versao:string|null}; Returns:undefined}

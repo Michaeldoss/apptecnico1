@@ -9,8 +9,8 @@ export async function loadOrderTechnicians() {
   const rows = [];
   for (let offset = 0; ; offset += 500) {
     const { data, error } = await supabase
-      .from('tecnicos_public')
-      .select('id,nome,cidade,estado,latitude,longitude,especialidades,foto_perfil_url,verificado')
+      .from('tecnicos_reputacao')
+      .select('id,nome,cidade,estado,latitude,longitude,especialidades,foto_perfil_url,verificado,stars,reviews_count')
       .eq('ativo', true)
       .order('nome')
       .order('id')

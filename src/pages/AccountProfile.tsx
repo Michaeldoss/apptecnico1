@@ -1,3 +1,4 @@
+import { SocialCard } from '@/components/reputation/Reputation';
 import FormAutofill from '@/components/address/FormAutofill';
 import IdentityVerification from '@/components/verification/IdentityVerification';
 import ServiceBase from '@/components/technician/ServiceBase';
@@ -92,6 +93,7 @@ export default function AccountProfile({ area }: { area: Area }) {
       title={area === 'loja' ? 'Perfil da loja' : 'Meu perfil'}
       subtitle="Mantenha seus dados de contato e sua região de atendimento atualizados."
     >
+      {id && p && <SocialCard key={area+id} role={area} id={id} compact/>}
       {id && p && <IdentityVerification key={id} area={area} id={id} name={p.name ?? ''} documentNumber={('cnpj' in p ? p.cnpj : p.cpf_cnpj) ?? ''}/>}
       {info.isLoading ? (
         <p role="status">Consultando cadastro…</p>

@@ -92,7 +92,7 @@ export default function ServiceAreaMap({ pins, selected, onSelect, onArea, onPic
         const label = document.createElement('span');
         const icon = L.divIcon({className: 'instalei-pin', iconSize: [22,22], iconAnchor: [11,11]});
         const marker = L.marker(pin.point, {icon, title: pin.label, keyboard: true})
-          .bindTooltip(label, {direction: 'top', offset: [0,-10]})
+          .bindTooltip(label, {direction: 'top', offset: [0,-10],className:'instalei-review-tooltip'})
           .addTo(instance)
           .on('click', () => actions.current.onSelect?.(pin.id));
         entry = {marker, label};

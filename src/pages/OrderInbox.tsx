@@ -1,3 +1,4 @@
+import { Counterparty } from '@/components/reputation/Reputation';
 import { ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -24,7 +25,7 @@ import { chatDay, chatTime } from '@/components/service-orders/chat-date';
 import './order-inbox.css';
 
 const summary =
-  'id,titulo,tecnico_id,atividade_em,ultima_mensagem,ultima_tem_foto,ultima_tem_audio,ultimo_autor,nao_lidas,participante' as const;
+  'id,titulo,tecnico_id,cliente_id,atividade_em,ultima_mensagem,ultima_tem_foto,ultima_tem_audio,ultimo_autor,nao_lidas,participante' as const;
 function Avatar({ name }: { name: string }) {
   const words = name.trim().split(/\s+/);
   const initials = [words[0]?.[0], words.length > 1 ? words.at(-1)?.[0] : '']
@@ -247,6 +248,7 @@ export default function OrderInbox({ area }: { area: 'cliente' | 'tecnico' }) {
                     <Avatar name={t.participante} />
                     <div className="im-contact">
                       <h2>{t.participante}</h2>
+                      <Counterparty role={area==='tecnico'?'cliente':'tecnico'} id={area==='tecnico'?t.cliente_id:t.tecnico_id}/>
                       <span>
                         OS-{t.id.slice(0, 8).toUpperCase()} · {t.titulo}
                       </span>

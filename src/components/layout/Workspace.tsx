@@ -23,9 +23,6 @@ export default function Workspace({
   useEffect(() => {
     setMobile(false);
   }, [pathname]);
-  const demonstration =
-    area === 'loja' &&
-    pathname === '/loja/avaliacoes';
   const navigation = (
     <nav aria-label={'Páginas de ' + section.label}>
       {section.groups.map((group) => (
@@ -89,21 +86,7 @@ export default function Workspace({
             {action && <div className="ux-work-action">{action}</div>}
           </header>
           <div className="ux-work-content">
-            {demonstration ? (
-              <section className="ux-order-sheet">
-                <h2>Avaliações da loja</h2>
-                <p>A coleta de avaliações de compras ainda não está integrada.</p>
-                <Link className="ux-link" to="/loja/products">
-                  Abrir meus produtos
-                </Link>
-                <details>
-                  <summary>Ver exemplo com dados de demonstração</summary>
-                  <div className="ux-demo">{children}</div>
-                </details>
-              </section>
-            ) : (
-              children
-            )}
+            {children}
           </div>
         </main>
       </div>

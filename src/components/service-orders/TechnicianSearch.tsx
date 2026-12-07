@@ -1,3 +1,4 @@
+import { ratingText } from '@/components/reputation/Reputation';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { MapPin, History, CheckCircle2, Search } from 'lucide-react';
@@ -9,6 +10,7 @@ import { servicePoint, summarizeVisits, withinArea, type MapArea } from '@/lib/s
 const ServiceAreaMap = lazy(() => import('@/components/maps/ServiceAreaMap'));
 
 type Option = {
+  stars: number|null; reviews_count:number;
   id: string;
   nome: string | null;
   especialidades: string[] | null;
@@ -19,7 +21,7 @@ type Option = {
 };
 type Props = { options: Option[]; client: string; value: string; onChange: (id: string) => void };
 const label = (t: Option) =>
-  [t.nome || 'Técnico', [t.cidade, t.estado].filter(Boolean).join('/')].filter(Boolean).join(' · ');
+  [t.nome || 'Técnico', ratingText(t.stars,t.reviews_count), [t.cidade, t.estado].filter(Boolean).join('/')].filter(Boolean).join(' · ');
 
 export function TechnicianSearch({ options, client, value, onChange }: Props) {
   const [mode, setMode] = useState<'lista' | 'mapa' | 'anteriores'>('lista');
@@ -65,7 +67,7 @@ export function TechnicianSearch({ options, client, value, onChange }: Props) {
               <li key={t.id}>
                 <button type="button" aria-pressed={value === t.id} onClick={() => onChange(t.id)}>
                   <span>
-                    <strong>{t.nome || 'Técnico'}</strong>
+                    <strong>{t.nome || 'Técnico'}</strong><small>{ratingText(t.stars,t.reviews_count)}</small>
                     <small>
                       {[[t.cidade, t.estado].filter(Boolean).join('/'), skills(t).join(' · ')]
                         .filter(Boolean)

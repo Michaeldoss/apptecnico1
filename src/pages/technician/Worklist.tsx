@@ -1,3 +1,4 @@
+import { ProfileLink } from '@/components/reputation/Reputation';
 import ServiceMediation from '@/components/service-orders/ServiceMediation';
 import AttendanceIssue from '@/components/service-orders/AttendanceIssue';
 import { orderTone } from '@/lib/status-tone';
@@ -127,6 +128,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
                 {!selected && <>
                 <span className="ux-status portal-status" data-tone={orderTone(o)}>{trackingState(o,'tecnico').label}</span>
                 <h2>{o.titulo}</h2>
+                {o.cliente_id && <ProfileLink role="cliente" id={o.cliente_id}/>}
                 <p>
                   {o.endereco_servico} ·{' '}
                   {o.data_agendada && visitActive(o.status) ? new Date(o.data_agendada).toLocaleString('pt-BR') : 'Data a combinar'}
@@ -153,6 +155,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
                 <form className="ux-form ux-work-update tech-confirm" aria-labelledby={'etapa-' + o.id} onSubmit={(e) => void update(e, o.id)}>
                   <h3 ref={formTitle} id={'etapa-' + o.id} tabIndex={-1}>{stepAction(step, o.status)}</h3>
                   {step === 'aguardando_aceite' && <p>Envie o relato ao cliente. Ele poderá confirmar o serviço ou pedir uma correção.</p>}
+                  {step==='cancelada' && o.status==='aberta' && !o.cotacao && <p>Informe o motivo ao cliente. Ao confirmar, este chamado será encerrado.</p>}
                   {step === 'encerrada_sem_pecas' && <p>O chamado será encerrado. Para continuar quando a peça chegar, escolha “Aguardar uma peça”.</p>}
                   {schedulesVisit(step) && (
                     <label>
