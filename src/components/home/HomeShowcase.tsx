@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, CircuitBoard, Pause, Play, Printer, Store, Wrench } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CircuitBoard, Printer, Store, Wrench } from 'lucide-react';
 import { publicPhoto } from '@/lib/marketplace';
 import { useHomeShowcase, type Highlight } from './showcase-data';
 import './showcase.css';
@@ -29,7 +29,7 @@ function Card({ item, copy }: { item: Highlight; copy: boolean }) {
 
 export default function HomeShowcase() {
   const items = useHomeShowcase();
-  const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [inView, setInView] = useState(false);
   const [keyboardFocus, setKeyboardFocus] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
@@ -39,7 +39,7 @@ export default function HomeShowcase() {
 
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onChange = () => setPlaying(!preference.matches);
+    const onChange = () => setReducedMotion(preference.matches);
     preference.addEventListener('change', onChange);
     const node = viewport.current;
     const observer = node && 'IntersectionObserver' in window
@@ -52,7 +52,7 @@ export default function HomeShowcase() {
 
   useEffect(() => {
     const node = viewport.current, group = first.current;
-    if (!node || !group || !playing || !inView || keyboardFocus) return;
+    if (!node || !group || reducedMotion || !inView || keyboardFocus) return;
     let frame = 0, last = 0, remainder = 0;
     // Each group has the same width, including the gap after its last card.
     let width = group.getBoundingClientRect().width;
@@ -72,7 +72,7 @@ export default function HomeShowcase() {
     };
     frame = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(frame); resize.disconnect(); };
-  }, [playing, inView, keyboardFocus]);
+  }, [reducedMotion, inView, keyboardFocus]);
 
   function move(direction: number) {
     const node = viewport.current, group = first.current;
@@ -91,9 +91,6 @@ export default function HomeShowcase() {
           <h2 id="sh-show-title">Em destaque no Instalei</h2>
           <div className="sh-show-controls">
             <button type="button" aria-label="Destaque anterior" onClick={() => move(-1)}><ChevronLeft size={18}/></button>
-            <button type="button" aria-label={playing ? 'Pausar movimento' : 'Iniciar movimento'} title={playing ? 'Pausar' : 'Reproduzir'} onClick={() => setPlaying(value => !value)}>
-              {playing ? <Pause size={15}/> : <Play size={15}/>}
-            </button>
             <button type="button" aria-label="Próximo destaque" onClick={() => move(1)}><ChevronRight size={18}/></button>
           </div>
         </header>
