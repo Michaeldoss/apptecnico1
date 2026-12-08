@@ -1,3 +1,4 @@
+import type { Post, Comment } from '@/types/community';
 import type { Performance } from '@/lib/technician-ranking';
 import type { Coverage } from '@/lib/service-coverage';
 import type { StorefrontStyle, SocialProfile, ReviewOrder, ReviewFlag } from '@/types/reputation';
@@ -22,6 +23,9 @@ export type Database = {
   }
   public: {
     Tables: {
+      comunidade_seguidos: {Row:{seguidor:string;perfil:string}; Insert:{perfil:string};Update:never;Relationships:[]}
+      comunidade_posts: { Row: Post; Insert: Pick<Post,'id'|'legenda'|'story'|'arquivos'|'produto'>; Update: never; Relationships: [] }
+      comunidade_comentarios: { Row: Comment; Insert: Pick<Comment,'post'|'texto'>; Update: never; Relationships: [] }
       cobertura_tecnicos: { Row: Coverage & {tecnico_id:string}; Insert: Coverage & {tecnico_id:string}; Update: Partial<Coverage>; Relationships:[] }
       market_checkout_details: { Row: CheckoutDetail; Insert:never; Update:never; Relationships:[] }
       marketplace_questions: { Row: { id:string; shop_id:string; buyer_id:string; product_id:string; product_name:string; question:string; answer:string|null; created_at:string; answered_at:string|null }; Insert:never; Update:never; Relationships:[] }
@@ -1650,6 +1654,7 @@ export type Database = {
       }
     }
     Views: {
+      comunidade_seguindo: { Row:Post; Relationships:[] }
       tecnicos_reputacao: {Row: Database["public"]["Views"]["tecnicos_public"]["Row"] & Partial<Coverage> & Performance & {empresarial:boolean; stars:number|null; reviews_count:number}; Relationships:[]}
       marketplace_offer_types: { Row: { categoria: string; tipo_peca: string; tipo_busca: string }; Relationships: [] }
       market_store_financial: { Row: MarketFinancialRow; Relationships: [] }

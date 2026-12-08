@@ -64,6 +64,7 @@ export const publicMenu: MenuGroup[] = [
       item('Acompanhar chamado', '/cliente/servicos', CalendarDays),
     ],
   },
+  { label: 'Comunidade', items: [item('Comunidade', '/comunidade', UsersRound)] },
   { label: 'Marketplace', items: [item('Marketplace', '/marketplace', ShoppingBag, '/store')] },
   {
     label: 'Equipamentos',
@@ -315,7 +316,7 @@ export function destinationAfterLogin(role: string, requested?: string) {
   if (area==='loja' && isServiceOperation(path)) return requested;
   if (/^\/(?:lojas-parceiras|indicacao|marketplace\/produto|produto)\/[a-f0-9-]{36}$/i.test(path)) return requested;
   if (path === '/oportunidades' || /^\/oportunidades\/(?:[0-9a-f-]{36}|candidaturas|empresa(?:\/(?:nova|[0-9a-f-]{36}(?:\/editar)?))?)$/i.test(path)) return requested;
-  if (['/marketplace','/marketplace/comparar','/marketplace/vender','/lojas-parceiras','/minhas-compras','/carrinho','/checkout'].includes(path)) return requested;
+  if (['/comunidade','/marketplace','/marketplace/comparar','/marketplace/vender','/lojas-parceiras','/minhas-compras','/carrinho','/checkout'].includes(path)) return requested;
   return activePage(areas[area].groups, path) ? requested : areas[area].home;
 }
 export const extraPages = [

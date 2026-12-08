@@ -105,7 +105,9 @@ export default function Navbar({ area }: { area?: Area }) {
         <div className="in-frame in-nav-row">
           <Brand />
           <nav className="ux-desktop-nav" aria-label="Navegação principal">
-            {publicMenu.map((group) => group.label === 'Marketplace' ? (
+            {publicMenu.map((group) => group.label === 'Comunidade' ? (
+              <Link className="ux-menu-trigger" key={group.label} to="/comunidade" aria-current={pathname === '/comunidade' ? 'page' : undefined}>Comunidade</Link>
+            ) : group.label === 'Marketplace' ? (
               <Link key={group.label} className="ux-menu-trigger" to="/marketplace"
                 data-active={pathname.startsWith('/marketplace') || pathname === '/carrinho' || pathname === '/checkout'}
                 aria-current={pathname === '/marketplace' ? 'page' : undefined}>Marketplace</Link>
