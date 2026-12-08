@@ -19,6 +19,7 @@ test('community publishes media for all three roles and expires stories and comm
  grant insert,select,delete on storage.objects to authenticated;grant select on storage.objects to anon;`);
  await db.exec(await readFile(new URL('../supabase/migrations/20261208090000_comunidade.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/20261208100000_painel_comunidade.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/20261208110000_comunidade_videos_curtidas.sql',import.meta.url),'utf8'));
  await db.exec('grant usage on schema instalei_private to authenticated');
  let previous;
  for(const [role,table] of [['cliente','clientes'],['tecnico','tecnicos'],['loja','lojas']]){
@@ -29,6 +30,12 @@ test('community publishes media for all three roles and expires stories and comm
  await upload('0.jpg');if(!story)await upload('1.mp4');
  const add=files=>db.query('insert into comunidade_posts(id,story,arquivos,legenda) values ($1,$2,$3,$4) returning nome,papel',[post,story,files,'Teste']);
  await assert.rejects(add(['9.png']));const result=await add(story?['0.jpg']:['0.jpg','1.mp4']);assert.equal(result.rows[0].papel,role);
+ const clips=await db.query('select arquivo from comunidade_videos where id=$1',[post]);
+ assert.deepEqual(clips.rows,story?[]:[{arquivo:'1.mp4'}]);
+ await db.query('insert into comunidade_curtidas(post) values($1)',[post]);
+ await assert.rejects(db.query('insert into comunidade_curtidas(post) values($1)',[post]));
+ const removed=await db.query('delete from comunidade_curtidas where post=$1 and autor=$2 returning post',[post,user]);
+ assert.equal(removed.rows.length,1);
  if(previous){
    await db.query('insert into comunidade_seguidos(perfil) values ($1)',[previous]);
    assert.equal((await db.query('select * from comunidade_seguindo')).rows.length,1);

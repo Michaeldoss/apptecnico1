@@ -3,3 +3,68 @@
 .cm-stories .cm-story-preview span{overflow:hidden;width:66px;height:66px;background:#193848;border:3px solid #7562cb}.cm-story-preview :is(img,video){height:100%;width:100%;object-fit:cover}.cm-story-preview{max-width:100px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .cm-profile{padding:1.3rem;background:white;border:1px solid #d8e1ed;border-radius:16px;margin-bottom:1rem}.cm-profile-top,.cm-counts,.cm-profile-actions{display:flex;align-items:center;gap:clamp(.65rem,3vw,1.8rem)}.cm-photo{position:relative;flex:none;width:clamp(56px,12vw,90px);aspect-ratio:1;border-radius:50%;background:#e2eaff;display:grid;place-items:center;color:#234681;font-weight:750}.cm-photo img{width:100%;height:100%;border-radius:50%;object-fit:cover}.cm-photo b{position:absolute;right:-3px;bottom:0;border:2px solid white;background:#163eba;color:white;border-radius:50%;line-height:1.1;padding:0 .3em}.cm-counts span{display:grid;font-size:.82rem}.cm-counts strong{font-size:1.15rem}.cm-profile-actions{gap:.6rem;flex-wrap:wrap;margin-top:1rem}.cm-profile-actions :is(a,button){padding:.5rem .75rem;border:1px solid #abbbd2;border-radius:8px}.cm-profile-actions [aria-pressed=true]{background:#193e75;color:white}.cm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.cm-tile{position:relative;aspect-ratio:1;background:#e3eaf4}.cm-tile :is(video,img){width:100%;height:100%;object-fit:cover}.cm-tile small{position:absolute;right:4px;top:4px;background:#142644;color:white;border-radius:4px;padding:.1rem .3rem}.cm-profile input{display:block;width:100%}
 .cm-previews{display:flex;gap:.6rem;overflow:auto;list-style:none;padding:.6rem 0}.cm-previews li{flex:0 0 150px}.cm-previews :is(img,video){width:150px;height:150px;object-fit:contain;background:#15253a;border-radius:8px}.cm-previews button{padding:.35rem .65rem}.cm-previews button:disabled{opacity:.45}
+
+/* Social navigation and media surfaces */
+.cm-social {
+  --ink: #171b24;
+  --muted: #586173;
+  --accent: #4146c3;
+  width: min(100% - 2rem, 740px);
+  color: var(--ink);
+}
+.cm-mast, .cm-channel, .cm-mast > div, .cm-story-nav, .cm-clip footer {
+  display: flex;
+  align-items: center;
+}
+.cm-mast {justify-content: space-between; gap: 1rem; padding: .75rem 0 1.2rem}
+.cm-mast > div {align-items: flex-start; flex-direction: column}
+.cm-wordmark {font-size: .93rem; font-weight: 800; letter-spacing: -.065em; line-height: 1}
+.cm-wordmark span {color: #5558de}
+.cm-mast h1 {font-size: clamp(2.5rem, 7vw, 3.8rem); font-weight: 800; letter-spacing: -.065em; line-height: 1.12}
+.cm-social .cm-action {background: #202638; border-radius: 99px; color: white; display: inline-flex; align-items:center; gap:.3rem}
+.cm-channel {background:#f1f2f7; border-radius: 2rem; gap: .15rem; padding:.25rem; margin-bottom:1.3rem; max-width:100%; overflow:auto}
+.cm-channel button {display:flex; justify-content:center; align-items:center; gap:.38rem; flex:1; white-space:nowrap; padding:.65rem .6rem; font-weight:650; color:#4a5163; border-radius:2rem}
+.cm-channel button svg {width:17px;height:17px}
+.cm-channel button[aria-pressed=true] {background:white;color:var(--accent);box-shadow:0 1px 5px #20294820}
+.cm-social .cm-stories {border:0;border-radius:0;margin:.8rem 0 1.4rem;background:transparent;padding:0}
+.cm-social .cm-stories h2,.cm-feed-head h2 {letter-spacing:-.04em}
+.cm-social .cm-stories>div {align-items:center;padding:.6rem 0;gap:.9rem}
+.cm-social .cm-story-preview span,.cm-new-story span {height:68px;width:68px;border-radius:50%;padding:3px;background:linear-gradient(140deg,#218984,#5954dc 60%,#ed819d);border:0}
+.cm-social .cm-story-preview :is(img,video) {border:2px solid white;border-radius:50%}
+.cm-social .cm-new-story span {background:#edeafa;color:#4933a1;border:1px dashed #8d80c0}
+.cm-social .cm-stories>div>p {font-size:.88rem;color:var(--muted);max-width:26rem}
+.cm-social .cm-card {border-color:#dce0e8;border-radius:20px;position:relative;box-shadow:0 5px 24px #15263f09}
+.cm-social .cm-author {padding-right:8rem;min-height:72px}
+.cm-social .cm-author span {background:#eae7fd;color:#514293}
+.cm-social .cm-follow {position:absolute;right:1rem;top:1.1rem;margin:0}
+.cm-social .cm-tools :is(button,a) {display:inline-flex;align-items:center;gap:.4rem;padding:.5rem .2rem}
+.cm-like[aria-pressed=true] {color:#b42559}
+.cm-like[aria-pressed=true] svg {fill:currentColor}
+.cm-social .cm-comments {margin-top:.5rem}
+.cm-social .cm-comments form {padding:.35rem;background:#f0f2f7;border-radius:24px}
+.cm-social .cm-comments input {border:none;border-radius:22px;background:transparent}
+.cm-social .cm-comments button {color:var(--accent)}
+.cm-visual-empty {margin:1rem 0;min-height:260px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:.6rem;padding:clamp(1.3rem,5vw,2.6rem);border-radius:20px;color:white;background:linear-gradient(90deg,#0c162df2,#19233dd9 49%,#16203640),url('/fotografia/impressao-textil.webp') center/cover}
+.cm-visual-empty :is(h2,h3) {font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.1;color:white;font-weight:750;letter-spacing:-.045em}
+.cm-visual-empty p {color:#e5e9f1;max-width:32ch}
+.cm-visual-empty .cm-action {background:white;color:var(--ink)}
+.cm-clips {height:min(78svh,800px);overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;background:#10121a;color:white;border-radius:20px}
+.cm-clip {height:100%;scroll-snap-align:start;display:flex;flex-direction:column}
+.cm-clip video {width:100%;min-height:0;object-fit:contain;flex:1;background:#10121a}
+.cm-clip footer {padding:1rem;gap:1rem;justify-content:space-between;background:#181c27;color:white}
+.cm-clip footer a {font-weight:750;color:white}.cm-clip footer p {max-height:3em;overflow:auto;overflow-wrap:anywhere}
+.cm-clip footer button,.cm-clips>button {padding:.65rem;color:white}
+.cm-story-nav {justify-content:flex-end;gap:.65rem}.cm-story-nav button,.cm-close-editor {padding:.6rem}
+#cm-editor-anchor {scroll-margin-top:6rem}
+.ux-workspace[data-page$="/comunidade"] :is(.ux-work-heading,.ux-operation-tabs) {display:none}
+.cm-social :focus-visible {outline:3px solid #8269df;outline-offset:2px}
+@media(max-width:600px){
+ .cm-social {width:min(100% - 1.3rem,740px);padding-top:.75rem}
+ .ux-workspace .cm-social {width:100%}
+ .cm-mast h1 {font-size:2.25rem}
+ .cm-channel button {font-size:.82rem;min-height:44px;gap:.22rem;padding:.55rem .35rem}
+ .cm-channel button svg {width:15px}
+ .cm-social .cm-media img,.cm-social .cm-media video {max-height:70svh}
+ .cm-social .cm-card {border-radius:14px}
+ .cm-visual-empty {min-height:230px}
+}

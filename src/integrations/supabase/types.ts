@@ -23,6 +23,7 @@ export type Database = {
   }
   public: {
     Tables: {
+      comunidade_curtidas:{Row:{post:string;autor:string};Insert:{post:string};Update:never;Relationships:[]}
       preferencias_comunidade: { Row:{usuario:string;exibir:boolean};Insert:{usuario:string;exibir:boolean};Update:{exibir:boolean};Relationships:[] }
       comunidade_seguidos: {Row:{seguidor:string;perfil:string}; Insert:{perfil:string};Update:never;Relationships:[]}
       comunidade_posts: { Row: Post; Insert: Pick<Post,'id'|'legenda'|'story'|'arquivos'|'produto'>; Update: never; Relationships: [] }
@@ -1655,6 +1656,7 @@ export type Database = {
       }
     }
     Views: {
+      comunidade_videos:{Row:Post & {arquivo:string};Relationships:[]}
       comunidade_seguindo: { Row:Post; Relationships:[] }
       tecnicos_reputacao: {Row: Database["public"]["Views"]["tecnicos_public"]["Row"] & Partial<Coverage> & Performance & {empresarial:boolean; stars:number|null; reviews_count:number}; Relationships:[]}
       marketplace_offer_types: { Row: { categoria: string; tipo_peca: string; tipo_busca: string }; Relationships: [] }
