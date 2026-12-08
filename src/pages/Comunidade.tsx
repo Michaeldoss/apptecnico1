@@ -1,3 +1,5 @@
+import {Autor,Like} from './CommunityActions';
+import {BookmarkButton} from './CommunityBookmarks';
 import CommunitySamples from './CommunitySamples';
 import {CommunityClips} from './CommunityClips';
 import Workspace from '@/components/layout/Workspace';
@@ -6,7 +8,7 @@ import {useCommunityPreference,CommunityPreference} from '@/components/layout/Co
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Camera, Clapperboard, Heart, House, UserRound, UsersRound, ChevronLeft, ChevronRight, MessageCircle, Plus } from 'lucide-react';
+import { Camera, Clapperboard, Bookmark, House, UserRound, UsersRound, ChevronLeft, ChevronRight, MessageCircle, Plus } from 'lucide-react';
 import PublicLayout from '@/components/layout/PublicLayout';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -18,12 +20,6 @@ const formatos: Record<string,string> = {'image/jpeg':'jpg','image/png':'png','i
 const papeis: Record<string,string> = {tecnico:'Técnico',loja:'Loja',cliente:'Cliente'};
 const caminho = (p:Post) => p.autor+'/'+p.id+'/';
 const login = <Link className="cm-action" to="/login" state={{from:{pathname:'/comunidade'}}}>Entrar na Comunidade</Link>;
-
-function Autor({post}:{post:Post}) {
-  return <header className="cm-author"><span aria-hidden="true">{post.nome.slice(0,1)}</span><div>
-    {post.papel==='cliente'? <strong>{post.nome}</strong> : <Link to={'/perfil/'+post.papel+'/'+post.autor}>{post.nome}</Link>}
-    <small>{papeis[post.papel]} · {new Date(post.criado).toLocaleDateString('pt-BR')}</small></div></header>;
-}
 
 function StoryPreview({post,onOpen}:{post:Post;onOpen:()=>void}){
   const file=post.arquivos[0],video=/\.(mp4|webm)$/.test(file);
@@ -82,29 +78,9 @@ function Comments({post}:{post:Post}) {
     <small role="status">{notice}</small></section>;
 }
 
-function Like({post}:{post:Post}){
-  const {user}=useAuth(),[busy,setBusy]=useState(false),[error,setError]=useState(false);
-  const q=useQuery({queryKey:['cm-like',post.id,user?.id],queryFn:async()=>{
-    const table=supabase.from('comunidade_curtidas');
-    const [total,mine]=await Promise.all([table.select('post',{count:'exact',head:true}).eq('post',post.id),
-      user?table.select('post').eq('post',post.id).eq('autor',user.id).maybeSingle():Promise.resolve({data:null,error:null})]);
-    if(total.error||mine.error)throw total.error||mine.error;
-    return {count:total.count??0,liked:!!mine.data};
-  }});
-  async function toggle(){
-    if(!user||busy||!q.data)return;
-    setBusy(true);setError(false);
-    const table=supabase.from('comunidade_curtidas');
-    const r=q.data.liked?await table.delete().eq('post',post.id).eq('autor',user.id):await table.insert({post:post.id});
-    if(r.error&&r.error.code!=='23505')setError(true);
-    await q.refetch();setBusy(false);
-  }
-  return <>{user?<button className="cm-like" aria-label={q.data?.liked?'Remover curtida':'Curtir'} aria-pressed={!!q.data?.liked} disabled={busy||!q.data} onClick={toggle}><Heart size={20}/>{q.data?.count??''}</button>:<Link aria-label="Entre para curtir" to="/login" state={{from:{pathname:'/comunidade'}}}><Heart size={20}/>{q.data?.count||''}</Link>}{error&&<small role="alert">Tente curtir novamente.</small>}</>;
-}
-
-function Card({post,refresh}:{post:Post;refresh:()=>void}) {
+function Card({post,refresh,showComments=false}:{post:Post;refresh:()=>void;showComments?:boolean}) {
   const {user}=useAuth();
-  const [comments,setComments]=useState(false),[notice,setNotice]=useState('');
+  const [comments,setComments]=useState(showComments),[notice,setNotice]=useState('');
   const cache=useQueryClient();
   const followKey=['cm-follow',user?.id,post.autor];
   const follow=useQuery({queryKey:followKey,enabled:!!user&&user.id!==post.autor,queryFn:async()=>{
@@ -127,9 +103,9 @@ function Card({post,refresh}:{post:Post;refresh:()=>void}) {
     if(r.error || !r.data?.length){setNotice('Não foi possível excluir.');return;}
     await bucket.remove(post.arquivos.map(f=>caminho(post)+f));refresh();
   }
-  return <article className="cm-card"><Autor post={post}/>{user&&user.id!==post.autor&&follow.isSuccess&&<button className="cm-follow" disabled={changing} onClick={toggleFollow}>{follow.data?'Deixar de seguir':'Seguir perfil'}</button>}<Media post={post}/><div className="cm-body">
+  return <article className="cm-card"><Autor post={post}/>{user&&user.id!==post.autor&&follow.isSuccess&&<button className="cm-follow" disabled={changing} onClick={toggleFollow}>{follow.data?'Deixar de seguir':'Seguir perfil'}</button>}<div className="cm-stage"><div className="cm-rail"><Like post={post}/><button aria-label="Comentários" title="Comentários" onClick={()=>setComments(!comments)} aria-expanded={comments}><MessageCircle size={20}/></button>{!post.story&&<BookmarkButton item={post.id}/>}</div><Media post={post}/></div><div className="cm-body">
     {post.legenda&&<p>{post.legenda}</p>}
-    <div className="cm-tools"><Like post={post}/><button onClick={()=>setComments(!comments)} aria-expanded={comments}><MessageCircle size={18}/> Comentários</button>
+    <div className="cm-tools">
     {post.produto&&<Link to={'/marketplace/produto/'+post.produto}>Ver produto →</Link>}
     {post.papel!=='cliente' && <Link to={'/perfil/'+post.papel+'/'+post.autor}>{post.papel==='loja'?'Conhecer loja':'Conhecer técnico'} →</Link>}
     {user?.id===post.autor&&<button onClick={remove}>Excluir</button>}</div>
@@ -219,6 +195,14 @@ function CommunityContent(){
   const publicAuthor=params.get('autor');
   const [mode,setMode]=useState<'feed'|'videos'|'perfil'>('feed');
   const mine=mode==='perfil';
+  const [savedTab,setSavedTab]=useState(false),[savedLimit,setSavedLimit]=useState(12);
+  const saved=useQuery({queryKey:['cm-saved',user?.id,savedLimit],enabled:mine&&savedTab&&!!user,queryFn:async()=>{
+    const r=await supabase.from('comunidade_salvos').select('chave,comunidade_posts(*)').eq('usuario',user!.id).order('criado',{ascending:false}).order('chave').limit(savedLimit+1);
+    if(r.error)throw r.error;
+    return r.data;
+  }});
+  const [clipComments,setClipComments]=useState(false);
+  function openPost(post:Post,comments=false){setClipComments(comments);setSelected(post);}
   const [initialStory,setInitialStory]=useState(false);
 
   const [selected,setSelected]=useState<Post|null>(null);
@@ -264,16 +248,17 @@ function CommunityContent(){
 
 
     {editor&&<dialog className="cm-dialog cm-composer" aria-label="Criar na Comunidade" ref={compose} onCancel={e=>{e.preventDefault();closeEditor();}}><button className="cm-close-editor" onClick={closeEditor}>Fechar editor</button><Editor key={String(initialStory)} initialStory={initialStory} done={()=>{setEditor(false);setMode('feed');setFilter('');if(publicAuthor)setParams({});refresh();void cache.invalidateQueries({queryKey:['cm-clips']});}}/></dialog>}
-    {mode==='videos'?<CommunityClips open={setSelected}/>:<>
+    {mine&&<div className="cm-profile-tabs"><button aria-pressed={!savedTab} onClick={()=>setSavedTab(false)}>Minhas publicações</button><button aria-pressed={savedTab} onClick={()=>setSavedTab(true)}><Bookmark size={16}/> Salvos</button></div>}
+    {mine&&savedTab?<section><h2>Salvos</h2>{saved.isError?<button onClick={()=>saved.refetch()}>Tentar carregar salvos</button>:saved.isPending?<p>Carregando…</p>:!saved.data.length?<p>As publicações que você salvar aparecem aqui. Só você pode vê-las.</p>:saved.data.slice(0,savedLimit).map(r=>r.comunidade_posts?<Card key={r.chave} post={r.comunidade_posts} refresh={()=>{refresh();void saved.refetch();}}/>:<CommunitySamples key={r.chave} filter={r.chave.replace('demo-','')}/>)}{(saved.data?.length??0)>savedLimit&&<button onClick={()=>setSavedLimit(savedLimit+12)}>Mais salvos</button>}</section>:mode==='videos'?<CommunityClips open={p=>openPost(p,true)}/>:<>
     <section className="cm-stories"><h2>Stories</h2><div>{user&&userType!=='admin'&&!author&&<button className="cm-new-story" onClick={()=>create(true)}><span><Plus/></span>Seu story</button>}{stories.data?.map(s=><StoryPreview key={s.id} post={s} onOpen={()=>setStory(s)}/>)}
       {stories.isError?<button onClick={()=>stories.refetch()}>Tentar carregar stories</button>:stories.data?.length===0&&<p>Os stories publicados nas últimas 24 horas aparecem aqui.</p>}</div></section>
     <section><div className="cm-feed-head"><h2>Publicações</h2>{!author&&<select aria-label="Filtrar publicações" value={filter} onChange={e=>{setFilter(e.target.value);setLimit(12);}}><option value="">Todos os perfis</option>{user&&<option value="seguindo">Seguindo</option>}{Object.entries(papeis).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>}</div>
-    {feed.isPending?<p>Carregando publicações…</p>:feed.isError?<button onClick={()=>feed.refetch()}>Tentar carregar publicações</button>:(params.get('previa')==='1'||feed.data.length===0)&&!author&&filter!=='seguindo'?<CommunitySamples filter={filter}/>:feed.data.length===0?<div className="cm-visual-empty"><Camera size={28}/><h3>Ainda não há publicações{filter==='seguindo'?' de quem você segue':filter?' deste perfil':''}.</h3><p>Compartilhe um serviço, uma peça em uso ou uma dúvida sobre sua máquina.</p></div>:author?<div className="cm-grid">{feed.data.slice(0,limit).map(p=><Tile key={p.id} post={p} onOpen={()=>setSelected(p)}/>)}</div>:feed.data.slice(0,limit).map(p=><Card key={p.id} post={p} refresh={refresh}/>)}
+    {feed.isPending?<p>Carregando publicações…</p>:feed.isError?<button onClick={()=>feed.refetch()}>Tentar carregar publicações</button>:(params.get('previa')==='1'||feed.data.length===0)&&!author&&filter!=='seguindo'?<CommunitySamples filter={filter}/>:feed.data.length===0?<div className="cm-visual-empty"><Camera size={28}/><h3>Ainda não há publicações{filter==='seguindo'?' de quem você segue':filter?' deste perfil':''}.</h3><p>Compartilhe um serviço, uma peça em uso ou uma dúvida sobre sua máquina.</p></div>:author?<div className="cm-grid">{feed.data.slice(0,limit).map(p=><Tile key={p.id} post={p} onOpen={()=>openPost(p)}/>)}</div>:feed.data.slice(0,limit).map(p=><Card key={p.id} post={p} refresh={refresh}/>)}
     {feed.data && feed.data.length>limit&&<button onClick={()=>setLimit(limit+12)}>Carregar mais</button>}</section>
     </>}
     {story&&<dialog className="cm-dialog" ref={dialog} onCancel={()=>setStory(null)}><button autoFocus onClick={()=>setStory(null)}>Fechar story</button>{(stories.data?.length??0)>1&&<nav aria-label="Navegar stories" className="cm-story-nav">{[-1,1].map(step=><button key={step} aria-label={step<0?'Story anterior':'Próximo story'} onClick={()=>{
       const list=stories.data??[],i=list.findIndex(s=>s.id===story.id);setStory(list[(i+step+list.length)%list.length]);
     }}>{step<0?<ChevronLeft/>:<ChevronRight/>}</button>)}</nav>}<Card key={story.id} post={story} refresh={refresh}/></dialog>}
-    {selected&&<dialog className="cm-dialog" ref={selectedRef} onCancel={()=>setSelected(null)}><button onClick={()=>setSelected(null)}>Fechar publicação</button><Card post={selected} refresh={refresh}/></dialog>}
+    {selected&&<dialog className="cm-dialog" ref={selectedRef} onCancel={()=>setSelected(null)}><button onClick={()=>setSelected(null)}>Fechar publicação</button><Card post={selected} refresh={refresh} showComments={clipComments}/></dialog>}
   </div>;
 }

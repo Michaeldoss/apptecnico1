@@ -23,6 +23,7 @@ export type Database = {
   }
   public: {
     Tables: {
+      comunidade_salvos:{Row:{usuario:string;chave:string;post:string|null;criado:string};Insert:{chave:string;post:string|null};Update:never;Relationships:[{foreignKeyName:'comunidade_salvos_post_fkey';columns:['post'];isOneToOne:false;referencedRelation:'comunidade_posts';referencedColumns:['id']}]}
       comunidade_curtidas:{Row:{post:string;autor:string};Insert:{post:string};Update:never;Relationships:[]}
       preferencias_comunidade: { Row:{usuario:string;exibir:boolean};Insert:{usuario:string;exibir:boolean};Update:{exibir:boolean};Relationships:[] }
       comunidade_seguidos: {Row:{seguidor:string;perfil:string}; Insert:{perfil:string};Update:never;Relationships:[]}

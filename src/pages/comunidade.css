@@ -73,3 +73,20 @@
   :is(.in-public,.ux-workspace):has(.cm-social) .ux-nav .ux-menu-mobile {display:inline-flex}
 }
 .cm-composer{max-width:580px}.cm-composer .cm-editor{margin:.5rem 0;border:0;padding:.35rem}.cm-sample .cm-author small{color:#584777}.cm-sample .cm-media video{max-height:min(68vh,580px)}
+
+.cm-social .cm-author{gap:.55rem;padding:.55rem 1rem;min-height:48px;color:#172635;background:#fff}
+.cm-social .cm-author span{width:30px;height:30px;flex:none;overflow:hidden;font-size:.85rem}
+.cm-author span img{width:100%;height:100%;object-fit:cover}
+.cm-social .cm-author strong,.cm-social .cm-author a{font-size:.88rem}
+.cm-social .cm-author small{font-size:.72rem}
+.cm-stage{display:grid;grid-template-columns:46px minmax(0,1fr);background:#101c2b}
+.cm-rail{display:flex;flex-direction:column;justify-content:center;align-items:center;color:white;gap:3px}
+.cm-rail button,.cm-rail a{min-height:44px;width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:white;background:transparent;border:0;font-size:.68rem}
+.cm-rail [aria-pressed=true] svg{fill:currentColor;color:#8ecaff}
+.cm-rail .cm-like[aria-pressed=true] svg{color:#ff94ab}
+.cm-profile-tabs{display:flex;gap:1rem;margin:1rem 0}
+.cm-profile-tabs button{display:inline-flex;align-items:center;gap:.3rem;padding:.5rem}
+.cm-profile-tabs [aria-pressed=true]{border-bottom:2px solid currentColor;font-weight:700}
+.cm-clip .cm-stage{flex:1;min-height:0}
+.cm-clip .cm-stage video{height:100%}
+.cm-social .cm-author{padding-right:7rem}
