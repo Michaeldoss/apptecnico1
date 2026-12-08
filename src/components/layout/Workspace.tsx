@@ -1,3 +1,4 @@
+import {useCommunityPreference,CommunityPreference} from './CommunityPreference';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronRight, House, LayoutGrid, Store, Wrench, UserRound, ShieldCheck } from 'lucide-react';
@@ -22,6 +23,7 @@ export default function Workspace({
   const {userType}=useAuth();
   const companyService=requestedArea==='tecnico' && userType==='company';
   const area=companyService?'loja':requestedArea;
+  const preference=useCommunityPreference();
   const section = areas[area];
   const PortalIcon = { loja: Store, tecnico: Wrench, cliente: UserRound, admin: ShieldCheck }[area];
   const selected = activePage(section.groups, companyService?'/loja/assistencia':pathname);
@@ -45,7 +47,7 @@ export default function Workspace({
       {section.groups.map((group) => (
         <section key={group.label}>
           <h3>{group.label}</h3>
-          {group.items.map((entry) => (
+          {group.items.filter(entry=>!entry.to.endsWith('/comunidade') || preference.data===true).map((entry) => (
             <Link
               key={entry.to}
               aria-current={entry === selected ? (companyService?'location':'page') : undefined}
@@ -105,6 +107,7 @@ export default function Workspace({
             {action && <div className="ux-work-action">{action}</div>}
           </header>}
           <div className="ux-work-content">
+            {area!=='admin' && pathname===section.profile && <CommunityPreference/>}
             {children}
           </div>
         </main>

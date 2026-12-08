@@ -1,5 +1,8 @@
+import Workspace from '@/components/layout/Workspace';
+import {areas} from '@/components/layout/navigation';
+import {useCommunityPreference,CommunityPreference} from '@/components/layout/CommunityPreference';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, ChevronLeft, ChevronRight, MessageCircle, Plus } from 'lucide-react';
 import PublicLayout from '@/components/layout/PublicLayout';
@@ -104,15 +107,25 @@ function Card({post,refresh}:{post:Post;refresh:()=>void}) {
     {notice&&<p role="alert">{notice}</p>}{comments&&<Comments post={post}/>}</div></article>;
 }
 
-function Editor({done}:{done:()=>void}) {
+function Editor({done,initialStory=false}:{done:()=>void;initialStory?:boolean}) {
   const {user,userType}=useAuth();
   const products=useQuery({queryKey:['cm-products',user?.id],enabled:!!user&&userType==='company',queryFn:async()=>{
     const r=await supabase.from('produtos').select('id,nome').eq('loja_id',user!.id).eq('ativo',true).order('nome');if(r.error)throw r.error;return r.data;
   }});
-  const [story,setStory]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
+  const [story,setStory]=useState(initialStory),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
+  const [selectedFiles,setSelectedFiles]=useState<File[]>([]);
+  const [previews,setPreviews]=useState<string[]>([]);
+  useEffect(()=>{
+    const urls=selectedFiles.map(file=>URL.createObjectURL(file));setPreviews(urls);
+    return ()=>urls.forEach(url=>URL.revokeObjectURL(url));
+  },[selectedFiles]);
+  function moveFile(from:number,to:number){
+    const next=selectedFiles.slice();
+    next.splice(to,0,next.splice(from,1)[0]);setSelectedFiles(next);
+  }
   async function publish(e:FormEvent<HTMLFormElement>){
     e.preventDefault();if(!user||busy)return;
-    const form=new FormData(e.currentTarget),files=form.getAll('files') as File[];
+    const form=new FormData(e.currentTarget),files=selectedFiles;
     if(!files.length||files.length>(story?1:10)||files.some(f=>!f.size||!formatos[f.type]||f.size>30*1024*1024)){setNotice('Escolha até 10 fotos ou vídeos de até 30 MB cada. Para story, escolha um arquivo.');return;}
     setBusy(true);setNotice('Enviando…');
     const id=crypto.randomUUID(),folder=user.id+'/'+id+'/',uploaded:string[]=[];
@@ -127,39 +140,83 @@ function Editor({done}:{done:()=>void}) {
     if(error){setNotice('Não foi possível confirmar a publicação. Confira o feed antes de tentar novamente.');return;}
     done();
   }
-  return <form className="cm-editor" onSubmit={publish}><h2>Criar publicação</h2><label>Formato<select value={story?'story':'feed'} onChange={e=>setStory(e.target.value==='story')}><option value="feed">Feed · foto, vídeo ou carrossel</option><option value="story">Story · visível por 24 horas</option></select></label>
-    <label>Fotos e vídeos<input key={String(story)} type="file" name="files" required multiple={!story} accept={Object.keys(formatos).join(',')}/></label><small>JPG, PNG, WebP, MP4 ou WebM · até 30 MB por arquivo.</small>
+  return <form className="cm-editor" onSubmit={publish}><h2>Criar publicação</h2><label>Formato<select value={story?'story':'feed'} onChange={e=>{setStory(e.target.value==='story');setSelectedFiles([]);}}><option value="feed">Feed · foto, vídeo ou carrossel</option><option value="story">Story · visível por 24 horas</option></select></label>
+    <label>Fotos e vídeos<input key={String(story)} type="file" name="files" required multiple={!story} accept={Object.keys(formatos).join(',')} onChange={e=>setSelectedFiles(Array.from(e.target.files??[]))}/></label>
+    {!!previews.length&&<ol className="cm-previews">{selectedFiles.map((file,i)=><li key={previews[i]}>
+      {file.type.startsWith('video/')?<video src={previews[i]} controls playsInline/>:<img src={previews[i]} alt={file.name}/>}
+      {selectedFiles.length>1&&<div><button type="button" disabled={busy||i===0} onClick={()=>moveFile(i,i-1)} aria-label={'Mover item '+(i+1)+' para antes'}>←</button> {i+1} <button type="button" disabled={busy||i===selectedFiles.length-1} onClick={()=>moveFile(i,i+1)} aria-label={'Mover item '+(i+1)+' para depois'}>→</button></div>}
+    </li>)}</ol>}<small>JPG, PNG, WebP, MP4 ou WebM · até 30 MB por arquivo.</small>
     {!!products.data?.length&&<label>Produto da loja<select name="produto"><option value="">Sem produto vinculado</option>{products.data.map(p=><option key={p.id} value={p.id}>{p.nome}</option>)}</select></label>}
     <label>Legenda<textarea name="legenda" maxLength={2000} placeholder="Conte o que você quer compartilhar com o setor."/></label>
     <button className="cm-action" disabled={busy}>Publicar</button><p role="status">{notice}</p></form>;
 }
 
-export default function Comunidade(){
+type Area='cliente'|'tecnico'|'loja';
+function MyHeader({area,id,create}:{area:Area;id:string;create:(story:boolean)=>void}){
+  const profile=useQuery({queryKey:['cm-my-profile',area,id],queryFn:async()=>{
+    const r=await supabase.rpc('social_profile',{p_role:area,p_id:id,p_offset:0});
+    if(r.error)throw r.error;return r.data;
+  }});
+  const stats=useQuery({queryKey:['cm-my-counts',id],queryFn:async()=>{
+    const r=await supabase.rpc('meus_numeros_comunidade');if(r.error)throw r.error;return r.data;
+  }});
+  const [share,setShare]=useState(false),link=window.location.origin+'/comunidade?autor='+id;
+  const p=profile.data;
+  return <section className="cm-profile"><div className="cm-profile-top">
+    <button className="cm-photo" onClick={()=>create(true)} aria-label="Criar um story">{p?.image?<img src={p.image} alt=""/>:p?.name?.slice(0,1)||<Camera/>}<b>+</b></button>
+    <div><small>{papeis[area]}</small><h2>{p?.name||'Meu perfil'}</h2><div className="cm-counts">
+    {(['posts','seguidores','seguindo'] as const).map(k=><span key={k}><strong>{stats.data?.[k]??'—'}</strong>{k==='posts'?'publicações':k}</span>)}</div></div></div>
+    {(p?.bio||p?.about)&&<p>{p.bio||p.about}</p>}
+    <div className="cm-profile-actions"><button className="cm-action" onClick={()=>create(false)}><Plus size={16}/> Criar publicação</button>
+    <Link to={areas[area].profile}>Editar perfil</Link><button onClick={()=>setShare(!share)}>Compartilhar perfil</button></div>
+    {share&&<label>Link das suas publicações<input aria-label="Link das suas publicações" readOnly value={link} onFocus={e=>e.target.select()}/></label>}</section>;
+}
+function Tile({post,onOpen}:{post:Post;onOpen:()=>void}){
+  const file=post.arquivos[0];
+  const q=useQuery({queryKey:['cm-thumb',post.id,file],staleTime:300000,queryFn:async()=>{
+    const r=await bucket.createSignedUrl(caminho(post)+file,3600);if(r.error)throw r.error;return r.data.signedUrl;
+  }});
+  return <button className="cm-tile" onClick={onOpen} aria-label={post.legenda||'Abrir publicação'}>{q.data&&(/\.(mp4|webm)$/.test(file)?<video src={q.data+'#t=0.1'} muted preload="metadata"/>:<img src={q.data} alt=""/>)}{post.arquivos.length>1&&<small>{post.arquivos.length} itens</small>}</button>;
+}
+export default function Comunidade({area}:{area?:Area}){
+  const pref=useCommunityPreference();
+  return area?<Workspace area={area} title="Comunidade">{pref.isPending?<p>Carregando preferência…</p>:pref.data?<CommunityContent area={area}/>:<CommunityPreference/>}</Workspace>:<PublicLayout><CommunityContent/></PublicLayout>;
+}
+function CommunityContent({area}:{area?:Area}){
   const {user,userType}=useAuth(),cache=useQueryClient();
+  const [params]=useSearchParams();
+  const publicAuthor=params.get('autor');
+  const [mine,setMine]=useState(!!area),[initialStory,setInitialStory]=useState(false);
+  const [selected,setSelected]=useState<Post|null>(null);
+  const selectedRef=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{if(selected)selectedRef.current?.showModal();},[selected]);
+  const author=area?(mine?user?.id:null):publicAuthor;
   const [editor,setEditor]=useState(false),[filter,setFilter]=useState(''),[limit,setLimit]=useState(12),[story,setStory]=useState<Post|null>(null);
   const dialog=useRef<HTMLDialogElement>(null);
-  const feed=useQuery({queryKey:['cm-feed',filter,limit,user?.id],queryFn:async()=>{
-    if(filter==='seguindo'){
+  const feed=useQuery({queryKey:['cm-feed',filter,limit,user?.id,author],queryFn:async()=>{
+    if(!author&&filter==='seguindo'){
       const r=await supabase.from('comunidade_seguindo').select('*').eq('story',false).order('criado',{ascending:false}).order('id').limit(limit+1);
       if(r.error)throw r.error;return r.data;
     }
     let req=supabase.from('comunidade_posts').select('*').eq('story',false);
-    if(filter&&filter!=='seguindo')req=req.eq('papel',filter);
+    if(author)req=req.eq('autor',author);
+    else if(filter&&filter!=='seguindo')req=req.eq('papel',filter);
     const r=await req.order('criado',{ascending:false}).order('id').limit(limit+1);if(r.error)throw r.error;return r.data;
   }});
   const stories=useQuery({queryKey:['cm-stories'],refetchInterval:30000,queryFn:async()=>{
     const r=await supabase.from('comunidade_posts').select('*').eq('story',true).order('criado',{ascending:false}).limit(60);
     if(r.error)throw r.error;return r.data;
   }});
-  function refresh(){void cache.invalidateQueries({queryKey:['cm-feed']});void cache.invalidateQueries({queryKey:['cm-stories']});setStory(null);}
+  function refresh(){setSelected(null);void cache.invalidateQueries({queryKey:['cm-my-counts']});void cache.invalidateQueries({queryKey:['cm-feed']});void cache.invalidateQueries({queryKey:['cm-stories']});setStory(null);}
   useEffect(()=>{if(!story)return;dialog.current?.showModal();const timer=setTimeout(()=>setStory(null),Math.max(0,Date.parse(story.criado)+86400000-Date.now()));return ()=>clearTimeout(timer);},[story]);
-  return <PublicLayout><div className="cm-wrap"><header className="cm-title"><div><p>Instalei / Comunidade</p><h1>Comunidade</h1></div>{user&&userType!=='admin'?<button className="cm-action" onClick={()=>setEditor(!editor)}><Plus size={18}/>{editor?'Fechar editor':'Publicar'}</button>:!user&&login}</header>
-    {editor&&<Editor done={()=>{setEditor(false);refresh();}}/>}
+  return <div className="cm-wrap">{area&&user?<><MyHeader area={area} id={user.id} create={storyMode=>{setInitialStory(storyMode);setEditor(true);}}/><details><summary>Preferências da Comunidade</summary><CommunityPreference/></details><div className="cm-profile-actions"><button aria-pressed={mine} onClick={()=>setMine(true)}>Meu perfil</button><button aria-pressed={!mine} onClick={()=>setMine(false)}>Feed da comunidade</button></div></>:<header className="cm-title"><div><p>Instalei / Comunidade</p><h1>Comunidade</h1></div>{user&&userType!=='admin'?<button className="cm-action" onClick={()=>setEditor(!editor)}><Plus size={18}/>{editor?'Fechar editor':'Publicar'}</button>:!user&&login}</header>}
+    {editor&&<Editor key={String(initialStory)} initialStory={initialStory} done={()=>{setEditor(false);refresh();}}/>}
     <section className="cm-stories"><h2>Stories</h2><div>{stories.data?.map(s=><StoryPreview key={s.id} post={s} onOpen={()=>setStory(s)}/>)}
       {stories.isError?<button onClick={()=>stories.refetch()}>Tentar carregar stories</button>:stories.data?.length===0&&<p>Os stories publicados nas últimas 24 horas aparecem aqui.</p>}</div></section>
-    <section><div className="cm-feed-head"><h2>Publicações</h2><select aria-label="Filtrar publicações" value={filter} onChange={e=>{setFilter(e.target.value);setLimit(12);}}><option value="">Todos os perfis</option>{user&&<option value="seguindo">Seguindo</option>}{Object.entries(papeis).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></div>
-    {feed.isPending?<p>Carregando publicações…</p>:feed.isError?<button onClick={()=>feed.refetch()}>Tentar carregar publicações</button>:feed.data.length===0?<div className="cm-empty"><Camera size={32}/><h3>Ainda não há publicações{filter==='seguindo'?' de quem você segue':filter?' deste perfil':''}.</h3><p>Compartilhe um serviço, uma peça em uso ou uma dúvida sobre sua máquina.</p></div>:feed.data.slice(0,limit).map(p=><Card key={p.id} post={p} refresh={refresh}/>)}
+    <section><div className="cm-feed-head"><h2>Publicações</h2>{!author&&<select aria-label="Filtrar publicações" value={filter} onChange={e=>{setFilter(e.target.value);setLimit(12);}}><option value="">Todos os perfis</option>{user&&<option value="seguindo">Seguindo</option>}{Object.entries(papeis).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>}</div>
+    {feed.isPending?<p>Carregando publicações…</p>:feed.isError?<button onClick={()=>feed.refetch()}>Tentar carregar publicações</button>:feed.data.length===0?<div className="cm-empty"><Camera size={32}/><h3>Ainda não há publicações{filter==='seguindo'?' de quem você segue':filter?' deste perfil':''}.</h3><p>Compartilhe um serviço, uma peça em uso ou uma dúvida sobre sua máquina.</p></div>:author?<div className="cm-grid">{feed.data.slice(0,limit).map(p=><Tile key={p.id} post={p} onOpen={()=>setSelected(p)}/>)}</div>:feed.data.slice(0,limit).map(p=><Card key={p.id} post={p} refresh={refresh}/>)}
     {feed.data && feed.data.length>limit&&<button onClick={()=>setLimit(limit+12)}>Carregar mais</button>}</section>
     {story&&<dialog className="cm-dialog" ref={dialog} onCancel={()=>setStory(null)}><button autoFocus onClick={()=>setStory(null)}>Fechar story</button><Card key={story.id} post={story} refresh={refresh}/></dialog>}
-  </div></PublicLayout>;
+    {selected&&<dialog className="cm-dialog" ref={selectedRef} onCancel={()=>setSelected(null)}><button onClick={()=>setSelected(null)}>Fechar publicação</button><Card post={selected} refresh={refresh}/></dialog>}
+  </div>;
 }

@@ -18,6 +18,8 @@ test('community publishes media for all three roles and expires stories and comm
  grant usage on schema storage,auth to anon,authenticated;
  grant insert,select,delete on storage.objects to authenticated;grant select on storage.objects to anon;`);
  await db.exec(await readFile(new URL('../supabase/migrations/20261208090000_comunidade.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/20261208100000_painel_comunidade.sql',import.meta.url),'utf8'));
+ await db.exec('grant usage on schema instalei_private to authenticated');
  let previous;
  for(const [role,table] of [['cliente','clientes'],['tecnico','tecnicos'],['loja','lojas']]){
  const user=randomUUID(),post=randomUUID(),story=role==='loja';
@@ -32,6 +34,14 @@ test('community publishes media for all three roles and expires stories and comm
    assert.equal((await db.query('select * from comunidade_seguindo')).rows.length,1);
    await assert.rejects(db.query('insert into comunidade_seguidos(perfil) values ($1)',[user]));
  }
+ assert.equal((await db.query('select * from preferencias_comunidade')).rows.length,0);
+ await db.query('insert into preferencias_comunidade(exibir) values(false)');
+ assert.equal((await db.query('select count(*)::int as n from comunidade_posts where autor=$1',[user])).rows[0].n,1);
+ const counts=(await db.query('select meus_numeros_comunidade() as n')).rows[0].n;
+ assert.equal(counts.posts,story?0:1);
+ assert.equal(counts.seguindo,previous?1:0);
+ if(previous)await assert.rejects(db.query('insert into preferencias_comunidade(usuario,exibir) values($1,true)',[previous]));
+ await db.query('update preferencias_comunidade set exibir=true');
  previous=user;
  await db.query("insert into comunidade_comentarios(post,texto) values ($1,'Comentário')",[post]);
  await db.exec('reset role;set role anon');assert.equal((await db.query('select id from comunidade_posts where id=$1',[post])).rows.length,1);
