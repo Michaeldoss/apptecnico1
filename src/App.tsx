@@ -134,6 +134,9 @@ function App() {
               <Route path="/store" element={<MarketHome/>} />
               <Route path="/catalogo-de-pecas" element={<Catalog mode="parts"/>} />
               <Route path="/store/product/:codigo" element={<Catalog mode="reference"/>} />
+              <Route path="/cliente/comunidade" element={<ProtectedRoute userType="customer"><Comunidade area="cliente"/></ProtectedRoute>}/>
+              <Route path="/tecnico/comunidade" element={<ProtectedRoute userType="technician"><Comunidade area="tecnico"/></ProtectedRoute>}/>
+              <Route path="/loja/comunidade" element={<ProtectedRoute userType="company"><Comunidade area="loja"/></ProtectedRoute>}/>
               <Route path="/comunidade" element={<Comunidade/>} />
               <Route path="/marketplace" element={<MarketHome/>} />
               <Route path="/marketplace/comparar" element={<MarketCompare/>}/>

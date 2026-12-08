@@ -23,6 +23,7 @@ export type Database = {
   }
   public: {
     Tables: {
+      preferencias_comunidade: { Row:{usuario:string;exibir:boolean};Insert:{usuario:string;exibir:boolean};Update:{exibir:boolean};Relationships:[] }
       comunidade_seguidos: {Row:{seguidor:string;perfil:string}; Insert:{perfil:string};Update:never;Relationships:[]}
       comunidade_posts: { Row: Post; Insert: Pick<Post,'id'|'legenda'|'story'|'arquivos'|'produto'>; Update: never; Relationships: [] }
       comunidade_comentarios: { Row: Comment; Insert: Pick<Comment,'post'|'texto'>; Update: never; Relationships: [] }
@@ -1715,6 +1716,7 @@ export type Database = {
       }
     }
     Functions: {
+      meus_numeros_comunidade: { Args:Record<never,never>;Returns:{posts:number;seguidores:number;seguindo:number} }
       home_showcase_profiles: {
         Args: Record<PropertyKey, never>
         Returns: {role:'tecnico'|'loja';id:string;name:string;city:string|null;state:string|null;photo:string|null;score:number|null;reviews:number|null}[]
