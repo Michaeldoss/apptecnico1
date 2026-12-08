@@ -1,7 +1,8 @@
+import CommunitySamples from './CommunitySamples';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { MessageCircle, Video } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import type { Post } from '@/types/community';
 
@@ -39,6 +40,6 @@ export function CommunityClips({open}:{open:(p:Post)=>void}){
   }});
   if(q.isError)return <button onClick={()=>q.refetch()}>Tentar carregar vídeos</button>;
   if(!q.data)return <p>Carregando vídeos…</p>;
-  if(!q.data.length)return <section className="cm-visual-empty"><Video/><h2>Os vídeos começam aqui.</h2><p>Publique um vídeo no feed para ele aparecer nesta aba.</p></section>;
+  if(!q.data.length)return <CommunitySamples video/>;
   return <div className="cm-clips" aria-label="Vídeos da comunidade" tabIndex={0}>{q.data.slice(0,limit).map(p=><Clip key={p.id+p.arquivo} post={p} open={open}/>)}{q.data.length>limit&&<button onClick={()=>setLimit(limit+8)}>Mais vídeos</button>}</div>;
 }
