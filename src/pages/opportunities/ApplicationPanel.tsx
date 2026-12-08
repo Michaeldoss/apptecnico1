@@ -5,6 +5,8 @@ import { useAuth } from '@/context/AuthContext';
 import { applicationStages, type Application, type ApplicationStage } from '@/types/opportunities';
 import { LoadError } from './shared';
 
+import { resumes, uploadResume, validateResume } from './resume';
+
 export default function ApplicationPanel({
   application: a,
   recruiter,
@@ -21,6 +23,25 @@ export default function ApplicationPanel({
     [messageId, setMessageId] = useState(() => crypto.randomUUID());
   const [page, setPage] = useState(0);
   const pageSize = 30;
+  const resume = useQuery({
+    queryKey: ['jobs', 'resume', user?.id, a.id],
+    enabled: !!user && (!recruiter || a.situacao !== 'retirada'),
+    queryFn: async () => {
+      const { data, error } = await resumes.list(a.id);
+      if (error) throw error;
+      return data.some(item => item.name === 'curriculo.pdf');
+    },
+  });
+  async function downloadResume() {
+    const { data, error } = await resumes.download(a.id + '/curriculo.pdf');
+    if (error) { setNotice('Não foi possível baixar o currículo.'); return; }
+    const url = URL.createObjectURL(data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'curriculo.pdf';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   const chat = useQuery({
     queryKey: ['jobs', 'thread', user?.id, a.id, page],
     enabled: !!user,
@@ -85,6 +106,21 @@ export default function ApplicationPanel({
         <strong>Apresentação</strong>
         <p className="jobs-text">{a.apresentacao}</p>
       </div>
+      {(!recruiter || a.situacao !== 'retirada') && (resume.isError ? <LoadError retry={resume.refetch} /> : resume.data ? (
+        <button className="ux-link" onClick={downloadResume}>Baixar currículo em PDF</button>
+      ) : !recruiter && a.situacao !== 'retirada' && resume.isSuccess && (
+        <label>Anexar currículo em PDF (até 5 MB)
+          <input type="file" accept=".pdf,application/pdf" disabled={busy} onChange={async e => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (!file) return;
+            setBusy(true);
+            try { await validateResume(file); await uploadResume(a.id, file); await resume.refetch(); setNotice('Currículo anexado.'); }
+            catch { setNotice('Não foi possível anexar. Escolha um PDF de até 5 MB e tente novamente.'); }
+            finally { setBusy(false); }
+          }} />
+        </label>
+      ))}
       {a.situacao !== 'retirada' &&
         (recruiter ? (
           <form

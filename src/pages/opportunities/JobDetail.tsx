@@ -8,6 +8,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { applicationStages } from '@/types/opportunities';
 import { base, employer, mine, useJob, JobFacts, day, LoadError } from './shared';
 
+import { uploadResume, validateResume } from './resume';
+
 export default function JobDetail() {
   const { id = '' } = useParams();
   return <Detail key={id} id={id} />;
@@ -43,15 +45,26 @@ function Detail({ id }: { id: string }) {
     setBusy(true);
     setNotice('');
     try {
-      const { error } = await supabase
+      const file = f.get('curriculo');
+      const pdf = file instanceof File && file.size > 0 ? file : null;
+      if (pdf) {
+        try { await validateResume(pdf); } catch { setNotice('Escolha um PDF de até 5 MB.'); return; }
+      }
+      const { data, error } = await supabase
         .from('vaga_candidaturas')
         .insert({
           vaga_id: id,
           nome: String(f.get('nome')).trim(),
           apresentacao: String(f.get('apresentacao')).trim(),
-        });
+        }).select('id').single();
       if (error && error.code !== '23505') throw error;
       await cache.invalidateQueries({ queryKey: ['jobs'] });
+      if (data && pdf) {
+        try { await uploadResume(data.id, pdf); } catch {
+          setNotice('Candidatura registrada. Abra sua candidatura para tentar anexar o currículo novamente.');
+          return;
+        }
+      }
       setNotice(error ? 'Sua candidatura já está registrada.' : 'Candidatura enviada à empresa.');
     } catch {
       setNotice('Não foi possível enviar. Confira os campos e se a vaga continua aberta.');
@@ -147,6 +160,7 @@ function Detail({ id }: { id: string }) {
                       placeholder="Conte com quais equipamentos já trabalhou e sua disponibilidade."
                     />
                   </label>
+                  <label>Currículo em PDF (opcional, até 5 MB)<input type="file" accept=".pdf,application/pdf" name="curriculo" /></label>
                   <p>
                     Seu nome e sua apresentação serão enviados à empresa. Vocês poderão conversar pelo
                     Instalei.

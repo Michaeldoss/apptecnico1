@@ -56,9 +56,13 @@ const UnifiedLogin = () => {
     ? activePage([{ label: 'Atalhos', items: Object.values(homeShortcuts).flat() }], from.pathname)?.label
       ?? activePage(Object.values(areas).flatMap((area) => area.groups), from.pathname)?.label
     : undefined;
+  const serviceOrigin = from?.state?.serviceOrigin;
   useEffect(()=>{
-    if(isAuthenticated&&userType) navigate(destinationAfterLogin(userType,requested),{replace:true});
-  },[isAuthenticated,userType,navigate,requested]);
+    if (!isAuthenticated || !userType) return;
+    const destination = destinationAfterLogin(userType, requested);
+    const keepPoint = destination.split(/[?#]/)[0] === '/cliente/solicitar-servico' && serviceOrigin;
+    navigate(destination, {replace:true, state:keepPoint ? {serviceOrigin} : undefined});
+  },[isAuthenticated,userType,navigate,requested,serviceOrigin]);
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),

@@ -126,3 +126,40 @@ export type CheckoutDetail = {
  request_id:string; buyer_id:string; shop_id:string; address:{cep:string;endereco:string;numero:string;complemento:string;bairro:string;cidade:string;estado:string};
  shipping:string; freight:number|null; days:number|null;total:number|null;method:'PIX'|'CREDIT_CARD'|'NONE';state:string;max_installments:number;preferred_method:'PIX'|'CREDIT_CARD'|'NONE';
 };
+
+const marketPaymentLabels: Record<string, string> = {
+  unavailable: 'Pré-pedido sem cobrança',
+  ready: 'Aguardando início do pagamento',
+  creating: 'Em conciliação com o Asaas',
+  pending: 'Aguardando pagamento',
+  received: 'Pagamento recebido · garantia a verificar',
+  held: 'Pagamento recebido em garantia',
+  review: 'Pagamento em análise',
+  releasing: 'Entrega confirmada · aguardando confirmação do repasse',
+  released: 'Repasse de teste confirmado pelo Asaas',
+  expired: 'Pagamento encerrado',
+  refunded: 'Estorno confirmado',
+};
+export const marketDeliveryLabels: Record<Exclude<DeliveryState, 'awaiting'>, string> = {
+  complete: 'Comprador confirmou o recebimento de todas as peças.',
+  partial: 'Comprador informou que faltaram peças.',
+  damaged: 'Comprador informou um problema com as peças recebidas.',
+  missing: 'Comprador informou que a compra não chegou.',
+};
+
+export function marketPaymentLabel(state: string, until?: string | null) {
+  if (state === 'held' && (!until || until <= new Date().toISOString().slice(0, 10))) {
+    return marketPaymentLabels.review;
+  }
+  return marketPaymentLabels[state] ?? 'Em análise';
+}
+
+export type MarketFinancialRow = Pick<MarketRequest, 'shop_id' | 'buyer_name' | 'created_at' | 'subtotal'> & {
+  request_id: string;
+  request_status: RequestStatus;
+  total: number | null;
+  method: CheckoutDetail['method'] | null;
+  state: string | null;
+  delivery_state: DeliveryState | null;
+  escrow_until: string | null;
+};

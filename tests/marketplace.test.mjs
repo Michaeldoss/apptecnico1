@@ -83,6 +83,8 @@ test('marketplace groups listings and purchase requests by seller and keeps the 
     await db.exec(await readFile(new URL(checkout, dir), 'utf8'));
     const delivery = (await readdir(dir)).find((f) => f.endsWith('_marketplace_recebimento_pecas.sql'));
     await db.exec(await readFile(new URL(delivery, dir), 'utf8'));
+    const financial = (await readdir(dir)).find((f) => f.endsWith('_marketplace_estoque_financeiro.sql'));
+    await db.exec(await readFile(new URL(financial, dir), 'utf8'));
     let reqA, reqB;
     await t.test('visitors browse only active listings and search without accents', async () => {
       await sign(null);
@@ -260,6 +262,44 @@ test('marketplace groups listings and purchase requests by seller and keeps the 
         );
       },
     );
+    await t.test('one unit accepts one charge, reopens after expiry and stays isolated from retail stock', async () => {
+      await db.exec('reset role');
+      const piece = randomUUID();
+      await db.query("insert into produtos(id,loja_id,nome,preco,estoque,ativo) values($1,$2,'Último sensor',80,1,true)", [piece, shopA]);
+      const requests = [];
+      for (const customer of [buyer, other]) {
+        const quote = randomUUID();
+        await db.query("insert into market_checkout_quotes(id,buyer_id,lines,address,shops) values($1,$2,$3,'{}',$4)", [
+          quote, customer, JSON.stringify([{ id: piece, price: 80, quantity: 1 }]),
+          JSON.stringify({ [shopA]: { subtotal: 80, service: 'Retirada', freight: 0, method: 'PIX' } }),
+        ]);
+        await sign(customer);
+        await read('select market_checkout_confirm($1)', [quote]);
+        requests.push((await read('select id from marketplace_requests where batch_id=$1', [quote]))[0].id);
+        await db.exec('reset role');
+      }
+      const start = (i) => read('select market_checkout_claim($1,$2) as claimed', [requests[i], [buyer, other][i]]);
+      assert.equal((await start(0))[0].claimed, true);
+      await assert.rejects(start(1), { code: 'PST01' });
+      assert.equal((await read('select state from market_checkout_details where request_id=$1', [requests[1]]))[0].state, 'ready');
+      assert.equal((await read('select estoque from produtos where id=$1', [piece]))[0].estoque, 1);
+      await db.query("update market_checkout_details set state='expired' where request_id=$1", [requests[0]]);
+      await db.query("update market_checkout_details set state='expired' where request_id=$1", [requests[0]]);
+      assert.equal((await start(1))[0].claimed, true);
+      // The provider can report a late payment after the last unit was reassigned.
+      await db.query("update market_checkout_details set state='review' where request_id=$1", [requests[0]]);
+      assert.equal((await read("update market_checkout_details set state='held' where request_id=$1 returning state", [requests[0]]))[0].state, 'review');
+      await db.query("update market_checkout_details set state='refunded' where request_id=$1", [requests[0]]);
+      assert.equal(Number((await read('select quantity from instalei_commerce.market_sandbox_stock where product_id=$1', [piece]))[0].quantity), 1);
+      await sign(shopA);
+      assert.equal((await read('select request_id from market_store_financial where request_id=any($1::uuid[])', [requests])).length, 2);
+      for (const person of [buyer, other, shopB]) {
+        await sign(person);
+        assert.equal((await read('select request_id from market_store_financial where request_id=any($1::uuid[])', [requests])).length, 0);
+      }
+      await sign(null);
+      await assert.rejects(read('select * from market_store_financial'), /permission denied/);
+    });
     await t.test(
       'storefront matches declared machines and only displays observed in-stock price drops',
       async () => {

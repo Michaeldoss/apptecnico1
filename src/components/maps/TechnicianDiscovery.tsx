@@ -1,9 +1,9 @@
-import { useId, useState } from 'react';
+import { useContext, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, BadgeCheck, Clock3, MapPin, MessageSquareQuote } from 'lucide-react';
 import type { loadOrderTechnicians } from '@/components/service-orders/OrderTechnician';
 import { TechnicianAvatar, TechnicianRating, coverPhoto, skillLabel, useTechnicianPreviews } from '@/components/reputation/TechnicianIdentity';
-import { profileUrl } from '@/components/reputation/Reputation';
+import { DirectoryProfileContext, directoryProfileTarget } from './DirectoryProfileContext';
 import { coverageText } from '@/lib/service-coverage';
 import { compareRanking, performanceLabels, type Ranking } from '@/lib/technician-ranking';
 
@@ -23,6 +23,7 @@ export function directoryStates(t:Tech):readonly string[] {
 
 type CardListProps = {items:Tech[];reviews?:boolean;performance?:boolean};
 function CardBatch({items,reviews,performance}:CardListProps) {
+  const directory=useContext(DirectoryProfileContext);
   const prefix=useId();
   const previews=useTechnicianPreviews(items.map(t=>t.id));
   return <>{items.map(t=>{
@@ -32,7 +33,7 @@ function CardBatch({items,reviews,performance}:CardListProps) {
     const base=[t.cidade,t.estado].filter(Boolean).join(' / ');
     const scope=t.cobertura_modo && coverageText(t);
     return <li key={t.id} className="ts-card">
-      <Link className="ts-card-link" to={profileUrl('tecnico',t.id)+(reviews?'?aba=avaliacoes':'')}
+      <Link className="ts-card-link" {...directoryProfileTarget(t.id,directory,reviews)}
         aria-label={(reviews?'Ler avaliações de ':'Ver perfil de ')+name} aria-describedby={prefix+t.id}>
         <div className="ts-card-cover" aria-hidden="true"><img src={coverPhoto(t.id,skills)} alt="" loading="lazy"/></div>
         <div className="ts-card-body">

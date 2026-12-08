@@ -8,7 +8,8 @@ import { useNearbyDirectory } from '@/components/maps/useNearbyDirectory';
 import type { DirectoryWindow } from '@/lib/map-bubbles';
 import { withinArea } from '@/lib/service-location';
 import DirectoryMap from '@/components/maps/DirectoryMap';
-import { directoryFilters, homeDirectoryParams, openVisit } from '@/lib/directory-visit';
+import { DirectoryProfileContext } from '@/components/maps/DirectoryProfileContext';
+import { directoryFilters, homeDirectoryParams, openVisit, serviceRequestUrl } from '@/lib/directory-visit';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useOrderTechnicians } from '@/components/service-orders/OrderTechnician';
 import { Compass, Map as MapIcon, MapPin, Star, UserRound } from 'lucide-react';
@@ -118,13 +119,12 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false,
     next.set('estado',uf);
     setParams(next);
   }
-  const requestUrl = (id: string, type: string) => {
-    const request = new URLSearchParams({tecnico: id, tipo: type});
-    if(locations.destination?.city) request.set('cidade',locations.destination.city);
-    if(locations.destination?.state) request.set('estado',locations.destination.state);
-    if (equipment) request.set('equipamento', equipment);
-    return '/cliente/solicitar-servico?' + request;
-  };
+  const requestSearch = new URLSearchParams();
+  if (locations.destination?.city) requestSearch.set('cidade', locations.destination.city);
+  if (locations.destination?.state) requestSearch.set('estado', locations.destination.state);
+  if (equipment) requestSearch.set('equipamento', equipment);
+  const directoryProfile = {search: requestSearch, serviceOrigin: locations.byPoint ? locations.origin : undefined};
+  const requestUrl = (id: string, type: string) => serviceRequestUrl(id, type, requestSearch);
   const renderTech = ({tech:t,distance,regional}: (typeof matches)[number]) => (
     <article className="ux-person" key={t.id}>
       <div className="ux-person-name">
@@ -183,11 +183,11 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false,
     const byState = tab==='regioes' && state && !city && !geo.byPoint;
     const technicians = byState ? compatible.filter(t=>t.cobertura_modo==='brasil' || directoryStates(t).includes(state))
       .sort((a,b)=>compareRanking(a,b,ranking.sort)) : rows.map(row=>row.tech);
-    return <TechnicianDiscovery tab={tab} technicians={technicians} state={geo.destination?.state ?? state}
+    return <DirectoryProfileContext.Provider value={directoryProfile}><TechnicianDiscovery tab={tab} technicians={technicians} state={geo.destination?.state ?? state}
       scope={geo.origin?.label ?? [city,state].filter(Boolean).join(' / ')} sort={ranking.sort}
-      filtered={ranked || Array.from(params.keys()).some(key=>key in names)}/>;
+      filtered={ranked || Array.from(params.keys()).some(key=>key in names)}/></DirectoryProfileContext.Provider>;
   }
-  return <>
+  return <DirectoryProfileContext.Provider value={directoryProfile}>
         <DirectoryMap ranked={ranked} locations={locations} visible={visible} mapWindow={mapWindow} setMapWindow={setMapWindow} loading={isLoading} failed={isError} connected={connected} updated={dataUpdatedAt}
           canPublish={userType === 'technician'} visit={visit} enlarged={enlarged} requestUrl={requestUrl} inline={inline} chooseState={chooseState}/>
         {inline ? <>
@@ -226,5 +226,5 @@ export function TechnicianResults({params,setParams,inline=false,enlarged=false,
           <div className="ux-people">{matches.map(renderTech)}</div>
         )}
       </>}
-    </>;
+    </DirectoryProfileContext.Provider>;
 }

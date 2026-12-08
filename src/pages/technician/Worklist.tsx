@@ -1,3 +1,4 @@
+import VisitCalendar, { visitOnDay, visitPeriod } from '@/components/service-orders/VisitCalendar';
 import { Counterparty } from '@/components/reputation/Reputation';
 import ServiceMediation from '@/components/service-orders/ServiceMediation';
 import AttendanceIssue from '@/components/service-orders/AttendanceIssue';
@@ -31,6 +32,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
   const [params, setParams] = useSearchParams();
   const selected = params.get('ordem');
   const [term, setTerm] = useState('');
+  const [day, setDay] = useState<Date>();
   const [quoteFor, setQuoteFor] = useState(params.get('acao')==='orcamento' ? selected ?? '' : '');
   const [editing, setEditing] = useState('');
   const formTitle = useRef<HTMLHeadingElement>(null);
@@ -41,12 +43,13 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
   const [message, setMessage] = useState('');
   const query = useTrackedOrders('tecnico');
   useEffect(() => { if (editing && step) formTitle.current?.focus(); }, [editing, step]);
-  const rows = (query.data ?? []).filter(
+  const matching = (query.data ?? []).filter(
     (o) =>
       (!selected || o.id === selected) &&
       (!schedule || (o.data_agendada && visitActive(o.status))) &&
       (selected || [o.id, 'OS-' + o.id, o.titulo, o.endereco_servico, o.status, trackingState(o, 'tecnico').label].join(' ').toLocaleLowerCase('pt-BR').includes(term.trim().toLocaleLowerCase('pt-BR'))),
   );
+  const rows = schedule && day && !selected ? matching.filter(o => visitOnDay(o, day)) : matching;
   if (schedule) rows.sort((a, b) => a.data_agendada!.localeCompare(b.data_agendada!));
   async function update(e: FormEvent<HTMLFormElement>, id: string) {
     e.preventDefault();
@@ -70,6 +73,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
         step,
         String(f.get('relato') ?? ''),
         schedulesVisit(step) && date ? new Date(date).toISOString() : undefined,
+        schedulesVisit(step) ? Number(f.get('duracao')) : undefined,
       );
       setEditing('');
       setMessage(
@@ -113,7 +117,12 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
         />
       </label>}
       {message && !rows.some(row => row.id === feedbackOrder) && <p role="status" className="ux-notice">{message}</p>}
-      <div className="ux-records">
+      <div className={schedule && !selected ? 'ux-agenda' : undefined}>
+        {schedule && !selected && <VisitCalendar visits={matching} day={day} onSelect={setDay} />}
+        <section>
+          {schedule && !selected && <h2>{day ? day.toLocaleDateString('pt-BR') : 'Atendimentos agendados'}</h2>}
+          {schedule && !selected && day && <button type="button" className="ux-link" onClick={() => setDay(undefined)}>Ver todas as datas</button>}
+          <div className="ux-records">
         {query.isLoading ? (
           <p role="status">Consultando atendimentos…</p>
         ) : query.isError ? (
@@ -131,7 +140,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
                 {o.cliente_id && <Counterparty role="cliente" id={o.cliente_id}/>}
                 <p>
                   {o.endereco_servico} ·{' '}
-                  {o.data_agendada && visitActive(o.status) ? new Date(o.data_agendada).toLocaleString('pt-BR') : 'Data a combinar'}
+                  {o.data_agendada && visitActive(o.status) ? visitPeriod(o) : 'Data a combinar'}
                 </p>
                 </>}
                 <details>
@@ -158,6 +167,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
                   {step==='cancelada' && o.status==='aberta' && !o.cotacao && <p>Informe o motivo ao cliente. Ao confirmar, este chamado será encerrado.</p>}
                   {step === 'encerrada_sem_pecas' && <p>O chamado será encerrado. Para continuar quando a peça chegar, escolha “Aguardar uma peça”.</p>}
                   {schedulesVisit(step) && (
+                    <>
                     <label>
                       {step==='retorno_agendado'?'Data e hora do retorno':'Data e hora da visita'}
                       <input
@@ -176,6 +186,10 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
                         }
                       />
                     </label>
+                    <label>Duração prevista (minutos)
+                      <input required type="number" name="duracao" min={1} step={1} defaultValue={o.duracao_visita_minutos ?? 60} />
+                    </label>
+                    </>
                   )}
                   {(requiresReport(step) || step === 'em_diagnostico') && (
                     <label>
@@ -248,6 +262,8 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
               : 'Nenhum chamado encontrado para esta seleção.'}
           </p>
         )}
+      </div>
+        </section>
       </div>
     </TechnicianLayout>
   );

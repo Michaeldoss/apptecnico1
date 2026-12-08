@@ -75,7 +75,7 @@ test('ranks neighbouring municipalities and explicit bases without inventing coo
   assert.equal(rows[2].distance,null);
 });
 
-import { homeDirectoryParams, directoryFilters, openVisit, previousVisit } from '../src/lib/directory-visit.ts';
+import { homeDirectoryParams, directoryFilters, openVisit, previousVisit, serviceRequestUrl } from '../src/lib/directory-visit.ts';
 
 test('expanding and returning keep the active search, pin and viewport in distinct history entries', () => {
   const query = directoryFilters(new URLSearchParams('equipamento=eco-solvent&cidade=Joinville'));
@@ -95,6 +95,17 @@ test('expanding and returning keep the active search, pin and viewport in distin
 test('home keeps the location and machine when returning from the directory',()=>{
   const params=homeDirectoryParams('cidade=Joinville&equipamento=eco-solvent&estado=SC&aba=avaliacoes&nome=Ana&nota=5&resposta=1h&min_avaliacoes=10');
   assert.equal(directoryFilters(params),'cidade=Joinville&equipamento=eco-solvent&estado=SC');
+});
+
+test('request from a technician profile keeps the service destination and equipment, independent of the profile tab', () => {
+  const search = new URLSearchParams({cidade:'Joinville', estado:'SC', equipamento:'eco-solvent', aba:'avaliacoes', tecnico:'outro', tipo:'visita'});
+  const url = new URL(serviceRequestUrl('tecnico-escolhido', 'orcamento', search), 'https://instalei.example');
+  assert.equal(url.pathname, '/cliente/solicitar-servico');
+  assert.deepEqual(Object.fromEntries(url.searchParams), {
+    tecnico:'tecnico-escolhido', tipo:'orcamento', cidade:'Joinville', estado:'SC', equipamento:'eco-solvent',
+  });
+  assert.equal(search.get('aba'), 'avaliacoes');
+  assert.equal(serviceRequestUrl('A', 'orcamento', new URLSearchParams()), '/cliente/solicitar-servico?tecnico=A&tipo=orcamento');
 });
 
 test('changing the submitted city discards the previous zoom, pin and geographic origin', () => {

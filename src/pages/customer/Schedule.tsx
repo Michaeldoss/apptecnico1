@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import CustomerLayout from '@/components/layout/CustomerLayout';
 import { useCustomerOrders } from './OrderCenter';
-import { Calendar } from '@/components/ui/calendar';
-import { ptBR } from 'date-fns/locale';
+import VisitCalendar, { visitOnDay, visitPeriod } from '@/components/service-orders/VisitCalendar';
 
 export default function CustomerSchedule() {
   const orders = useCustomerOrders();
@@ -13,7 +12,7 @@ export default function CustomerSchedule() {
     .filter((o) => o.data_agendada && visitActive(o.status))
     .sort((a, b) => a.data_agendada!.localeCompare(b.data_agendada!));
   const shown = scheduled.filter(
-    (o) => !day || new Date(o.data_agendada!).toDateString() === day.toDateString(),
+    (o) => !day || visitOnDay(o, day),
   );
   return (
     <CustomerLayout
@@ -26,14 +25,7 @@ export default function CustomerSchedule() {
       }
     >
       <div className="ux-agenda">
-        <Calendar
-          mode="single"
-          selected={day}
-          onSelect={setDay}
-          locale={ptBR}
-          modifiers={{ agendado: scheduled.map((o) => new Date(o.data_agendada!)) }}
-          modifiersStyles={{ agendado: { fontWeight: 800, textDecoration: 'underline' } }}
-        />
+        <VisitCalendar visits={scheduled} day={day} onSelect={setDay} />
         <section>
           <h2>{day ? day.toLocaleDateString('pt-BR') : 'Atendimentos agendados'}</h2>
           {day && (
@@ -54,7 +46,7 @@ export default function CustomerSchedule() {
                   <div>
                     <h2>{o.titulo}</h2>
                     <p>
-                      {new Date(o.data_agendada!).toLocaleString('pt-BR')} · {o.endereco_servico}
+                      {visitPeriod(o)} · {o.endereco_servico}
                     </p>
                   </div>
                   <Link className="ux-link" to={'/cliente/servicos/' + o.id}>
