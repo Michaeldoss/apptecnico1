@@ -68,3 +68,7 @@
  .cm-social .cm-card {border-radius:14px}
  .cm-visual-empty {min-height:230px}
 }
+@media (min-width:1001px) and (max-width:1400px) {
+  :is(.in-public,.ux-workspace):has(.cm-social) .ux-nav .ux-desktop-nav {display:none}
+  :is(.in-public,.ux-workspace):has(.cm-social) .ux-nav .ux-menu-mobile {display:inline-flex}
+}
