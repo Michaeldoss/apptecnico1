@@ -1,9 +1,10 @@
+import CommunitySamples from './CommunitySamples';
 import {CommunityClips} from './CommunityClips';
 import Workspace from '@/components/layout/Workspace';
 import {areas} from '@/components/layout/navigation';
 import {useCommunityPreference,CommunityPreference} from '@/components/layout/CommunityPreference';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, Clapperboard, Heart, House, UserRound, UsersRound, ChevronLeft, ChevronRight, MessageCircle, Plus } from 'lucide-react';
 import PublicLayout from '@/components/layout/PublicLayout';
@@ -180,7 +181,7 @@ function Editor({done,initialStory=false}:{done:()=>void;initialStory?:boolean})
 }
 
 type Area='cliente'|'tecnico'|'loja';
-function MyHeader({area,id,create}:{area:Area;id:string;create:(story:boolean)=>void}){
+function MyHeader({area,id}:{area:Area;id:string}){
   const profile=useQuery({queryKey:['cm-my-profile',area,id],queryFn:async()=>{
     const r=await supabase.rpc('social_profile',{p_role:area,p_id:id,p_offset:0});
     if(r.error)throw r.error;return r.data;
@@ -191,11 +192,11 @@ function MyHeader({area,id,create}:{area:Area;id:string;create:(story:boolean)=>
   const [share,setShare]=useState(false),link=window.location.origin+'/comunidade?autor='+id;
   const p=profile.data;
   return <section className="cm-profile"><div className="cm-profile-top">
-    <button className="cm-photo" onClick={()=>create(true)} aria-label="Criar um story">{p?.image?<img src={p.image} alt=""/>:p?.name?.slice(0,1)||<Camera/>}<b>+</b></button>
+    <span className="cm-photo">{p?.image?<img src={p.image} alt=""/>:p?.name?.slice(0,1)||<Camera/>}</span>
     <div><small>{papeis[area]}</small><h2>{p?.name||'Meu perfil'}</h2><div className="cm-counts">
     {(['posts','seguidores','seguindo'] as const).map(k=><span key={k}><strong>{stats.data?.[k]??'—'}</strong>{k==='posts'?'publicações':k}</span>)}</div></div></div>
     {(p?.bio||p?.about)&&<p>{p.bio||p.about}</p>}
-    <div className="cm-profile-actions"><button className="cm-action" onClick={()=>create(false)}><Plus size={16}/> Criar publicação</button>
+    <div className="cm-profile-actions">
     <Link to={areas[area].profile}>Editar perfil</Link><button onClick={()=>setShare(!share)}>Compartilhar perfil</button></div>
     {share&&<label>Link das suas publicações<input aria-label="Link das suas publicações" readOnly value={link} onFocus={e=>e.target.select()}/></label>}</section>;
 }
@@ -208,9 +209,11 @@ function Tile({post,onOpen}:{post:Post;onOpen:()=>void}){
 }
 export default function Comunidade({area}:{area?:Area}){
   const pref=useCommunityPreference();
-  return area?<Workspace area={area} title="Comunidade">{pref.isPending?<p>Carregando preferência…</p>:pref.data?<CommunityContent area={area}/>:<CommunityPreference/>}</Workspace>:<PublicLayout><CommunityContent/></PublicLayout>;
+  const location=useLocation();
+  if(area&&pref.data)return <Navigate replace to={'/comunidade'+location.search+location.hash}/>;
+  return area?<Workspace area={area} title="Comunidade">{pref.isPending?<p>Carregando preferência…</p>:<CommunityPreference/>}</Workspace>:<PublicLayout><CommunityContent/></PublicLayout>;
 }
-function CommunityContent({area}:{area?:Area}){
+function CommunityContent(){
   const {user,userType}=useAuth(),cache=useQueryClient();
   const [params,setParams]=useSearchParams();
   const publicAuthor=params.get('autor');
@@ -240,29 +243,32 @@ function CommunityContent({area}:{area?:Area}){
   }});
   function refresh(){setSelected(null);void cache.invalidateQueries({queryKey:['cm-my-counts']});void cache.invalidateQueries({queryKey:['cm-feed']});void cache.invalidateQueries({queryKey:['cm-stories']});setStory(null);}
   useEffect(()=>{if(!story)return;dialog.current?.showModal();const timer=setTimeout(()=>setStory(null),Math.max(0,Date.parse(story.criado)+86400000-Date.now()));return ()=>clearTimeout(timer);},[story]);
+  const compose=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{if(editor)compose.current?.showModal();},[editor]);
+  function closeEditor(){if(window.confirm('Fechar o editor e descartar o rascunho?'))setEditor(false);}
   function create(storyMode:boolean){
     setInitialStory(storyMode);setEditor(true);
-    requestAnimationFrame(()=>document.getElementById('cm-editor-anchor')?.scrollIntoView({block:'start'}));
+
   }
-  const panelArea=area||(userType==='company'?'loja':userType==='technician'?'tecnico':'cliente');
+  const panelArea=(userType==='company'?'loja':userType==='technician'?'tecnico':'cliente');
   return <div className="cm-wrap cm-social">
     <header className="cm-mast"><div><span className="cm-wordmark">instalei<span>///</span></span><h1>Comunidade</h1></div>
-      {user&&userType!=='admin'?<button className="cm-action" onClick={()=>create(false)}><Plus size={18}/> Criar</button>:!user&&login}</header>
+      {user&&userType!=='admin'&&!author?<button className="cm-action" onClick={()=>create(false)}><Plus size={18}/> Publicar</button>:!user&&login}</header>
     <nav className="cm-channel" aria-label="Navegação da comunidade">
       <button aria-pressed={mode==='feed'&&filter!=='seguindo'} onClick={()=>{setMode('feed');setFilter('');if(publicAuthor)setParams({});}}><House/> Feed</button>
       <button aria-pressed={mode==='videos'} onClick={()=>setMode('videos')}><Clapperboard/> Vídeos</button>
       {user&&!publicAuthor&&<button aria-pressed={mode==='feed'&&filter==='seguindo'} onClick={()=>{setMode('feed');setFilter('seguindo');}}><UsersRound/> Seguindo</button>}
       {user&&!publicAuthor&&userType!=='admin'&&<button aria-pressed={mine} onClick={()=>setMode('perfil')}><UserRound/> Meu perfil</button>}
     </nav>
-    {mine&&user&&<MyHeader area={panelArea} id={user.id} create={create}/>}
-    {area&&mine&&<details><summary>Preferências da Comunidade</summary><CommunityPreference/></details>}
-    <div id="cm-editor-anchor"/>
-    {editor&&<div><button className="cm-close-editor" onClick={()=>{if(window.confirm('Fechar o editor e descartar o rascunho?'))setEditor(false);}}>Fechar editor</button><Editor key={String(initialStory)} initialStory={initialStory} done={()=>{setEditor(false);refresh();void cache.invalidateQueries({queryKey:['cm-clips']});}}/></div>}
+    {mine&&user&&<MyHeader area={panelArea} id={user.id}/>}
+
+
+    {editor&&<dialog className="cm-dialog cm-composer" aria-label="Criar na Comunidade" ref={compose} onCancel={e=>{e.preventDefault();closeEditor();}}><button className="cm-close-editor" onClick={closeEditor}>Fechar editor</button><Editor key={String(initialStory)} initialStory={initialStory} done={()=>{setEditor(false);setMode('feed');setFilter('');if(publicAuthor)setParams({});refresh();void cache.invalidateQueries({queryKey:['cm-clips']});}}/></dialog>}
     {mode==='videos'?<CommunityClips open={setSelected}/>:<>
-    <section className="cm-stories"><h2>Stories</h2><div>{user&&userType!=='admin'&&<button className="cm-new-story" onClick={()=>create(true)}><span><Plus/></span>Seu story</button>}{stories.data?.map(s=><StoryPreview key={s.id} post={s} onOpen={()=>setStory(s)}/>)}
+    <section className="cm-stories"><h2>Stories</h2><div>{user&&userType!=='admin'&&!author&&<button className="cm-new-story" onClick={()=>create(true)}><span><Plus/></span>Seu story</button>}{stories.data?.map(s=><StoryPreview key={s.id} post={s} onOpen={()=>setStory(s)}/>)}
       {stories.isError?<button onClick={()=>stories.refetch()}>Tentar carregar stories</button>:stories.data?.length===0&&<p>Os stories publicados nas últimas 24 horas aparecem aqui.</p>}</div></section>
     <section><div className="cm-feed-head"><h2>Publicações</h2>{!author&&<select aria-label="Filtrar publicações" value={filter} onChange={e=>{setFilter(e.target.value);setLimit(12);}}><option value="">Todos os perfis</option>{user&&<option value="seguindo">Seguindo</option>}{Object.entries(papeis).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>}</div>
-    {feed.isPending?<p>Carregando publicações…</p>:feed.isError?<button onClick={()=>feed.refetch()}>Tentar carregar publicações</button>:feed.data.length===0?<div className="cm-visual-empty"><Camera size={28}/><h3>Ainda não há publicações{filter==='seguindo'?' de quem você segue':filter?' deste perfil':''}.</h3><p>Compartilhe um serviço, uma peça em uso ou uma dúvida sobre sua máquina.</p>{user&&userType!=='admin'&&<button className="cm-action" onClick={()=>create(false)}>Criar publicação</button>}</div>:author?<div className="cm-grid">{feed.data.slice(0,limit).map(p=><Tile key={p.id} post={p} onOpen={()=>setSelected(p)}/>)}</div>:feed.data.slice(0,limit).map(p=><Card key={p.id} post={p} refresh={refresh}/>)}
+    {feed.isPending?<p>Carregando publicações…</p>:feed.isError?<button onClick={()=>feed.refetch()}>Tentar carregar publicações</button>:(params.get('previa')==='1'||feed.data.length===0)&&!author&&filter!=='seguindo'?<CommunitySamples filter={filter}/>:feed.data.length===0?<div className="cm-visual-empty"><Camera size={28}/><h3>Ainda não há publicações{filter==='seguindo'?' de quem você segue':filter?' deste perfil':''}.</h3><p>Compartilhe um serviço, uma peça em uso ou uma dúvida sobre sua máquina.</p></div>:author?<div className="cm-grid">{feed.data.slice(0,limit).map(p=><Tile key={p.id} post={p} onOpen={()=>setSelected(p)}/>)}</div>:feed.data.slice(0,limit).map(p=><Card key={p.id} post={p} refresh={refresh}/>)}
     {feed.data && feed.data.length>limit&&<button onClick={()=>setLimit(limit+12)}>Carregar mais</button>}</section>
     </>}
     {story&&<dialog className="cm-dialog" ref={dialog} onCancel={()=>setStory(null)}><button autoFocus onClick={()=>setStory(null)}>Fechar story</button>{(stories.data?.length??0)>1&&<nav aria-label="Navegar stories" className="cm-story-nav">{[-1,1].map(step=><button key={step} aria-label={step<0?'Story anterior':'Próximo story'} onClick={()=>{

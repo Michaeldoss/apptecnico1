@@ -72,3 +72,4 @@
   :is(.in-public,.ux-workspace):has(.cm-social) .ux-nav .ux-desktop-nav {display:none}
   :is(.in-public,.ux-workspace):has(.cm-social) .ux-nav .ux-menu-mobile {display:inline-flex}
 }
+.cm-composer{max-width:580px}.cm-composer .cm-editor{margin:.5rem 0;border:0;padding:.35rem}.cm-sample .cm-author small{color:#584777}.cm-sample .cm-media video{max-height:min(68vh,580px)}
