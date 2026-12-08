@@ -67,7 +67,7 @@ async function reconcile(row: any, external = false) {
   if (change.error) throw Error();
   if (change.data) {
     row.escrow_until = until;
-    return state;
+    return change.data.state;
   }
   const latest = await db
     .from(table)
@@ -234,6 +234,8 @@ Deno.serve(async (req) => {
     const api = asaasClient(key, customer);
     if (input.action === 'pay' && row.state === 'ready') {
       const claim = await db.rpc('market_checkout_claim', { p_request: row.request_id, p_buyer: me });
+      if (claim.error?.code === 'PST01')
+        return reply({ error: 'Estoque insuficiente. Revise a quantidade ou escolha outro anúncio.' }, 409);
       if (claim.error || !claim.data)
         return reply({ error: 'Consulte a situação do pedido antes de continuar.' }, 409);
       // On an ambiguous POST the claim stays in reconciliation. Never repeat a charge automatically.

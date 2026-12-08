@@ -1,9 +1,10 @@
 import NetworkProfile from './NetworkProfile';
 import { RatingStars, scoreLabel, TechnicianRating } from './TechnicianIdentity';
-import { useState, type FormEvent } from 'react';
+import { useContext, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, MessageSquare, Star, UserRound } from 'lucide-react';
+import { DirectoryProfileContext, directoryProfileTarget } from '@/components/maps/DirectoryProfileContext';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { prepareProductPhoto } from '@/lib/productPhoto';
@@ -30,7 +31,9 @@ function useProfile(role: ReputationRole,id: string,offset=0,storefront=false) {
   }});
 }
 export function ProfileLink({role,id,mean,count}:{role:ReputationRole;id:string;mean?:number|null;count?:number}) {
-  return <Link className="rep-link" to={profileUrl(role,id)}><Star size={15} aria-hidden="true"/>
+  const directory = useContext(DirectoryProfileContext);
+  const target = role === 'tecnico' && directory ? directoryProfileTarget(id, directory) : {to: profileUrl(role, id)};
+  return <Link className="rep-link" {...target}><Star size={15} aria-hidden="true"/>
     {count==null?'Ver perfil e avaliações':ratingText(mean ?? null,count)}<ChevronRight size={14}/></Link>;
 }
 export function Counterparty({role,id}:{role:ReputationRole;id:string}) {

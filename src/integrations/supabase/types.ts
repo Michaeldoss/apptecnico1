@@ -1,7 +1,7 @@
 import type { Performance } from '@/lib/technician-ranking';
 import type { Coverage } from '@/lib/service-coverage';
 import type { StorefrontStyle, SocialProfile, ReviewOrder, ReviewFlag } from '@/types/reputation';
-import type { MarketOffer, MarketRequest, CheckoutDetail } from '@/lib/marketplace';
+import type { MarketOffer, MarketRequest, CheckoutDetail, MarketFinancialRow } from '@/lib/marketplace';
 import type { MediationCase, MediationEntry } from '@/types/mediation'
 import type { Job, JobDraft, Application, JobMessage } from '@/types/opportunities'
 import type {StoreOrder,StoreParcel} from '@/types/shopOrders'
@@ -724,6 +724,7 @@ export type Database = {
           cliente_id: string | null
           comentario_avaliacao: string | null
           created_at: string
+          duracao_visita_minutos: number
           data_agendada: string | null
           data_conclusao: string | null
           descricao: string | null
@@ -746,6 +747,7 @@ export type Database = {
           cliente_id?: string | null
           comentario_avaliacao?: string | null
           created_at?: string
+          duracao_visita_minutos?: number
           data_agendada?: string | null
           data_conclusao?: string | null
           descricao?: string | null
@@ -768,6 +770,7 @@ export type Database = {
           cliente_id?: string | null
           comentario_avaliacao?: string | null
           created_at?: string
+          duracao_visita_minutos?: number
           data_agendada?: string | null
           data_conclusao?: string | null
           descricao?: string | null
@@ -1649,9 +1652,10 @@ export type Database = {
     Views: {
       tecnicos_reputacao: {Row: Database["public"]["Views"]["tecnicos_public"]["Row"] & Partial<Coverage> & Performance & {empresarial:boolean; stars:number|null; reviews_count:number}; Relationships:[]}
       marketplace_offer_types: { Row: { categoria: string; tipo_peca: string; tipo_busca: string }; Relationships: [] }
+      market_store_financial: { Row: MarketFinancialRow; Relationships: [] }
       marketplace_offers: { Row: MarketOffer; Relationships: [] }
       rastreio_os: {
-        Row: Pick<Database["public"]["Tables"]["ordens_servico"]["Row"], "id" | "cliente_id" | "tecnico_id" | "titulo" | "descricao" | "status" | "endereco_servico" | "data_agendada" | "created_at" | "valor_total" | "categoria" | "avaliacao" | "versao_etapa" | "aceite_final_em" | "updated_at" | "data_conclusao" | "valor_servico"> & { etapa_anterior:string | null; cotacao: string | null; financeiro: string; valor_retido: number | null; valor_tecnico:number|null; valor_cliente:number|null; taxa_decisao:string|null; houve_chegada:boolean;mediacao_ativa:string|null }
+        Row: Pick<Database["public"]["Tables"]["ordens_servico"]["Row"], "id" | "cliente_id" | "tecnico_id" | "titulo" | "descricao" | "status" | "endereco_servico" | "data_agendada" | "duracao_visita_minutos" | "created_at" | "valor_total" | "categoria" | "avaliacao" | "versao_etapa" | "aceite_final_em" | "updated_at" | "data_conclusao" | "valor_servico"> & { etapa_anterior:string | null; cotacao: string | null; financeiro: string; valor_retido: number | null; valor_tecnico:number|null; valor_cliente:number|null; taxa_decisao:string|null; houve_chegada:boolean;mediacao_ativa:string|null }
         Relationships: []
       }
       rastreio_eventos_os: {
@@ -1761,6 +1765,10 @@ export type Database = {
       ler_aviso_os: { Args: { p_id: string }; Returns: undefined }
       preferencia_avisos_wa: { Args: { p_acao: string }; Returns: Json }
       atribuir_tecnico_os: { Args: { p_ordem: string; p_tecnico: string }; Returns: undefined }
+      agendar_visita_os: {
+        Args: { p_ordem: string; p_versao: number; p_etapa: string; p_visita: string; p_duracao: number }
+        Returns: number
+      }
       registrar_etapa_os: {
         Args: { p_ordem: string; p_versao: number; p_etapa: string; p_relato?: string; p_visita?: string }
         Returns: number

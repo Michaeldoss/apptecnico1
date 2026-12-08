@@ -3,6 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { BadgeCheck, BriefcaseBusiness, CalendarDays, ChevronRight, MapPin, ShieldCheck } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { serviceRequestUrl } from '@/lib/directory-visit';
 import { coverageText } from '@/lib/service-coverage';
 import { publicPhoto } from '@/lib/marketplace';
 import type { SocialProfile } from '@/types/reputation';
@@ -65,7 +66,7 @@ export default function NetworkProfile({role,id,profile:p,owner,editor,reviews,r
             <p>{company?'Assistência técnica empresarial':tech?(skills[0]?skillLabel(skills[0]):'Assistência técnica'):(p.company || 'Cliente no Instalei')}{city && ' · '+city}</p>
             <button type="button" className="ts-rating-link" onClick={()=>select('avaliacoes')} aria-label="Ver avaliações">{rating}</button></div>
           {owner ? <button type="button" className="ux-secondary ts-action" onClick={()=>select('editar')}>Editar apresentação</button>
-            : tech && <Link className="ux-primary ts-action" to={'/cliente/solicitar-servico?tipo=orcamento&tecnico='+id}>Pedir orçamento<ChevronRight size={16}/></Link>}
+            : tech && <Link className="ux-primary ts-action" to={serviceRequestUrl(id,'orcamento',params)} state={location.state?.serviceOrigin ? {serviceOrigin: location.state.serviceOrigin} : undefined}>Pedir orçamento<ChevronRight size={16}/></Link>}
         </div></header>
       <div className="ts-profile-nav" role="tablist" aria-label="Neste perfil">{tabs.map((t,i)=><button type="button" role="tab" id={'np-tab-'+t}
         key={t} aria-selected={tab===t} tabIndex={tab===t?0:-1} aria-controls={'np-panel-'+t} onClick={()=>select(t)} onKeyDown={e=>keyboard(e,i)}>{titles[t]}</button>)}</div>

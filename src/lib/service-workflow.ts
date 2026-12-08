@@ -88,7 +88,15 @@ export async function recordStep(
   step: OrderStatus,
   note?: string,
   visit?: string,
+  duration?: number,
 ) {
+  if (schedulesVisit(step) && visit && duration !== undefined) {
+    const { error } = await supabase.rpc('agendar_visita_os', {
+      p_ordem: order, p_versao: version, p_etapa: step, p_visita: visit, p_duracao: duration,
+    });
+    if (error) throw error;
+    return;
+  }
   const { error } = await supabase.rpc('registrar_etapa_os', {
     p_ordem: order,
     p_versao: version,
@@ -100,6 +108,7 @@ export async function recordStep(
 }
 export function stepError(error: unknown) {
   const e = error as { code?: string; message?: string };
+  if (e.code === '23P01') return 'Este período se sobrepõe a outra visita. Altere o horário ou a duração.';
   if (e.code === '23505') return 'Você já tem outra visita nesse horário. Escolha outro horário.';
   if ((e.code === 'P0001' || e.code === '40001') && e.message) return e.message;
   return 'Não foi possível registrar a etapa. Consulte a situação atual e tente novamente.';

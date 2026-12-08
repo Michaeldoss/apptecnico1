@@ -188,4 +188,40 @@ test('customer and technician follow the same visit, quotes, returns and settlem
     assert.deepEqual(await as(outside,'select name from storage.objects'),[]);
   });
   await t.test('negotiated payment schedules and attendance', sub=>negotiatedPayments(sub,{db,migrate,as,step,summary,fee,c,p,outside}));
+  await t.test('visits and returns reserve the entire selected interval for each professional', async () => {
+    // Reproduce the company calendar index used in production with this isolated service fixture.
+    const company = await readFile(new URL('20261207194917_assistencia_empresarial.sql',dir),'utf8');
+    const companyIndex = company.slice(company.indexOf('create unique index os_reserva_visita_por_integrante'),company.indexOf('create function instalei_private.publicar_assistencia'));
+    await db.exec('alter table ordens_servico add column integrante_id uuid;' + companyIndex);
+    await migrate('duracao_visitas');
+    const first=await create(), second=await create(), other=await create();
+    const base = new Date(Date.now()+7*86400000);
+    base.setUTCMinutes(0,0,0);
+    const at = minutes => new Date(base.getTime()+minutes*60000).toISOString();
+    const book = (id, version, time, duration, actor=p) =>
+      as(actor,'select agendar_visita_os($1,$2,$3,$4,$5)',[id,version,'agendada',at(time),duration]);
+    await assert.rejects(book(first,0,0,0));
+    await assert.rejects(book(first,0,0,90,c));
+    await book(first,0,0,90);
+    await assert.rejects(book(second,0,1,15), err=>err.code==='23P01');
+    await assert.rejects(book(second,0,-10,20), err=>err.code==='23P01');
+    await book(second,0,90,20);
+    await assert.rejects(book(first,1,0,91), err=>err.code==='23P01');
+    await book(first,1,0,45);
+    const [shortened] = await as(c,'select versao_etapa,duracao_visita_minutos from rastreio_os where id=$1',[first]);
+    assert.deepEqual(shortened,{versao_etapa:2,duracao_visita_minutos:45});
+    await assert.rejects(book(first,1,5,10), err=>err.code==='40001');
+    await step(p,first,2,'agendada',null,at(5)); // Old call keeps the new duration.
+    await db.query("update ordens_servico set integrante_id=$1 where id=$2",[randomUUID(),other]);
+    await book(other,0,5,45); // Another person in the same organization's team may work in parallel.
+    await step(p,other,1,'em_diagnostico');
+    await step(p,other,2,'aguardando_pecas','Aguardando retorno da peça.');
+    await db.query("update ordens_servico set integrante_id=null where id=$1",[other]);
+    const ret = time=>as(p,'select agendar_visita_os($1,3,$2,$3,15)',[other,'retorno_agendado',at(time)]);
+    await assert.rejects(ret(49),err=>err.code==='23P01');
+    await ret(50);
+    await step(c,first,3,'cancelada','Visita cancelada pelo cliente.');
+    await book(second,1,5,45);
+  });
+
 });

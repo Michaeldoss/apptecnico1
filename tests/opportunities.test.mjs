@@ -50,6 +50,13 @@ test('companies publish jobs and participants follow applications and private me
     await db.query('insert into lojas values ($1,$2)', [shop, 'Loja teste']);
     await db.query('insert into clientes values ($1,$2)', [business, 'Gráfica teste']);
     await db.exec(migration);
+    await db.exec(`create schema storage;
+      create table storage.buckets(id text, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+      create table storage.objects(bucket_id text, name text);
+      alter table storage.objects enable row level security;
+      grant usage on schema storage to authenticated;
+      grant insert,select on storage.objects to authenticated;`);
+    await db.exec(await readFile(new URL('../supabase/migrations/20261208010000_curriculos_privados.sql', import.meta.url), 'utf8'));
     await sign(shop);
     const job = await publish();
     assert.equal(job.empresa, 'Loja teste');
@@ -64,6 +71,16 @@ test('companies publish jobs and participants follow applications and private me
     await assert.rejects(list('select * from vaga_mensagens'));
     await sign(professional);
     const [{ id: a }] = await apply(job.id);
+    const resume = a + '/curriculo.pdf';
+    const attach = (path) => list("insert into storage.objects values ('curriculos-vagas',$1)", [path]);
+    await attach(resume);
+    await assert.rejects(attach(a + '/outro.pdf'));
+    await sign(another);
+    await assert.rejects(attach(resume));
+    assert.equal((await list('select name from storage.objects')).length, 0);
+    await sign(shop);
+    assert.deepEqual(await list('select name from storage.objects'), [{ name: resume }]);
+    await sign(professional);
     await assert.rejects(apply(job.id));
     await sign(shop);
     await list("update vaga_candidaturas set situacao='entrevista' where id=$1", [a]);
@@ -95,6 +112,7 @@ test('companies publish jobs and participants follow applications and private me
     assert.equal((await list('select titulo from vagas where id=$1', [job.id])).length, 1);
     await list("update vaga_candidaturas set situacao='retirada' where id=$1", [a]);
     await sign(shop);
+    assert.equal((await list('select name from storage.objects')).length, 0);
     await assert.rejects(message(a, 'Outra mensagem'));
     await assert.rejects(list("update vaga_candidaturas set situacao='entrevista' where id=$1", [a]));
     await list('update vagas set aberta=true where id=$1', [job.id]);

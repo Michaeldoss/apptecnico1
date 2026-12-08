@@ -1,3 +1,4 @@
+import { visitPeriod } from './VisitCalendar';
 import VisitMember from '@/components/assistance/VisitMember';
 import { Counterparty, ReviewForm } from '@/components/reputation/Reputation';
 import { useState } from 'react';
@@ -52,7 +53,7 @@ export default function OrderJourney({order:o,role,expanded=false,links=true}:{o
     <ol className="oj-phases" aria-label="Fases do chamado">{phases.map(([Icon,title],i)=><li key={title} aria-current={i===phase?'step':undefined}><span className="oj-phase-icon"><Icon size={17} aria-hidden="true"/></span><span>{title}</span></li>)}</ol>
     <div className="oj-next" data-tone={terminal?tone:'active'}><span className="oj-next-icon" aria-hidden="true">{terminal?<StatusIcon size={19}/>:<ArrowRight size={19}/>}</span><div><strong>{terminal?'Encerramento':'Próximo passo'}</strong><p>{hint}</p></div></div>
     <div className="oj-facts">
-    {visit && <p className="oj-line" data-tone="active"><CalendarClock size={16}/>{when(o.data_agendada!)}</p>}
+    {visit && <p className="oj-line" data-tone="active"><CalendarClock size={16}/>{visitPeriod(o)}</p>}
     {quoteAction && phase!==1 && <p className="oj-line" data-tone="attention"><FileCheck2 size={16}/>{tech?'Orçamento enviado · aguardando o cliente':'Você tem um orçamento para revisar.'}</p>}
     {o.cotacao==='aprovado' && <p className="oj-line" data-tone="success"><FileCheck2 size={16}/>{phase===1?'Valor aprovado':'Orçamento aprovado'}{o.valor_total!=null?' · '+formatCurrency(o.valor_total):''}</p>}
     <p className="oj-line oj-money" data-tone={statusTone(o.financeiro)}><CreditCard size={16}/><span>{o.financeiro === 'sem_pagamento' && o.cotacao === 'aprovado' ? 'Orçamento aceito · nenhuma cobrança pelo site' : moneyLabels[o.financeiro] ?? 'Consulte o pagamento'}{o.valor_retido!=null?' · '+formatCurrency(o.valor_retido):''}</span></p>

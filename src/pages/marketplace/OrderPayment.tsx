@@ -3,25 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { checkoutCall } from './CheckoutFlow';
 import { formatCurrency } from '@/lib/format';
 import type { CheckoutDetail, DeliveryState } from '@/lib/marketplace';
-const labels: Record<string, string> = {
-  unavailable: 'Pré-pedido sem cobrança',
-  ready: 'Aguardando início do pagamento',
-  creating: 'Em conciliação com o Asaas',
-  pending: 'Aguardando pagamento',
-  received: 'Pagamento recebido · garantia a verificar',
-  held: 'Pagamento recebido em garantia',
-  review: 'Pagamento em análise',
-  releasing: 'Entrega confirmada · aguardando confirmação do repasse',
-  released: 'Repasse de teste confirmado pelo Asaas',
-  expired: 'Pagamento encerrado',
-  refunded: 'Estorno confirmado',
-};
-const deliveryLabels: Record<Exclude<DeliveryState, 'awaiting'>, string> = {
-  complete: 'Comprador confirmou o recebimento de todas as peças.',
-  partial: 'Comprador informou que faltaram peças.',
-  damaged: 'Comprador informou um problema com as peças recebidas.',
-  missing: 'Comprador informou que a compra não chegou.',
-};
+import { marketPaymentLabel, marketDeliveryLabels } from '@/lib/marketplace';
 type Response = {
   state: string;
   delivery?: DeliveryState;
@@ -91,7 +73,7 @@ export function OrderPayment({
     <div className="co-pay">
       <strong>
         {test ? 'Teste Asaas · ' : ''}
-        {labels[s] ?? 'Em análise'}
+        {marketPaymentLabel(state, until)}
       </strong>
       <p>
         {order.shipping} · {order.freight === null ? 'Frete a combinar' : formatCurrency(order.freight)}{' '}
@@ -125,7 +107,7 @@ export function OrderPayment({
       )}
       {test && delivery !== 'awaiting' && (
         <p role="status">
-          {deliveryLabels[delivery]}{' '}
+          {marketDeliveryLabels[delivery]}{' '}
           {delivery !== 'complete' &&
             'Ocorrência registrada. O Instalei bloqueou a solicitação de repasse.'}
         </p>
@@ -210,7 +192,8 @@ export function OrderPayment({
           Atualizar pagamento
         </button>
       )}
-      {(q.isError || start.isError) && (
+      {start.isError && <p role="alert">{start.error.message}</p>}
+      {q.isError && !start.isError && (
         <p role="alert">O Asaas ainda não confirmou a operação. Consulte a situação do pedido.</p>
       )}
     </div>

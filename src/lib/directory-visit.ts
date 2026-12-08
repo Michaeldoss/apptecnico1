@@ -23,6 +23,15 @@ export function homeDirectoryParams(search: string | URLSearchParams) {
   return basic;
 }
 
+export function serviceRequestUrl(id: string, type: string, search: URLSearchParams) {
+  const request = new URLSearchParams({tecnico: id, tipo: type});
+  for (const key of ['cidade', 'estado', 'equipamento']) {
+    const value = search.get(key);
+    if (value) request.set(key, value);
+  }
+  return '/cliente/solicitar-servico?' + request;
+}
+
 export function previousVisit(key: string): DirectoryVisit | undefined {
   return visits.get(key);
 }

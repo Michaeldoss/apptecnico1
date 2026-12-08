@@ -21,7 +21,8 @@ export default function Requests({ buyer }: { buyer: boolean }) {
   const [params] = useSearchParams();
   const open = params.get('solicitacao');
   const retorno = params.get('pagamento');
-  const selected = buyer && validProductId(retorno) ? retorno : null;
+  const detail = buyer ? retorno : params.get('marketplace');
+  const selected = validProductId(detail) ? detail : null;
   const cache = useQueryClient();
   const [limit, setLimit] = useState(10);
   const query = useQuery({
@@ -42,7 +43,7 @@ export default function Requests({ buyer }: { buyer: boolean }) {
           .from('marketplace_requests')
           .select('id,batch_id,created_at,status,subtotal,buyer_name,shop_name,items')
           .eq('id', selected)
-          .eq('buyer_id', user!.id)
+          .eq(buyer ? 'buyer_id' : 'shop_id', user!.id)
           .maybeSingle();
         if (target.error) throw target.error;
         if (target.data) data.unshift(target.data);
@@ -116,8 +117,10 @@ export default function Requests({ buyer }: { buyer: boolean }) {
             />
           )}
           {!row.checkout && row.status === 'available' && (
-            <p>A loja confirmou a disponibilidade. O pagamento protegido ainda está indisponível.</p>
+            <p>A loja informou que há estoque. Este pré-pedido não reserva as peças.</p>
           )}
+          {row.checkout && row.status === 'available' && ['ready', 'unavailable'].includes(row.checkout.state) &&
+            <p>A disponibilidade informada pela loja não reserva as peças.</p>}
           {row.checkout && <ProfileLink role={buyer?'loja':'cliente'} id={buyer?row.checkout.shop_id:row.checkout.buyer_id}/>}
           {row.checkout?.delivery_recorded_at && <ReviewForm context="marketplace" id={row.id}/>}
           <OrderDocuments order={row.id} technician={!buyer} context="marketplace"/>
