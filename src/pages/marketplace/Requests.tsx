@@ -16,24 +16,26 @@ const labels: Record<RequestStatus, string> = {
   unavailable: 'Indisponível na loja',
   cancelled: 'Cancelado pelo comprador',
 };
-export default function Requests({ buyer }: { buyer: boolean }) {
+export default function Requests({ buyer, pendingOnly=false }: { buyer: boolean; pendingOnly?: boolean }) {
   const { user } = useAuth();
   const [params] = useSearchParams();
   const open = params.get('solicitacao');
   const retorno = params.get('pagamento');
   const detail = buyer ? retorno : params.get('marketplace');
-  const selected = validProductId(detail) ? detail : null;
+  const selected = !pendingOnly && validProductId(detail) ? detail : null;
   const cache = useQueryClient();
   const [limit, setLimit] = useState(10);
   const query = useQuery({
-    queryKey: ['market-requests', user?.id, buyer, limit, selected],
+    queryKey: ['market-requests', user?.id, buyer, limit, selected, pendingOnly],
     enabled: !!user,
     refetchInterval: 20000,
     queryFn: async () => {
-      const { data, error } = await supabase
+      const request = supabase
         .from('marketplace_requests')
         .select('id,batch_id,created_at,status,subtotal,buyer_name,shop_name,items')
-        .eq(buyer ? 'buyer_id' : 'shop_id', user!.id)
+        .eq(buyer ? 'buyer_id' : 'shop_id', user!.id);
+      if (pendingOnly) request.eq('status','requested');
+      const { data, error } = await request
         .order('created_at', { ascending: false })
         .order('id')
         .limit(limit + 1);
@@ -69,7 +71,7 @@ export default function Requests({ buyer }: { buyer: boolean }) {
       const { error } = await supabase.rpc('marketplace_request_update', { p_id: id, p_status: status });
       if (error) throw error;
     },
-    onSettled: () => cache.invalidateQueries({ queryKey: ['market-requests'] }),
+    onSettled: () => Promise.all(['market-requests','seller-counts','store-market-financial'].map(k=>cache.invalidateQueries({queryKey:[k]}))),
   });
   if (query.isPending) return <p role="status">Consultando pré-pedidos…</p>;
   if (query.isError)
@@ -81,13 +83,14 @@ export default function Requests({ buyer }: { buyer: boolean }) {
         </button>
       </p>
     );
-  if (!query.data.length) return null;
+  if (!query.data.length) return pendingOnly ? <p className="ux-empty" role="status">Nenhum pré-pedido solicitado.</p> : null;
   return (
     <section className="mk-requests">
       <h2>{buyer ? 'Pedidos do Marketplace' : 'Pedidos recebidos pelo Marketplace'}</h2>
       {buyer && open && query.data.some((row) => row.batch_id === open) && (
         <p role="status">Pedido registrado. Confira a entrega e a situação do pagamento abaixo.</p>
       )}
+      {change.isSuccess && <p role="status">Resposta registrada.</p>}
       {query.data.slice(0, limit).map((row) => (
         <article key={row.id}>
           <div className="mk-section-head">

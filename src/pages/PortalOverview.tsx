@@ -1,3 +1,4 @@
+import SellerOverview from './store/SellerOverview';
 import { SalesActivity, ServiceActivity } from './PortalActivity';
 import PortalNextSteps from './PortalNextSteps';
 import { Link } from 'react-router-dom';
@@ -109,7 +110,7 @@ export default function PortalOverview({ area }: { area: Area }) {
         }[area]
       }
     >
-      {area==='loja' ? <SalesActivity/> : area!=='admin' && <ServiceActivity area={area}/>}
+      {area==='loja' ? <><SellerOverview/><SalesActivity/></> : area!=='admin' && <ServiceActivity area={area}/>}
       <section className="ux-overview">
         <h2>Ações principais</h2>
         <div className="ux-operations portal-actions">

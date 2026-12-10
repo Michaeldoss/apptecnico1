@@ -1,3 +1,5 @@
+import { financeSummary } from '@/lib/seller';
+import './seller.css';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -26,8 +28,17 @@ export default function CompanyFinancial() {
       return data ?? [];
     },
   });
+  const summary = financeSummary(orders.data ?? []);
   return <StoreLayout title="Financeiro da loja" subtitle="Consulte os valores registrados em cada pedido."
     action={<Link className="ux-secondary" to="/loja/orders">Ver pedidos</Link>}>
+    {orders.isSuccess && <section aria-label="Resumo financeiro da loja">
+      <div className="seller-kpis seller-money">
+        <Link to="/loja/orders"><strong>{formatCurrency(summary.confirmed)}</strong><span>Pagamentos confirmados após estornos</span></Link>
+        <Link to="/loja/orders?fila=pagamento"><strong>{formatCurrency(summary.waiting)}</strong><span>Aguardando pagamento</span></Link>
+        <Link to="/loja/orders?fila=estornos"><strong>{formatCurrency(summary.refunded)}</strong><span>Estornos registrados</span></Link>
+      </div>
+      <p className="seller-note">Histórico de pedidos da loja com frete. Pré-pedidos e testes do Marketplace ficam fora dos totais. O saldo para saque depende do provedor.</p>
+    </section>}
     <ReceivingBank profile="/loja/profile"/>
     {(orders.isPending || marketplace.isPending) && <p role="status">Consultando pedidos…</p>}
     {orders.isError && <p className="ux-empty" role="alert">Não foi possível consultar os pedidos da loja. <button className="ux-link" onClick={() => void orders.refetch()}>Tentar novamente</button></p>}

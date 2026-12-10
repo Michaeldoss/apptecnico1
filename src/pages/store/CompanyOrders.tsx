@@ -1,3 +1,5 @@
+import { matchesQueue, queues } from '@/lib/seller';
+import './seller.css';
 import { ReviewForm } from '@/components/reputation/Reputation';
 import OrderDocuments from '@/components/service-orders/OrderDocuments';
 import Questions from '@/pages/marketplace/Questions';
@@ -120,6 +122,8 @@ function Details({ order, buyer }: { order: StoreOrder; buyer:boolean }) {
 export default function CompanyOrders({ buyer = false }: { buyer?: boolean }) {
   const { userType } = useAuth();
   const [params, setParams] = useSearchParams();
+  const filter = params.get('fila') ?? '';
+  const queue = !buyer && Object.keys(queues).includes(filter) ? filter : 'todos';
   const open = params.get("pedido");
   const [term, setTerm] = useState("");
   const orders = useStoreOrders(buyer);
@@ -128,7 +132,7 @@ export default function CompanyOrders({ buyer = false }: { buyer?: boolean }) {
     if (open && ready) document.getElementById('pedido-' + open)?.scrollIntoView({block: 'nearest'});
   }, [open, ready]);
   const rows = orders.data?.filter((o) =>
-    [o.id, buyer ? o.shop : o.buyer_name, ...o.items.map((i) => i.name)]
+    matchesQueue(o,queue) && [o.id, buyer ? o.shop : o.buyer_name, ...o.items.map((i) => i.name)]
       .join(" ")
       .toLocaleLowerCase("pt-BR")
       .includes(term.trim().toLocaleLowerCase("pt-BR")),
@@ -143,9 +147,16 @@ export default function CompanyOrders({ buyer = false }: { buyer?: boolean }) {
           : "Acompanhe as vendas recebidas pelo Instalei e o envio de cada pedido."
       }
     >
-      <Requests buyer={buyer}/>
-      <Questions seller={!buyer}/>
-      {orders.isLoading ? (
+      {!buyer && <nav className="seller-tabs" aria-label="Filtrar pedidos">
+        {Object.entries(queues).map(([key,label])=>
+          <Link key={key} aria-current={queue===key?'page':undefined}
+            onClick={()=>setTerm('')} to={key==='todos'?'/loja/orders':'/loja/orders?fila='+key}>
+            {label}
+          </Link>)}
+      </nav>}
+      {(queue==='todos'||queue==='conferir') && <Requests buyer={buyer} pendingOnly={queue==='conferir'}/>}
+      {queue==='todos' && <Questions seller={!buyer}/>}
+      {queue==='conferir' ? null : orders.isLoading ? (
         <p role="status">Consultando pedidos…</p>
       ) : orders.isError ? (
         <div role="alert">
@@ -172,7 +183,7 @@ export default function CompanyOrders({ buyer = false }: { buyer?: boolean }) {
       ) : (
         <>
           <label className="ux-list-filter">
-            Buscar pedido
+            {buyer ? "Buscar pedido" : "Buscar nos pedidos da loja"}
             <input
               value={term}
               onChange={(e) => setTerm(e.target.value)}
@@ -181,6 +192,7 @@ export default function CompanyOrders({ buyer = false }: { buyer?: boolean }) {
               }
             />
           </label>
+          {!buyer && <p className="seller-note" role="status">{rows?.length} de {orders.data.length} pedidos da loja · {formatCurrency((rows??[]).reduce((total,o)=>total+(queue==='estornos'?o.refunded||0:o.total),0))} {queue==='estornos'?'em estornos registrados':'em pedidos, incluindo frete'}</p>}
           <div className="ux-records">
             {open && !orders.data.some(o => o.id === open) && <p role="status">Este pedido não está disponível nesta conta.</p>}
             {rows?.map((order) => (
@@ -194,6 +206,7 @@ export default function CompanyOrders({ buyer = false }: { buyer?: boolean }) {
                   <span className="portal-status" data-tone={statusTone(order.stage)}>{stages[order.stage] ?? "Em processamento"}</span>{" "}
                   <strong>{formatCurrency(order.total)}</strong>
                 </p>
+                {!buyer && <p><strong>{order.method==="pickup" ? "Retirada na loja" : "Entrega"}</strong>{order.tracking && order.method!=="pickup" && <> · Rastreio {order.tracking}</>}</p>}
                 <Progress order={order}/>
                 <p className="purchase-items">{order.items.map(i=>i.qty+' × '+i.name).join(' · ')}</p>
                 <button
