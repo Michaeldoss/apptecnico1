@@ -159,16 +159,9 @@
 #mapa-ampliado .map-expanded .directory-map-body { display: flex; }
 #mapa-ampliado .map-expanded .directory-map-key { margin: 0; }
 
-.sh-assistance > #contratar-titulo { grid-column: 1; align-self: end; }
-.sh-assistance > .sh-assistance-copy { grid-column: 1; grid-row: 2; align-self: start; }
-.sh-assistance > .sh-search-area { grid-column: 2; grid-row: 1 / 3; }
-.service-home .sh-assistance { row-gap: 0; }
-.sh-home-map { min-width: 0; border-top: 1px solid #d3dfeb; }
-.sh-home-map .sh-map-loading { min-height: 14rem; padding: 1rem; }
-.sh-home-map .map-preview {
-  margin: 0; padding: .8rem clamp(.75rem, 2.8cqi, 1.25rem) .7rem;
-  background: #f8fafc; border: 0; border-radius: 0 0 .9rem .9rem; box-shadow: none;
-}
+.sh-home-map {min-width:0;container-type:inline-size;scroll-margin-top:6rem}
+.sh-home-map .sh-map-loading {min-height:19rem;padding:1rem;background:#edf3f5}
+.sh-home-map .map-preview {margin:0;padding:0;background:white;border:0;border-radius:0;box-shadow:none}
 .sh-home-map .directory-map-head > div {
   display: flex; flex-wrap: wrap; gap: .25rem .8rem; align-items: baseline; justify-content: space-between; width: 100%;
 }
@@ -176,14 +169,14 @@
 .sh-home-map .directory-map-head .map-reference { font-size: .84rem; margin: 0; }
 .sh-home-map .directory-map-body { display: block; margin-top: .4rem; }
 .map-preview .service-area-map { position: relative; display: block; }
-.sh-home-map .service-area-canvas { height: clamp(185px, 25cqi, 230px); }
+.sh-home-map .service-area-canvas { height:clamp(245px,53cqi,355px);border:1px solid #c4d2de;border-radius:4px; }
 .map-preview .map-tools, .map-preview .map-expand-control { position: absolute; z-index: 2; }
 .map-preview .map-expand-control { inset: .55rem .55rem auto auto; }
 .map-preview .map-tools { bottom: 1.1rem; left: .55rem; display: flex; gap: .35rem; }
 .map-preview .map-tools .ux-link, .map-preview .map-expand-control {
   display: inline-flex; gap: .4rem; align-items: center; justify-content: center;
   min-height: 40px; padding: .35rem .7rem; font: 700 .82rem/1.2 var(--brand-body);
-  background: white; color: #162f4c; border: 1px solid #a6b8c7; border-radius: 1.5rem;
+  background: white; color: #162f4c; border: 1px solid #a6b8c7; border-radius: 4px;
   box-shadow: 0 2px 6px #132a4433; text-decoration: none;
 }
 .map-preview .map-tools .map-locate { padding: .4rem; width: 40px; }
@@ -194,26 +187,13 @@
 .map-preview .map-result-details summary { color: #123e80; cursor: pointer; font-weight: 700; padding: .3rem 0; }
 .map-preview .map-shortlist { margin: .4rem 0; }
 .sh-home-map .directory-map-key h3 { font-size: 1rem; }
-@media(max-width:55rem) {
-  .service-home .sh-assistance { gap: 1rem; }
-  .sh-assistance > #contratar-titulo, .sh-assistance > .sh-search-area, .sh-assistance > .sh-assistance-copy { grid-column: 1; grid-row: auto; }
-  .sh-assistance-copy .sh-guide-steps { margin-top: .25rem; }
-}
-@container (max-width:34rem) {
-  .sh-search-area .sh-family-options { gap: .35rem; }
-  .sh-search-area .sh-family { display: flex; align-items: center; min-height: 44px; }
-  .sh-search-area .sh-family img { position: static; width: 2.6rem; height: 44px; z-index: auto; }
-  .sh-search-area .sh-family-name { align-self: center; padding: .25rem .42rem; background: none; font-size: .84rem; }
-  .sh-search-area .sh-family[aria-pressed="true"] { background: #124886; }
-  .sh-search-area .sh-family-indicator { right: auto; left: .2rem; }
-}
 
 .service-area-canvas .tech-map-bubble {
   display: flex; align-items: flex-end; justify-content: center; background: transparent;
   border: 0; pointer-events: none; font: 700 12px/1.25 var(--brand-body), sans-serif;
 }
 .tech-map-bubble > span {
-  position: relative; max-width: 120px; padding: 7px 10px; border: 1px solid #8298ad; border-radius: 16px;
+  position: relative; max-width: 120px; padding: 7px 10px; border: 1px solid #8298ad; border-radius: 4px;
   color: #172e47; background: #fff; box-shadow: 0 2px 6px #15293f40; pointer-events: auto;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }

@@ -1,39 +1,21 @@
-.sh-showcase {
-  min-width: 0; padding-block-start: 2mm; background: #fff;
-  border-bottom: 1px solid #bfccdb;
-}
-
-.sh-show-window {
-  display: flex; width: 100%; overflow: auto hidden; overscroll-behavior-x: contain;
-  scrollbar-width: none; scroll-behavior: auto; overflow-anchor: none;
-  background: #122b45; color: #fff;
-}
-.sh-show-window::-webkit-scrollbar {display: none}
-.sh-show-group {position: relative; display: flex; flex: none; width: max-content}
-.sh-show-card {
-  --ink: #95d8f5; --tint: #dff0fb;
-  display: flex; align-items: center; flex: none; gap: .7rem; position: relative;
-  min-width: min(14rem, 75vw); max-width: min(32rem, 90vw);
-  padding: .65rem clamp(1rem, 1.5vw, 1.65rem); color: #fff; text-decoration: none;
-}
-.sh-show-card::after {
-  content: ''; position: absolute; right: 0; top: 22%; bottom: 22%;
-  width: 1px; background: #496277;
-}
-.sh-show-card[data-kind="loja"] {--ink: #d8b5f2; --tint: #f4eef8}
-.sh-show-card[data-kind="peca"] {--ink: #fbc69a; --tint: #f8efe5}
-.sh-show-card[data-kind="equipamento"] {--ink: #9ee4c9; --tint: #e8f5ee}
-.sh-show-card:hover {background: #203c58}
-.service-home .sh-show-card:focus-visible {outline: 2px solid #fff; outline-offset: -3px}
-.sh-show-photo {
-  display: grid; place-items: center; flex: none; width: 2.9rem; height: 2.9rem;
-  overflow: hidden; border-radius: .4rem; background: var(--tint); color: #1e3d56;
-}
-.sh-show-photo img {width: 100%; height: 100%; object-fit: cover}
-.sh-show-card:is([data-kind="loja"], [data-kind="peca"], [data-kind="equipamento"]) img {object-fit: contain}
-.sh-show-photo b {font: 700 1.1rem/1 var(--brand-body)}
-.sh-show-copy {display: grid; min-width: 0; line-height: 1.2; gap: .1rem}
-.sh-show-copy small {color: var(--ink); font-weight: 700; font-size: .72rem}
-.sh-show-copy strong, .sh-show-copy > span {overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
-.sh-show-copy strong {font-size: 1rem; color: #fff}
-.sh-show-copy > span {font-size: .8rem; color: #d2deea}
+.sh-showcase {min-width:0;padding-block:1.9rem 1.55rem}
+.sh-showcase header {display:flex;align-items:center;justify-content:space-between;margin-bottom:.8rem;gap:1rem}
+.sh-showcase header>div {display:flex}
+.sh-showcase header button {display:grid;place-items:center;min-height:44px;width:44px;color:#143a73}
+.sh-showcase header button:hover:not(:disabled) {background:#eff4fa}
+.sh-showcase header button:disabled {opacity:.35;cursor:default}
+.sh-show-window {display:flex;overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#9aabb9 #eef2f6;padding-bottom:.5rem}
+.sh-show-card {flex:0 0 25%;min-width:0;display:flex;align-items:center;gap:.9rem;padding:.7rem .85rem .7rem .2rem;scroll-snap-align:start;text-decoration:none;color:inherit}
+.sh-show-card:hover strong {text-decoration:underline}
+.service-home .sh-show-card:focus-visible {outline-offset:-3px}
+.sh-show-photo {width:4.25rem;height:4.25rem;display:grid;place-items:center;flex:none;overflow:hidden;border-radius:3px;color:#214553;background:#edf2f5}
+.sh-show-photo img {width:100%;height:100%;object-fit:contain;background:white}
+.sh-show-card[data-kind="tecnico"] img {object-fit:cover}
+.sh-show-copy {display:grid;gap:.16rem;line-height:1.25;min-width:0;overflow-wrap:anywhere}
+.sh-show-copy small {font-size:.82rem;color:#536979}
+.sh-show-copy strong,.sh-show-copy>span {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sh-show-copy strong {font-size:1rem;letter-spacing:-.015em}
+.sh-show-copy>span {font-size:.875rem;color:#395363}
+@media(max-width:68rem){.sh-show-card {flex-basis:33.333%}}
+@media(max-width:52rem){.sh-show-card {flex-basis:50%}}
+@media(max-width:36rem){.sh-show-card {flex-basis:86%}.sh-showcase header h2 {font-size:1.25rem}}

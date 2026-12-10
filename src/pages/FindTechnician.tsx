@@ -14,7 +14,6 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { useOrderTechnicians } from '@/components/service-orders/OrderTechnician';
 import { Compass, Map as MapIcon, MapPin, Star, UserRound } from 'lucide-react';
 import PublicLayout from '@/components/layout/PublicLayout';
-import PhotoHeading from '@/components/layout/PhotoHeading';
 import { equipmentCategories, equipmentTypeLabels, type EquipmentType } from '@/types/equipment';
 import { matchesEquipment, searchText } from '@/lib/equipmentSearch';
 import { serviceTypeLabels } from '@/types/technician';
@@ -46,9 +45,8 @@ export default function FindTechnician() {
     navigate(tabUrl(tab,next),{state:mapState});
   }
   return <PublicLayout section="assistencia">
-    {expanded ? <h1 className="sr-only">Encontrar técnico</h1> :
-      <PhotoHeading title="Encontrar técnico" description="Conheça os profissionais e encontre quem atende a sua máquina." photo="tecnico"/>}
     <section id={expanded ? "mapa-ampliado" : undefined} className="in-frame ux-section ux-directory">
+      <h1 className={expanded ? "sr-only" : "td-title"}>Encontrar técnico</h1>
       <div className="td-toolbar"><nav className="td-nav" aria-label="Seções de técnicos">
         {directoryTabs.map(({id,label,icon:Icon})=><Link key={id} to={tabUrl(id)} state={mapState} aria-current={id===tab?'page':undefined}>
           <Icon size={17} aria-hidden="true"/>{label}</Link>)}

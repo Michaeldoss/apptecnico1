@@ -137,12 +137,14 @@ function ProfileEditor({profile,role,refresh,expanded=false}:{profile:SocialProf
       if(error)throw error;await refresh();setMsg('Apresentação atualizada.');
     } catch(err){setMsg(feedback(err));}finally{setBusy(false);}
   }
-  return <details className="rep-editor" open={expanded || undefined}><summary>{role==='tecnico'?'Editar foto e apresentação':'Editar minha apresentação'}</summary><form onSubmit={save}>
+  const form=<form onSubmit={save}>
     <label>Apresentação<textarea name="bio" aria-label="Apresentação" maxLength={320} defaultValue={profile.bio || ''} rows={3}/></label>
     <label>Foto de apresentação<input type="file" name="foto" accept="image/jpeg,image/png,image/webp"/></label>
     <label><input type="checkbox" name="limpar"/> Restaurar imagem padrão</label>
     <button className="ux-secondary" disabled={busy}>{busy?'Salvando…':'Salvar apresentação'}</button>
-    {msg && <p role="status">{msg}</p>}</form></details>;
+    {msg && <p role="status">{msg}</p>}</form>;
+  if(expanded) return <div className="rep-editor">{form}</div>;
+  return <details className="rep-editor"><summary>{role==='tecnico'?'Editar foto e apresentação':'Editar minha apresentação'}</summary>{form}</details>;
 }
 export function SocialCard({role,id,compact=false}:{role:ReputationRole;id:string;compact?:boolean}) {
   const {user}=useAuth();

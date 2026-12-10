@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { Link, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { directoryFilters, homeDirectoryParams, openVisit, previousVisit } from '@/lib/directory-visit';
 import HomeShowcase from '@/components/home/HomeShowcase';
@@ -38,9 +39,8 @@ const jobSteps = [
 function Steps({ items }: { items: string[][] }) {
   return (
     <ol className="sh-guide-steps" role="list">
-      {items.map(([title, detail], index) => (
+      {items.map(([title, detail]) => (
         <li key={title}>
-          <span className="sh-step-number" aria-hidden="true">{index + 1}</span>
           <div><strong>{title}</strong><p>{detail}</p></div>
         </li>
       ))}
@@ -57,8 +57,6 @@ export default function Index() {
   const result = useRef<HTMLDivElement>(null);
   const [mapOpen,setMapOpen] = useState(false);
   const query = homeDirectoryParams(previousVisit(location.key)?.filters ?? location.search);
-  const directoryQuery = new URLSearchParams(query);
-  directoryQuery.set('aba','destaques');
   useEffect(() => {
     if (action !== 'POP' || !previousVisit(location.key) || (location.hash && !['#busca-tecnica','#contratar'].includes(location.hash))) return;
     const frame = requestAnimationFrame(() => document.getElementById('busca-tecnica')?.scrollIntoView());
@@ -74,59 +72,74 @@ export default function Index() {
     observer.observe(region);
     return ()=>observer.disconnect();
   },[mapOpen]);
-  function searchMap(params: URLSearchParams, expand = false) {
+  useEffect(()=>{
+    const section=document.getElementById(location.hash.slice(1));
+    if (section instanceof HTMLDetailsElement && section.classList.contains('sh-chapter')) section.open=true;
+  },[location.hash]);
+  function searchMap(params: URLSearchParams, expand = false, list = false) {
     const filters = directoryFilters(params);
     const visit = openVisit(location.key, filters, location.state?.directoryView);
+    if (list) {
+      const search=new URLSearchParams(filters);
+      search.set('aba','regioes');
+      navigate({pathname:'/encontrar-tecnico',search:search.toString()},{state:{directoryView:{...visit}}});
+      return;
+    }
     if (expand) {
       navigate({pathname:'/encontrar-tecnico', search:filters, hash:'#mapa-ampliado'}, {state:{directoryView:{...visit}}});
       return;
     }
     setMapOpen(true);
-    navigate({pathname:'/', search:filters, hash:location.hash}, {replace:true,state:{directoryView:{...visit}}});
+    if (window.matchMedia('(max-width: 55rem)').matches) {
+      requestAnimationFrame(()=>result.current?.scrollIntoView({block:'start'}));
+    }
+    navigate({pathname:'/',  search:filters, hash:''}, {replace:true,state:{directoryView:{...visit}}});
   }
   return (
     <>
       <Navbar />
       <main id="conteudo" className="service-home">
-        <header className="sh-hero">
-          <div className="sh-frame sh-hero-layout">
-            <div className="sh-intro">
-              <h1>Assistência para <em>sua máquina.</em></h1>
-              <p>Encontre técnicos na sua região, peça orçamentos e acompanhe cada etapa do serviço.</p>
-              <p>Compre e venda peças, conheça profissionais e encontre vagas.</p>
-            </div>
-            <div className="sh-hero-photo">
-              <img src="/fotografia/manutencao.webp" width="900" height="780" fetchPriority="high"
-                alt="Técnico ajustando os componentes internos de uma máquina na oficina" />
+        <section className="sh-frame sh-assistance" id="contratar" aria-labelledby="contratar-titulo">
+          <div className="sh-search-area" id="busca-tecnica" tabIndex={-1}>
+            <h1 id="contratar-titulo">Encontre um técnico</h1>
+            <p>Qual máquina precisa de assistência?</p>
+            <AssistanceFinder key={query.toString()} initialParams={query} onSearch={searchMap}/>
+            <div className="sh-actions">
+              <button type="submit" value="lista" form="busca-assistencia-form" className="sh-text-link">Ver lista de técnicos</button>
+              {(!area || area === 'cliente') && <Link className="sh-text-link" to="/cliente/servicos">Acompanhar chamado</Link>}
             </div>
           </div>
-        </header>
+          <div id="mapa-da-assistencia" className="sh-home-map ux-directory" ref={result} aria-label="Resultado da busca de técnicos no mapa">
+            {mapOpen ? <Suspense fallback={<p className="sh-map-loading" role="status">Abrindo mapa…</p>}>
+              <HomeMap key={location.key} params={query} setParams={searchMap} inline/>
+            </Suspense> : <p className="sh-map-loading">Mapa de técnicos</p>}
+          </div>
+        </section>
 
+        <section className="sh-market" aria-labelledby="sh-market-title">
+          <div className="sh-frame">
+            <img src="/fotografia/componentes.webp" alt="" width="900" height="620"/>
+            <div>
+              <h2 id="sh-market-title">Peças e equipamentos</h2>
+              <div className="sh-actions">
+                <Link to="/catalogo-de-pecas">Buscar peça por nome ou código <ArrowRight size={17} aria-hidden="true"/></Link>
+                <Link to="/marketplace">Abrir marketplace <ArrowRight size={17} aria-hidden="true"/></Link>
+              </div>
+            </div>
+          </div>
+        </section>
         <HomeShowcase />
 
-        <div className="sh-guide-body">
-          <section className="sh-assistance" id="contratar" aria-labelledby="contratar-titulo">
-            <h2 id="contratar-titulo">Como contratar um técnico</h2>
-            <div id="busca-tecnica" className="sh-search-area" tabIndex={-1}>
-              <AssistanceFinder key={query.toString()} initialParams={query} onSearch={searchMap}/>
-              <div id="mapa-da-assistencia" className="sh-home-map ux-directory" ref={result} aria-label="Resultado da busca de técnicos no mapa">
-                {mapOpen ? <Suspense fallback={<p className="sh-map-loading" role="status">Abrindo mapa…</p>}>
-                  <HomeMap key={location.key} params={query} setParams={searchMap} inline/>
-                </Suspense> : <p className="sh-map-loading">Mapa de técnicos</p>}
-              </div>
-            </div>
-            <div className="sh-assistance-copy">
-              <Steps items={serviceSteps} />
-              <div className="sh-actions">
-                <Link className="sh-text-link" to={'/encontrar-tecnico?'+directoryQuery} state={{directoryView:previousVisit(location.key) ?? location.state?.directoryView}}>Explorar técnicos</Link>
-                {(!area || area === 'cliente') && <Link className="sh-text-link" to="/cliente/servicos">Acompanhar um chamado</Link>}
-              </div>
-            </div>
-          </section>
+        <div className="sh-frame sh-guide-body">
+          <h2>Como usar o Instalei</h2>
+          <details className="sh-chapter" id="guia-tecnico">
+            <summary>Como contratar um técnico</summary>
+            <Steps items={serviceSteps}/>
+          </details>
 
-          <section className="sh-chapter sh-selling" id="vender" aria-labelledby="vender-titulo">
+          <details className="sh-chapter sh-selling" id="vender">
+            <summary>Como vender peças e equipamentos</summary>
             <div className="sh-chapter-copy">
-              <h2 id="vender-titulo">Como vender no Marketplace</h2>
               <Steps items={sellerSteps} />
               <div className="sh-actions">
                 {area === 'loja'
@@ -135,12 +148,11 @@ export default function Index() {
                 <Link className={area && area !== 'loja' ? 'sh-button' : 'sh-text-link'} to="/marketplace/vender">Abrir Central do vendedor</Link>
               </div>
             </div>
-            <img className="sh-chapter-photo" src="/fotografia/componentes.webp" alt="" loading="lazy" width="900" height="620" />
-          </section>
+          </details>
 
-          <section className="sh-chapter sh-client" id="cliente" aria-labelledby="cliente-titulo">
+          <details className="sh-chapter sh-client" id="cliente">
+            <summary>Como criar uma conta de cliente</summary>
             <div className="sh-chapter-copy">
-              <h2 id="cliente-titulo">Como ser cliente do Instalei</h2>
               <Steps items={clientSteps} />
               <div className="sh-actions">
                 {!area && <>
@@ -154,12 +166,11 @@ export default function Index() {
                 {area && area !== 'cliente' && <p>Para criar um cadastro de cliente, saia da conta atual pelo menu do seu perfil.</p>}
               </div>
             </div>
-            <img className="sh-chapter-photo" src="/fotografia/grafica.webp" alt="" loading="lazy" width="900" height="620" />
-          </section>
+          </details>
 
-          <section className="sh-chapter sh-jobs" id="vagas" aria-labelledby="vagas-titulo">
+          <details className="sh-chapter sh-jobs" id="vagas">
+            <summary>Como encontrar vagas e se candidatar</summary>
             <div className="sh-chapter-copy">
-              <h2 id="vagas-titulo">Como encontrar vagas e se candidatar</h2>
               <Steps items={jobSteps} />
               <div className="sh-actions">
                 <Link className="sh-button" to="/oportunidades">Ver vagas abertas</Link>
@@ -167,8 +178,7 @@ export default function Index() {
               </div>
               <p className="sh-employer">Sua empresa está contratando? <Link to="/oportunidades/empresa/nova">Publicar uma vaga</Link></p>
             </div>
-            <img className="sh-chapter-photo" src="/fotografia/oficina.webp" alt="" loading="lazy" width="900" height="620" />
-          </section>
+          </details>
 
           <aside className="sh-related" aria-label="Outras formas de participar">
             {(!area || area === 'tecnico') && <div id="tecnicos">

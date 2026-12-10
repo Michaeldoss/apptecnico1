@@ -4,7 +4,7 @@ import { useContext, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, BadgeCheck, Clock3, MapPin, MessageSquareQuote } from 'lucide-react';
 import type { loadOrderTechnicians } from '@/components/service-orders/OrderTechnician';
-import { TechnicianAvatar, TechnicianRating, coverPhoto, skillLabel, useTechnicianPreviews } from '@/components/reputation/TechnicianIdentity';
+import { TechnicianAvatar, TechnicianRating, skillLabel, useTechnicianPreviews } from '@/components/reputation/TechnicianIdentity';
 import { DirectoryProfileContext, directoryProfileTarget } from './DirectoryProfileContext';
 import { coverageText } from '@/lib/service-coverage';
 import { compareRanking, performanceLabels, type Ranking } from '@/lib/technician-ranking';
@@ -35,12 +35,12 @@ function CardBatch({items,reviews,performance}:CardListProps) {
     const skills=t.especialidades ?? [];
     const base=[t.cidade,t.estado].filter(Boolean).join(' / ');
     const scope=t.cobertura_modo && coverageText(t);
-    return <li key={t.id} className="ts-card">
+    return <li key={t.id} className="ts-card" data-company={!!t.empresarial}>
       <Link className="ts-card-link" {...directoryProfileTarget(t.id,directory,reviews)}
         aria-label={(reviews?'Ler avaliações de ':'Ver perfil de ')+name} aria-describedby={prefix+t.id}>
-        <div className="ts-card-cover" aria-hidden="true"><img src={coverPhoto(t.id,skills)} alt="" loading="lazy"/></div>
         <div className="ts-card-body">
           <TechnicianAvatar photo={p?.photo ?? t.foto_perfil_url} name={name}/>
+          <div className="ts-card-details">
           <h4>{name}{t.verificado && <BadgeCheck size={18} aria-label="Perfil verificado"/>}</h4>
           {t.empresarial && <p className="ts-skill-line">Assistência técnica empresarial</p>}
           {skills.length>0 && <p className="ts-skill-line">{skills.slice(0,2).map(skillLabel).join(' · ')}</p>}
@@ -49,14 +49,15 @@ function CardBatch({items,reviews,performance}:CardListProps) {
           {performance && performanceLabels(t).map(line=><p className="ts-location" key={line}><Clock3 size={15} aria-hidden="true"/>{line}</p>)}
           {p?.excerpt ? <blockquote className="ts-excerpt"><MessageSquareQuote size={16} aria-hidden="true"/><div><small>Cliente{p.excerpt_score ? ' · '+p.excerpt_score+'/5' : ''}</small><span>“{p.excerpt}”</span></div></blockquote>
             : p?.bio && <p className="ts-short-bio">{p.bio}</p>}
-          <span className="ts-card-cta">{reviews?'Ler avaliações':'Ver perfil do técnico'}<ArrowUpRight size={16} aria-hidden="true"/></span>
+          </div>
+          <span className="ts-card-cta">{reviews?'Ler avaliações':'Ver perfil'}<ArrowUpRight size={16} aria-hidden="true"/></span>
         </div>
       </Link>
       {(!user || userType==='customer') && user?.id!==t.id &&
         <Link className="ts-quote" to={serviceRequestUrl(t.id,'orcamento',directory?.search ?? new URLSearchParams())}
           state={directory?.serviceOrigin ? {serviceOrigin:directory.serviceOrigin} : undefined}
           aria-label={'Pedir orçamento a '+name}>
-          <MessageSquareQuote size={17} aria-hidden="true"/> Pedir orçamento
+          Pedir orçamento
         </Link>}
     </li>;
   })}</>;

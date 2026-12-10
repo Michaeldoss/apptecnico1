@@ -1,9 +1,8 @@
-import { UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { publicPhoto } from '@/lib/marketplace';
-import { equipmentCategories, equipmentTypeLabels, type EquipmentType } from '@/types/equipment';
+import { equipmentTypeLabels, type EquipmentType } from '@/types/equipment';
 import { serviceTypeLabels } from '@/types/technician';
 import './technician-social.css';
 
@@ -21,19 +20,12 @@ export function useTechnicianPreviews(ids: string[]) {
 
 export const skillLabel=(skill:string)=>equipmentTypeLabels[skill as EquipmentType] ?? serviceTypeLabels[skill] ?? skill;
 
-export function coverPhoto(id:string,skills:string[]=[]) {
-  const category=equipmentCategories.find(group=>group.types.some(type=>skills.includes(type)));
-  const covers:Record<string,string>={printers:'impressora',finishing:'recorte-720',cnc:'laser-720',others:'costura'};
-  const defaults=['componentes','impressora','recorte-720','impressao-textil-720','oficina'];
-  const seed=Array.from(id).reduce((sum,char)=>sum+char.charCodeAt(0),0);
-  return '/fotografia/'+(category ? covers[category.id] : defaults[seed%defaults.length])+'.webp';
-}
-
 export function TechnicianAvatar({photo,name}:{photo?:string|null;name:string}) {
   const [failed,setFailed]=useState<string|null>(null);
+  const initials=name.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('').toLocaleUpperCase('pt-BR');
   return <span className="ts-avatar">{publicPhoto(photo) && photo!==failed
     ? <img alt={'Foto de '+name} src={photo} loading="lazy" onError={()=>setFailed(photo)}/>
-    : <UserRound aria-hidden="true" strokeWidth={1.45}/>}</span>;
+    : <b aria-hidden="true">{initials}</b>}</span>;
 }
 
 export function scoreLabel(score:number) {
@@ -48,6 +40,6 @@ export function TechnicianRating({mean,count}:{mean:number|null;count:number}) {
   const score=count>0?mean:null;
   return <span className="ts-rating">
     {score!==null && <strong aria-label={scoreLabel(score)+' de 5 estrelas'}>{scoreLabel(score)}</strong>}
-    <RatingStars score={score}/><span>{count>0?count+(count===1?' avaliação':' avaliações'):'Sem avaliações'}</span>
+    {score!=null && <RatingStars score={score}/>}<span>{count>0?count+(count===1?' avaliação':' avaliações'):'Sem avaliações'}</span>
   </span>;
 }

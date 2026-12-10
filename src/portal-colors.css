@@ -159,7 +159,7 @@
   [data-portal] .oj-phases [aria-current="step"], [data-portal] nav a[aria-current="page"] {outline:2px solid Highlight;outline-offset:-2px;}
 }
 
-@media(min-width:841px) and (max-width:1000px){
+@media(min-width:841px) and (max-width:1199px){
   .ux-nav .ux-desktop-nav {display:none;}
   .ux-nav .ux-menu-mobile {display:inline-flex;}
 }
@@ -179,4 +179,12 @@
 [data-portal="admin"] {
   --portal-primary: #3c4e67; --portal-dark: #253347; --portal-tint: #edf1f6;
   --portal-line: #becada; --portal-mark: #bdcadc; --portal-hsl: 215 26% 32%;
+}
+
+@media(min-width:1200px) {
+  .ux-nav .in-nav-row {width:min(1320px,calc(100% - 64px));gap:12px}
+  .ux-nav .ux-menu-trigger {gap:5px;padding-inline:7px}
+}
+@media(min-width:1200px) and (max-width:1279px) {
+  .ux-nav .brand-tech-link {display:none}
 }
