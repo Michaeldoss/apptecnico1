@@ -1,3 +1,4 @@
+import {jobGroup} from '@/lib/technician-desk';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, ChevronRight, ClipboardList, Clock3, Package, Truck, type LucideIcon } from 'lucide-react';
@@ -59,7 +60,7 @@ export function ServiceActivity({area}:{area:TrackingRole}) {
     const open=['aberta','em_negociacao'].includes(o.status??'');
     const priority=!o.mediacao_ativa && (client
       ? o.status==='aguardando_aceite'||(open&&(!o.tecnico_id||o.cotacao==='enviado'))
-      : o.status==='contestada'||o.status==='nao_concluido'||(open&&o.cotacao!=='enviado'));
+      : ['orcar','revisao'].includes(jobGroup(o)));
     const booked=!!o.data_agendada && visitActive(o.status);
     return {title:o.titulo||'Atendimento',label:state.label,tone:orderTone(o),priority,
       event:booked && visitOnDay(o,today),time:Date.parse(o.data_agendada??''),

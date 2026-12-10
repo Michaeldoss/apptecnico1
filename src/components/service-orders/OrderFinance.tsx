@@ -1,3 +1,5 @@
+import {paymentGroup} from '@/lib/technician-desk';
+import '@/pages/technician/desk.css';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Banknote, CreditCard, FileCheck2 } from 'lucide-react';
@@ -13,9 +15,12 @@ export default function OrderFinance({
   orders: TrackedOrder[];
   technician?: boolean;
 }) {
+  const [filter,setFilter]=useState('todos');
+  const labels={todos:'Todos',sem:'Sem cobrança',pendentes:'Pendentes',retidos:'Retidos',liberados:'Liberados',revisao:'Em análise',devolucoes:'Devoluções e cancelamentos'};
   const [term, setTerm] = useState('');
   const entries = orders.filter((o) => o.cotacao === 'aprovado' || o.financeiro !== 'sem_pagamento');
   const rows = entries.filter((o) =>
+    (!technician || filter==='todos' || paymentGroup(o)===filter) &&
     [o.titulo, o.id]
       .join(' ')
       .toLocaleLowerCase('pt-BR')
@@ -31,6 +36,15 @@ export default function OrderFinance({
           <input type="search" value={term} onChange={(e) => setTerm(e.target.value)} />
         </label>
       )}
+      {technician && entries.length>0 && <>
+        <nav className="tech-filters" aria-label="Filtrar recebimentos">
+          {Object.entries(labels).map(([key,label])=>{
+            const count=key==='todos'?entries.length:entries.filter(o=>paymentGroup(o)===key).length;
+            return count || key===filter ? <button key={key} type="button" aria-pressed={filter===key} onClick={()=>setFilter(key)}>{label} · {count}</button> : null;
+          })}
+        </nav>
+        <p className="tech-note" role="status">{rows.length} de {entries.length} atendimentos · Valor retido na seleção <strong>{formatCurrency(rows.reduce((sum,o)=>sum+Math.round((o.valor_retido??0)*100),0)/100)}</strong>. Valores retidos ainda não estão disponíveis para saque.</p>
+      </>}
       {rows.map((o) => (
         <article key={o.id} className="oj-card">
           <header className="oj-top">

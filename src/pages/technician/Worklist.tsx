@@ -1,3 +1,5 @@
+import { groups, jobGroup } from '@/lib/technician-desk';
+import './desk.css';
 import VisitCalendar, { visitOnDay, useVisitDay, visitPeriod } from '@/components/service-orders/VisitCalendar';
 import { Counterparty } from '@/components/reputation/Reputation';
 import ServiceMediation from '@/components/service-orders/ServiceMediation';
@@ -31,6 +33,8 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const selected = params.get('ordem');
+  const raw = params.get('fila') ?? '';
+  const group = !schedule && Object.keys(groups).includes(raw) ? raw : 'todos';
   const [term, setTerm] = useState('');
   const [day, setDay] = useVisitDay();
   const [quoteFor, setQuoteFor] = useState(params.get('acao')==='orcamento' ? selected ?? '' : '');
@@ -45,8 +49,8 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
   useEffect(() => { if (editing && step) formTitle.current?.focus(); }, [editing, step]);
   const matching = (query.data ?? []).filter(
     (o) =>
-      (!selected || o.id === selected) &&
-      (!schedule || (o.data_agendada && visitActive(o.status))) &&
+      (selected ? o.id === selected : group==='todos' || jobGroup(o)===group) &&
+      (selected || !schedule || (o.data_agendada && visitActive(o.status))) &&
       (selected || [o.id, 'OS-' + o.id, o.titulo, o.endereco_servico, o.status, trackingState(o, 'tecnico').label].join(' ').toLocaleLowerCase('pt-BR').includes(term.trim().toLocaleLowerCase('pt-BR'))),
   );
   const rows = schedule && day && !selected ? matching.filter(o => visitOnDay(o, day)) : matching;
@@ -104,10 +108,26 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
       }
     >
       {selected && (
-        <button className="ux-link" onClick={() => setParams({})}>
-          Mostrar todos os chamados
+        <button className="ux-link" onClick={() => {
+          const next = new URLSearchParams(params);
+          next.delete('ordem');
+          next.delete('acao');
+          setParams(next);
+        }}>
+          {schedule?'Voltar à agenda':group==='todos'?'Mostrar todos os chamados':'Voltar à seleção'}
         </button>
       )}
+      {!selected && !schedule && query.isSuccess && <nav className="tech-filters" aria-label="Filtrar chamados">
+        {Object.entries(groups).map(([key,label])=>{
+          const n=key==='todos'?query.data.length:query.data.filter(o=>jobGroup(o)===key).length;
+          if(!n && key!==group && key!=='todos') return null;
+          return <button key={key} type="button" aria-pressed={key===group} onClick={()=>{
+            const next=new URLSearchParams(params);
+            next.set('fila',key);
+            setParams(next,{preventScrollReset:true});
+          }}>{label} · {n}</button>;
+        })}
+      </nav>}
       {!selected && <label className="ux-list-filter">
         Pesquisar atendimento
         <input
@@ -136,10 +156,11 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
                 {!selected && <>
                 <span className="ux-status portal-status" data-tone={orderTone(o)}>{trackingState(o,'tecnico').label}</span>
                 <h2>{o.titulo}</h2>
+                <small>OS-{o.id.slice(0,8).toUpperCase()}</small>
                 {o.cliente_id && <Counterparty role="cliente" id={o.cliente_id}/>}
                 <p>
-                  {o.endereco_servico} ·{' '}
-                  {o.data_agendada && visitActive(o.status) ? visitPeriod(o) : 'Data a combinar'}
+                  {o.endereco_servico && o.endereco_servico+' · '}
+                  {o.data_agendada && visitActive(o.status) ? visitPeriod(o) : jobGroup(o)==='encerrados' ? 'Atendimento encerrado' : 'Data a combinar'}
                 </p>
                 </>}
                 <details>
@@ -247,7 +268,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
               {selected && o.cliente_id && <OrderDocuments order={o.id} technician/>}
               {(selected || quoteFor===o.id) && o.cliente_id && <VisitFee order={o} technician/>}
               {!selected &&
-                <Link className="ux-link" to={'/tecnico/servicos?ordem='+o.id}>Abrir atendimento e documentos</Link>}
+                <Link className="ux-link" to={{search:new URLSearchParams({...Object.fromEntries(params),ordem:o.id}).toString()}}>Abrir atendimento e documentos</Link>}
               {o.status === 'aguardando_aceite' && <p>Entrega enviada. A decisão agora é do cliente.</p>}
               {o.status === 'contestada' && (
                 <p>Confira o motivo no histórico e descreva a correção ao reenviar a entrega.</p>

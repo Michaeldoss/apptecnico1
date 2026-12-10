@@ -46,13 +46,16 @@ export default function VisitCalendar({ visits, day, onSelect }: {
   const [month,setMonth]=useState(day??new Date());
   const count=(date:Date)=>visits.filter(v=>visitOnDay(v,date)).length;
   const total=day?count(day):visits.length;
+  const today=new Date();
+  const tomorrow=new Date(today.getFullYear(),today.getMonth(),today.getDate()+1);
   function choose(date?:Date){
     if(date)setMonth(date);
     onSelect(date);
   }
   return <div className="visit-picker">
     <div className="visit-switch">
-      <button type="button" onClick={()=>choose(new Date())}>Hoje</button>
+      <button type="button" aria-pressed={!!day && visitDayKey(day)===visitDayKey(today)} onClick={()=>choose(today)}>Hoje</button>
+      <button type="button" aria-pressed={!!day && visitDayKey(day)===visitDayKey(tomorrow)} onClick={()=>choose(tomorrow)}>Amanhã</button>
       <button type="button" onClick={()=>choose(undefined)} aria-pressed={!day}>Todas as datas</button>
     </div>
     <Calendar mode="single" selected={day} month={month} onMonthChange={setMonth} onSelect={choose} locale={ptBR}

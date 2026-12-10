@@ -1,3 +1,4 @@
+import TechnicianDesk from './technician/TechnicianDesk';
 import SellerOverview from './store/SellerOverview';
 import { SalesActivity, ServiceActivity } from './PortalActivity';
 import PortalNextSteps from './PortalNextSteps';
@@ -110,6 +111,7 @@ export default function PortalOverview({ area }: { area: Area }) {
         }[area]
       }
     >
+      {area==="tecnico" && <TechnicianDesk/>}
       {area==='loja' ? <><SellerOverview/><SalesActivity/></> : area!=='admin' && <ServiceActivity area={area}/>}
       <section className="ux-overview">
         <h2>Ações principais</h2>
