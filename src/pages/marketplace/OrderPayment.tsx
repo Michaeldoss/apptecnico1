@@ -69,6 +69,7 @@ export function OrderPayment({
   const delivery =
     order.delivery_state !== 'awaiting' ? order.delivery_state : (q.data?.delivery ?? 'awaiting');
   const a = order.address;
+  const pickup=order.shipping==='Retirada na loja';
   return (
     <div className="co-pay">
       <strong>
@@ -79,15 +80,15 @@ export function OrderPayment({
         {order.shipping} · {order.freight === null ? 'Frete a combinar' : formatCurrency(order.freight)}{' '}
         {order.days !== null ? ' · ' + order.days + ' dia(s) útil(eis) após postagem' : ''}
       </p>
-      <p>
+      {pickup ? (active && delivery==='awaiting' && !['expired','refunded'].includes(s) && <p>Combine o endereço e o horário da retirada com a loja.</p>) : <p>
         Entrega em{' '}
         {[a.endereco, a.numero, a.complemento, a.bairro, a.cidade, a.estado, a.cep]
           .filter(Boolean)
           .join(', ')}
-      </p>
+      </p>}
       {order.total !== null && (
         <p>
-          Total com frete <strong>{formatCurrency(order.total)}</strong>
+          {pickup?'Total para retirada':'Total com frete'} <strong>{formatCurrency(order.total)}</strong>
         </p>
       )}
       {!test && order.preferred_method !== 'NONE' && (

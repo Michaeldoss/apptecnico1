@@ -1,9 +1,11 @@
+import {formatCurrency} from '@/lib/format';
+import {lineValue} from '@/lib/offer-delivery';
 import { Counterparty } from '@/components/reputation/Reputation';
 import { savePreference, useMarketPreference } from '@/lib/market-preferences';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, Heart, ShoppingCart, Store } from 'lucide-react';
+import { ZoomIn, ChevronLeft, Heart, ShoppingCart, Store } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/hooks/useCart';
 import { supabase } from '@/integrations/supabase/client';
@@ -16,6 +18,7 @@ import MarketLayout, { OfferPhoto } from './MarketLayout';
 
 function Listing({ id }: { id: string }) {
   const [params] = useSearchParams();
+  const gallery=useRef<HTMLDialogElement>(null);
   const [photo, setPhoto] = useState(0);
   const [qty, setQty] = useState(1);
   const { user } = useAuth();
@@ -72,6 +75,8 @@ function Listing({ id }: { id: string }) {
   const ref = params.get('ref');
   const selected = cart.items.find((item) => item.product.id === p.id)?.quantity ?? 0;
   const owned = user?.id === p.loja_id;
+  const limit=Math.min(stock,999999);
+  const validQty=Number.isInteger(qty)&&qty>=1&&qty<=limit;
   function buy() {
     const url = new URLSearchParams({ produto: id, qtd: String(qty) });
     if (validProductId(ref)) url.set('ref', ref);
@@ -83,7 +88,14 @@ function Listing({ id }: { id: string }) {
         <section className="mk-gallery" aria-label="Fotos do produto">
           <div className="mk-main-photo">
             <OfferPhoto src={p.photos[photo]} name={p.nome} />
+            {p.photos.length>0 && <button type="button" className="mk-zoom" onClick={()=>gallery.current?.showModal()}><ZoomIn size={18}/> Ampliar</button>}
           </div>
+          <dialog ref={gallery} className="mk-lightbox" aria-label="Fotos ampliadas">
+            <div><strong>{p.nome}</strong><button onClick={()=>gallery.current?.close()}>Fechar</button></div>
+            <OfferPhoto src={p.photos[photo]} name={p.nome}/>
+            {p.photos.length>1 && <div><button onClick={()=>setPhoto((photo+p.photos.length-1)%p.photos.length)}>Anterior</button>
+              <span>{photo+1} / {p.photos.length}</span><button onClick={()=>setPhoto((photo+1)%p.photos.length)}>Próxima</button></div>}
+          </dialog>
           {p.photos.length > 1 && (
             <div className="mk-thumbs">
               {p.photos.map((src, i) => (
@@ -131,25 +143,21 @@ function Listing({ id }: { id: string }) {
             </Link>
           ) : stock > 0 ? (
             <>
-              <label>
-                Quantidade{' '}
-                <input
-                  type="number"
-                  min="1"
-                  max={Math.min(stock, 999999)}
-                  value={qty || ''}
-                  onChange={(e) => setQty(Number(e.target.value))}
-                />
-              </label>
-              <small>
-                {stock} {stock === 1 ? 'unidade disponível' : 'unidades disponíveis'}
-              </small>
-              <p className="mk-finance-note">
-                Confira a entrega e as formas de pagamento da loja antes de confirmar.
-              </p>
+              <div className="mk-count">
+                <label htmlFor="mk-quantity">Quantidade</label>
+                <div className="mk-stepper">
+                  <button aria-label="Diminuir quantidade" disabled={qty<=1} onClick={()=>setQty(Math.max(1,Math.min(limit,Math.floor(qty)-1)))}>−</button>
+                  <input id="mk-quantity" type="number" inputMode="numeric" min="1" max={limit} value={qty||''} onChange={e=>setQty(Number(e.target.value))}/>
+                  <button aria-label="Aumentar quantidade" disabled={qty>=limit} onClick={()=>setQty(Math.max(1,Math.floor(qty)+1))}>+</button>
+                </div>
+                <small>{stock} {stock===1?'unidade disponível':'unidades disponíveis'}</small>
+              </div>
+              <div className="mk-subtotal" aria-live="polite">{validQty?<><span>Subtotal sem frete</span><strong>{formatCurrency(lineValue(p.preco,qty))}</strong></>:
+                <span>Escolha uma quantidade inteira de 1 a {limit}.</span>}</div>
+              {validQty && selected+qty>limit && <small role="status">Já há {selected} no carrinho. O estoque não permite adicionar mais {qty}.</small>}
               <button
                 className="mk-primary"
-                disabled={!Number.isInteger(qty) || qty < 1 || qty > Math.min(stock, 999999)}
+                disabled={!validQty}
                 onClick={buy}
               >
                 Comprar agora

@@ -7,6 +7,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useStoreOrders } from "@/hooks/useStoreOrders";
 import { useQuery } from "@tanstack/react-query";
 import { statusTone } from '@/lib/status-tone';
+import "./purchase-progress.css";
 import { Package } from "lucide-react";
 import Workspace from "@/components/layout/Workspace";
 import { areaForRole } from "@/components/layout/navigation";
@@ -33,6 +34,17 @@ const date = (s: string) =>
     dateStyle: "short",
     timeStyle: "short",
   });
+function Progress({order}:{order:StoreOrder}){
+  const pickup=order.method==='pickup';
+  const steps=[['waiting','Pedido'],['paid','Pagamento'],['preparing','Separação'],pickup?['ready','Retirada']:['shipped','Envio'],['completed','Conclusão']];
+  const current=steps.findIndex(([stage])=>stage===order.stage);
+  if(current<0)return null;
+  return <ol className="purchase-progress" aria-label="Andamento do pedido">
+    {steps.map(([stage,label],i)=><li key={stage} aria-current={i===current?'step':undefined} data-past={i<current}>
+      <span>{i<current?'✓':i+1}</span>{label}
+    </li>)}
+  </ol>;
+}
 function Details({ order, buyer }: { order: StoreOrder; buyer:boolean }) {
   const { user } = useAuth();
   const parcels = useQuery({
@@ -87,8 +99,8 @@ function Details({ order, buyer }: { order: StoreOrder; buyer:boolean }) {
             {p.delivered_at && (
               <p>Entrega registrada em {date(p.delivered_at)}</p>
             )}
-            <ul>
-              {p.events.map((e, j) => (
+            <ul className="parcel-events">
+              {[...p.events].sort((a,b)=>Date.parse(b.received_at)-Date.parse(a.received_at)).map((e, j) => (
                 <li key={j}>
                   {shippingEvents[e.event] ?? e.event} · {date(e.received_at)}
                 </li>
@@ -182,6 +194,8 @@ export default function CompanyOrders({ buyer = false }: { buyer?: boolean }) {
                   <span className="portal-status" data-tone={statusTone(order.stage)}>{stages[order.stage] ?? "Em processamento"}</span>{" "}
                   <strong>{formatCurrency(order.total)}</strong>
                 </p>
+                <Progress order={order}/>
+                <p className="purchase-items">{order.items.map(i=>i.qty+' × '+i.name).join(' · ')}</p>
                 <button
                   className="ux-link"
                   aria-expanded={open === order.id}

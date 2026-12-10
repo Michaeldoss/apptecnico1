@@ -1,3 +1,4 @@
+import {deliveryChoices,deliveryTime} from '@/lib/offer-delivery';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -67,7 +68,7 @@ export default function Compare() {
   const offers = ids.map((id) => q.data?.find((p) => p.id === id));
   // Each listing is an alternative purchase, including listings from the same shop.
   const shipping = useQuery({
-    queryKey: ['compare-shipping', user?.id, quoteCep, ids],
+    queryKey: ['compare-shipping', user?.id, quoteCep, offers.map(o=>[o?.id,o?.estoque,o?.preco])],
     enabled: !!user && !!quoteCep && !!q.data?.length,
     staleTime: 180000, retry: false,
     queryFn: async () => Object.fromEntries(await Promise.all(offers.filter(o => !!o).map(async o => {
@@ -78,13 +79,8 @@ export default function Compare() {
         }[]}>('store-freight', {body:{cep:quoteCep,items:[{id:o.id,quantity:1}]}});
         if (error) throw error;
         const quote = data?.quotes?.find(shop => shop.shopId === o.loja_id);
-        const fastest = quote?.options?.filter(r => r.days != null && Number.isFinite(r.price))
-          .sort((a,b) => a.days! - b.days! || a.price - b.price)[0];
-        if (!fastest) return [o.id, quote?.message || 'Sem cotação de entrega'];
-        const days = fastest.days! + (o.prazo_postagem_dias ?? 0);
-        const time = days === 0 ? 'No mesmo dia útil' : days + (days === 1 ? ' dia útil' : ' dias úteis');
-        return [o.id, time + (o.prazo_postagem_dias == null ? ' após a postagem' : ' incluindo a postagem') +
-          ' · ' + fastest.service + ' · ' + formatCurrency(fastest.price)];
+        const rates=deliveryChoices(quote?.options);
+        return [o.id,rates.cheapest?rates:quote?.message||'Sem cotação de entrega'];
       } catch { return [o.id, 'Cotação indisponível']; }
     }))),
   });
@@ -94,6 +90,13 @@ export default function Compare() {
         <Link to="/marketplace">Marketplace</Link>
         <h1>Comparar anúncios</h1>
       </div>
+      {!!q.data?.length && (user ? <form className="mk-compare-cep" onSubmit={e=>{
+        e.preventDefault(); const next=(draftCep ?? savedCep ?? '').replace(/\D/g,'');
+        if (next === quoteCep) void shipping.refetch(); else setQuoteCep(next);
+      }}><label>CEP de entrega<input aria-label="CEP de entrega" inputMode="numeric" pattern="[0-9]{5}-?[0-9]{3}" maxLength={9} required placeholder="00000-000"
+        value={draftCep ?? savedCep ?? ''} onChange={e=>{setDraftCep(e.target.value);setQuoteCep('')}}/></label>
+        <button className="mk-secondary" disabled={shipping.isFetching}>Calcular frete e prazo</button></form>
+        : <Link className="ux-link" to="/login" state={{from:{pathname:'/marketplace/comparar',search:'?'+new URLSearchParams({itens:ids.join(',')})}}}>Entrar para comparar a entrega ao meu CEP</Link>)}
       {!ids.length ? (
         <section className="mk-panel">
           <h2>Sua comparação está vazia</h2>
@@ -141,6 +144,18 @@ export default function Compare() {
               </tr>
             </thead>
             <tbody>
+              {quoteCep && user && (['cheapest','fastest'] as const).map(kind=>
+                <tr className="mk-delivered" key={kind}>
+                  <th scope="row">{kind==='cheapest'?'Menor total com frete':'Entrega mais rápida'}<small>1 un. · CEP {quoteCep.slice(0,5)}-{quoteCep.slice(5)}</small></th>
+                  {offers.map((o,i)=>{
+                    const result=o && shipping.data?.[o.id];
+                    const rate=typeof result==='object'?result?.[kind]:null;
+                    return <td key={ids[i]}>{!o?'—':shipping.isFetching?'Cotando…':typeof result==='string'?result:rate?
+                      <><strong>{formatCurrency((Math.round(o.preco*100)+Math.round(rate.price*100))/100)}</strong>
+                        <small>{rate.service} · frete {formatCurrency(rate.price)}</small>
+                        <small>{deliveryTime(rate.days,o.prazo_postagem_dias)}</small></>: 'Sem cotação com prazo'}</td>
+                  })}
+                </tr>)}
               {[
                 'Preço',
                 'Categoria',
@@ -161,7 +176,7 @@ export default function Compare() {
                             formatCurrency(o.preco),
                             categoryLabel(o.categoria),
                             o.tipo_peca, o.codigo_peca, dispatchLabel(o.prazo_postagem_dias),
-                            o.retirada_local ? 'Disponível · ' + ([o.cidade,o.estado].filter(Boolean).join('/') || 'a combinar') : 'Não oferecida',
+                            o.retirada_local ? 'Grátis · ' + ([o.cidade,o.estado].filter(Boolean).join('/') || 'a combinar') : 'Não oferecida',
                             o.marca,
                             o.modelo,
                             o.modelos_compativeis?.join(', '),
@@ -176,20 +191,10 @@ export default function Compare() {
                   ))}
                 </tr>
               ))}
-              {quoteCep && user && <tr><th scope="row">Entrega mais rápida para {quoteCep.slice(0,5)}-{quoteCep.slice(5)} (1 un.)</th>
-                {offers.map((o,i)=><td key={ids[i]}>{!o ? '—' : shipping.isFetching ? 'Cotando…' : shipping.data?.[o.id] || 'Indisponível'}</td>)}
-              </tr>}
             </tbody>
           </table>
         </div>
       )}
-      {!!q.data?.length && (user ? <form className="mk-filters" onSubmit={e=>{
-        e.preventDefault(); const next=(draftCep ?? savedCep ?? '').replace(/\D/g,'');
-        if (next === quoteCep) void shipping.refetch(); else setQuoteCep(next);
-      }}><label>CEP de entrega<input aria-label="CEP de entrega" inputMode="numeric" pattern="[0-9]{5}-?[0-9]{3}" maxLength={9} required placeholder="00000-000"
-        value={draftCep ?? savedCep ?? ''} onChange={e=>setDraftCep(e.target.value)}/></label>
-        <button className="mk-secondary" disabled={shipping.isFetching}>Comparar prazos de entrega</button></form>
-        : <Link className="ux-link" to="/login" state={{from:{pathname:'/marketplace/comparar',search:'?'+new URLSearchParams({itens:ids.join(',')})}}}>Entrar para comparar a entrega ao meu CEP</Link>)}
       {error && <p role="alert">Não foi possível remover o anúncio.</p>}
       <Link className="mk-secondary md-back" to="/marketplace?estoque=1">
         Escolher anúncios

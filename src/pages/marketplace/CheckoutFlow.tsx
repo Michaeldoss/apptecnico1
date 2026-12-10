@@ -286,8 +286,14 @@ function Flow({
       setBusy(false);
     }
   }
-  const feesKnown = shops.every(([id]) => choices[id]?.freight != null);
-  const fees = shops.reduce((sum, [id]) => sum + Math.round((choices[id]?.freight ?? 0) * 100), 0) / 100;
+  function currentChoice(id:string){
+    if(step===3 && quote)return quote.shops[id];
+    const c=choices[id];
+    if(step!==1 || !c?.service)return c;
+    return freight.data?.find(q=>q.shopId===id)?.options?.some(o=>o.service===c.service&&o.price===c.freight&&o.days===c.days)?c:undefined;
+  }
+  const feesKnown = shops.every(([id]) => currentChoice(id)?.freight != null);
+  const fees = shops.reduce((sum, [id]) => sum + Math.round((currentChoice(id)?.freight ?? 0) * 100), 0) / 100;
   return (
     <div className="co-wrap">
       <StepNav step={step} />
@@ -383,7 +389,7 @@ function Flow({
                               <span>
                                 <strong>{o.service}</strong>
                                 <small>
-                                  {o.days === null ? 'Combine o local e o horário com a loja' : o.days === 0
+                                  {o.days === null ? (o.service==='Retirada na loja'?'Combine o local e o horário com a loja':'Prazo não informado') : o.days === 0
                                     ? 'No dia da postagem'
                                     : o.days + ' dia(s) útil(eis) após postagem'}
                                 </small>
@@ -422,7 +428,7 @@ function Flow({
                   </button>
                   <button
                     className="mk-primary"
-                    disabled={shops.some(([id]) => !choices[id])}
+                    disabled={freight.isFetching || shops.some(([id]) => !currentChoice(id))}
                     onClick={() => next(2)}
                   >
                     Continuar para pagamento
@@ -515,7 +521,7 @@ function Flow({
                 <PackageCheck /> Confira antes de confirmar
               </h2>
               <p>
-                {[
+                {shops.every(([id])=>quote.shops[id].service==='Retirada na loja')?'Retirada em todas as lojas. Combine o local e o horário com cada vendedor.':'Endereço para os itens com entrega · '+[
                   address?.endereco,
                   address?.numero,
                   address?.complemento,
@@ -572,9 +578,18 @@ function Flow({
         </section>
         <aside className="mk-panel mk-summary">
           <h2>Resumo da compra</h2>
-          <p>
-            {lines.reduce((n, l) => n + l.quantity, 0)} unidade(s) · {shops.length} loja(s)
-          </p>
+          {shops.map(([id,name])=>{
+            const group=rows.filter(r=>r.offer!.loja_id===id);
+            const count=group.reduce((sum,r)=>sum+r.quantity,0);
+            const value=group.reduce((sum,r)=>sum+Math.round(r.offer!.preco*100)*r.quantity,0);
+            const c=currentChoice(id);
+            return <div key={id} className="mk-shop-review">
+              <strong>{name}</strong>
+              <small>{count} {count===1?'unidade':'unidades'} · {formatCurrency(value/100)}</small>
+              <small>{c?.service || (c?'Frete a combinar':'Entrega a escolher')}{c?.freight!=null && ' · '+formatCurrency(c.freight)}</small>
+              {c?.freight!=null && <b>Total da loja · {formatCurrency((value+Math.round(c.freight*100))/100)}</b>}
+            </div>;
+          })}
           <p>
             Produtos <strong>{formatCurrency(subtotal)}</strong>
           </p>

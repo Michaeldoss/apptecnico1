@@ -48,7 +48,7 @@ function Basket({ review }: { review: boolean }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('marketplace_offers')
-        .select('id,nome,loja,loja_id,capa,preco,estoque')
+        .select('id,nome,loja,loja_id,capa,preco,estoque,retirada_local')
         .in('id', ids);
       if (error) throw error;
       return data ?? [];
@@ -71,7 +71,7 @@ function Basket({ review }: { review: boolean }) {
         i.quantity <= Math.min(i.offer.estoque ?? 0, 999999) &&
         i.offer.loja_id !== user?.id,
     );
-  const subtotal = rows.reduce((sum, i) => sum + (i.offer?.preco ?? 0) * i.quantity, 0);
+  const subtotal = rows.reduce((sum, i) => sum + Math.round((i.offer?.preco ?? 0)*100) * i.quantity, 0)/100;
   return (
     <>
       <Link className="mk-back" to="/marketplace">
@@ -130,6 +130,7 @@ function Basket({ review }: { review: boolean }) {
                 <h2>
                   <Store size={19} /> {items[0].offer?.loja || 'Itens indisponíveis'}
                 </h2>
+                {items.every(i=>i.offer?.retirada_local) && <span className="mk-pickup">Retirada disponível para todos os itens desta loja</span>}
                 {items.map((i) => (
                   <div className="mk-line" key={i.id}>
                     <div className="mk-mini-photo">
@@ -187,6 +188,9 @@ function Basket({ review }: { review: boolean }) {
                     {i.offer && <strong>{formatCurrency(i.offer.preco * i.quantity)}</strong>}
                   </div>
                 ))}
+                {items.every(i=>i.offer && i.quantity>=1 && Number.isInteger(i.quantity) && i.quantity<=(i.offer.estoque??0)) &&
+                  <div className="mk-subtotal"><span>Subtotal da loja sem frete</span>
+                    <strong>{formatCurrency(items.reduce((sum,i)=>sum+Math.round(i.offer!.preco*100)*i.quantity,0)/100)}</strong></div>}
               </section>
             ))}
             {valid && <FreightEstimate items={rows.map((i) => ({ id: i.id, quantity: i.quantity }))} />}
@@ -194,9 +198,9 @@ function Basket({ review }: { review: boolean }) {
           <aside className="mk-panel mk-summary">
             <h2>Resumo da compra</h2>
             <p>
-              Subtotal dos produtos <strong>{formatCurrency(subtotal)}</strong>
+              Subtotal dos produtos <strong>{valid?formatCurrency(subtotal):'A revisar'}</strong>
             </p>
-            <small>Frete calculado à parte por loja e CEP.</small>
+            {valid && <small>{shops.size>1?shops.size+' lojas · cada loja terá sua própria entrega ou retirada.':'Frete calculado à parte por loja e CEP.'}</small>}
             {valid ? (
               <Link className="mk-primary" to="/checkout">
                 Continuar compra

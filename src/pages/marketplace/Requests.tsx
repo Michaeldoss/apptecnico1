@@ -98,6 +98,9 @@ export default function Requests({ buyer }: { buyer: boolean }) {
             {row.checkout?.method && row.checkout.method !== 'NONE' ? 'Pedido de teste' : 'Pré-pedido'}{' '}
             {row.id.slice(0, 8).toUpperCase()} · {new Date(row.created_at).toLocaleDateString('pt-BR')}
           </small>
+          {row.checkout?.method==='NONE' && row.status==='requested' && <p className="mk-request-next">
+            {buyer?'Aguarde a loja confirmar o estoque antes de combinar o pagamento.':'Confira o estoque e responda ao comprador abaixo.'}
+          </p>}
           <ul>
             {row.items.map((i) => (
               <li key={i.id}>
