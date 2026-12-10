@@ -19,7 +19,6 @@ const bucket = supabase.storage.from('comunidade');
 const formatos: Record<string,string> = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'};
 const papeis: Record<string,string> = {tecnico:'Técnico',loja:'Loja',cliente:'Cliente'};
 const caminho = (p:Post) => p.autor+'/'+p.id+'/';
-const login = <Link className="cm-action" to="/login" state={{from:{pathname:'/comunidade'}}}>Entrar na Comunidade</Link>;
 
 function StoryPreview({post,onOpen}:{post:Post;onOpen:()=>void}){
   const file=post.arquivos[0],video=/\.(mp4|webm)$/.test(file);
@@ -256,8 +255,8 @@ function CommunityContent(){
   }
   const panelArea=(userType==='company'?'loja':userType==='technician'?'tecnico':'cliente');
   return <div className="cm-wrap cm-social">
-    <header className="cm-mast"><div><span className="cm-wordmark">instalei<span>///</span></span><h1>Comunidade</h1></div>
-      {user&&userType!=='admin'&&!author?<button className="cm-action" onClick={()=>create(false)}><Plus size={18}/> Publicar</button>:!user&&login}</header>
+    <header className="cm-mast"><h1>Comunidade</h1>
+      {user&&userType!=='admin'&&!author&&<button className="cm-action" onClick={()=>create(false)}><Plus size={18}/> Publicar</button>}</header>
     <nav className="cm-channel" aria-label="Navegação da comunidade">
       <button aria-pressed={mode==='feed'&&filter!=='seguindo'} onClick={()=>{setMode('feed');setFilter('');if(publicAuthor)setParams({});}}><House/> Feed</button>
       <button aria-pressed={mode==='videos'} onClick={()=>setMode('videos')}><Clapperboard/> Vídeos</button>

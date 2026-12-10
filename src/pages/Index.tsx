@@ -92,8 +92,8 @@ export default function Index() {
           <div className="sh-frame sh-hero-layout">
             <div className="sh-intro">
               <h1>Da instalação <em>ao reparo.</em></h1>
-              <p>No Instalei, você encontra técnicos para sua máquina, pede orçamento e acompanha o serviço.</p>
-              <p>Também pode comprar e vender peças e equipamentos no marketplace ou encontrar vagas no setor.</p>
+              <p>Encontre um técnico para sua máquina, peça um orçamento e acompanhe o serviço.</p>
+              <p>Compre e venda peças, conheça profissionais e encontre vagas.</p>
             </div>
             <div className="sh-hero-photo">
               <img src="/fotografia/manutencao.webp" width="900" height="780" fetchPriority="high"

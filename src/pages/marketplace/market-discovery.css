@@ -34,6 +34,7 @@
   letter-spacing: -0.025em;
   color: inherit;
 }
+.md-discovery .md-finder .md-finder-copy form label {color:#fff}
 .md-finder-copy p {
   margin: 8px 0 17px;
   color: #e4eeff;

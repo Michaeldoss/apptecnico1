@@ -36,7 +36,7 @@ export default function Navbar({ area }: { area?: Area }) {
   const { isAuthenticated, userType, logout } = useAuth();
   const serviceAccess=useServiceAccess();
   const account = areaForRole(userType);
-  const { pathname } = useLocation();
+  const { pathname, search: locationSearch, hash } = useLocation();
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
   const [query, setQuery] = useState('');
@@ -174,7 +174,8 @@ export default function Navbar({ area }: { area?: Area }) {
             ) : (
               <>
                 <Link className="brand-tech-link" to="/tecnico/register">Sou técnico <ArrowUpRight size={15} /></Link>
-                <Link className="ux-login-link" to="/login">
+                <Link className="ux-login-link" to="/login"
+                  state={pathname === '/comunidade' ? {from:{pathname,search:locationSearch,hash}} : undefined}>
                   Entrar
                 </Link>
                 <Link className="ux-account ux-register-link" to="/register">

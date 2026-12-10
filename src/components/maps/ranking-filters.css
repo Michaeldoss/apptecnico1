@@ -35,3 +35,13 @@ body:has(.td-dialog[open]) {overflow:hidden}
 .td-group h3 {font-weight:700;font-size:1.15rem;margin:0 0 .65rem;color:#1b384e}
 .td-empty {border-left:3px solid #6f91ad;background:#eff4f8;color:#294659;padding:.8rem 1rem}
 @media(max-width:700px){.td-toolbar {flex-wrap:wrap;gap:.5rem}.td-nav {flex:1 0 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.td-nav a{padding:.45rem .55rem}.td-filter-trigger{margin-left:auto}}
+
+.in-public .in-editorial:has(+ .ux-directory) .in-editorial-inner {
+  min-height:clamp(10rem,15vw,14rem);
+  padding-block:1.4rem;
+}
+@media(max-width:700px){
+  .ux-directory .td-toolbar {margin-bottom:1rem}
+  .ux-directory .td-nav a {font-size:.9rem;gap:.35rem;padding-inline:.4rem}
+  .ux-directory .td-filter-trigger {width:100%;justify-content:center}
+}
