@@ -27,9 +27,53 @@ function StoryPreview({post,onOpen}:{post:Post;onOpen:()=>void}){
     const result=await bucket.createSignedUrl(caminho(post)+file,Math.max(1,Math.min(300,Math.floor((Date.parse(post.criado)+86400000-Date.now())/1000))));
     if(result.error)throw result.error;return result.data.signedUrl;
   }});
-  return <button className="cm-story-preview" onClick={onOpen} aria-label={'Ver story de '+post.nome}><span>
+  return <button className="cm-story-preview" onClick={onOpen} aria-label={'Ver story de '+post.nome} title={post.nome}><span className="cm-ring">
     {url.data ? video ? <video muted playsInline preload="metadata" src={url.data+'#t=0.1'}/> : <img alt="" src={url.data}/> : post.nome.slice(0,2)}
-    </span>{post.nome}</button>;
+    </span><span className="cm-story-name">{post.nome}</span></button>;
+}
+
+function StoryStrip({posts,onOpen,onCreate,retry}:{
+  posts?:Post[];
+  onOpen:(post:Post)=>void;
+  onCreate?:()=>void;
+  retry?:()=>void;
+}){
+  const strip=useRef<HTMLDivElement>(null);
+  const [before,setBefore]=useState(false);
+  const [after,setAfter]=useState(false);
+  useEffect(()=>{
+    const row=strip.current;
+    if(!row)return;
+    function update(){
+      if(!row)return;
+      setBefore(row.scrollLeft>1);
+      setAfter(row.scrollLeft+row.clientWidth<row.scrollWidth-1);
+    }
+    const observer=new ResizeObserver(update);
+    observer.observe(row);
+    row.addEventListener('scroll',update);
+    update();
+    return ()=>{observer.disconnect();row.removeEventListener('scroll',update);};
+  },[posts?.length,!!onCreate,!!retry]);
+  function scroll(direction:number){
+    const row=strip.current;
+    if(row)row.scrollBy({left:direction*row.clientWidth*.8});
+  }
+  return <section className="cm-stories" aria-label="Stories">
+    <header><h2>Stories</h2>
+      {(before||after)&&<div>
+        <button disabled={!before} onClick={()=>scroll(-1)} aria-label="Stories anteriores"><ChevronLeft size={18}/></button>
+        <button disabled={!after} onClick={()=>scroll(1)} aria-label="Próximos stories"><ChevronRight size={18}/></button>
+      </div>}
+    </header>
+    <div className="cm-strip" ref={strip}>
+      {onCreate&&<button className="cm-new-story" onClick={onCreate}>
+        <span className="cm-ring"><Plus/></span><span className="cm-story-name">Seu story</span>
+      </button>}
+      {posts?.map(post=><StoryPreview key={post.id} post={post} onOpen={()=>onOpen(post)}/>)}
+      {retry?<button onClick={retry}>Tentar carregar stories</button>:posts?.length===0&&<p>Os stories publicados nas últimas 24 horas aparecem aqui.</p>}
+    </div>
+  </section>;
 }
 
 function Media({post}:{post:Post}) {
@@ -250,8 +294,9 @@ function CommunityContent(){
     {editor&&<dialog className="cm-dialog cm-composer" aria-label="Criar na Comunidade" ref={compose} onCancel={e=>{e.preventDefault();closeEditor();}}><button className="cm-close-editor" onClick={closeEditor}>Fechar editor</button><Editor key={String(initialStory)} initialStory={initialStory} done={()=>{setEditor(false);setMode('feed');setFilter('');if(publicAuthor)setParams({});refresh();void cache.invalidateQueries({queryKey:['cm-clips']});}}/></dialog>}
     {mine&&<div className="cm-profile-tabs"><button aria-pressed={!savedTab} onClick={()=>setSavedTab(false)}>Minhas publicações</button><button aria-pressed={savedTab} onClick={()=>setSavedTab(true)}><Bookmark size={16}/> Salvos</button></div>}
     {mine&&savedTab?<section><h2>Salvos</h2>{saved.isError?<button onClick={()=>saved.refetch()}>Tentar carregar salvos</button>:saved.isPending?<p>Carregando…</p>:!saved.data.length?<p>As publicações que você salvar aparecem aqui. Só você pode vê-las.</p>:saved.data.slice(0,savedLimit).map(r=>r.comunidade_posts?<Card key={r.chave} post={r.comunidade_posts} refresh={()=>{refresh();void saved.refetch();}}/>:<CommunitySamples key={r.chave} filter={r.chave.replace('demo-','')}/>)}{(saved.data?.length??0)>savedLimit&&<button onClick={()=>setSavedLimit(savedLimit+12)}>Mais salvos</button>}</section>:mode==='videos'?<CommunityClips open={p=>openPost(p,true)}/>:<>
-    <section className="cm-stories"><h2>Stories</h2><div>{user&&userType!=='admin'&&!author&&<button className="cm-new-story" onClick={()=>create(true)}><span><Plus/></span>Seu story</button>}{stories.data?.map(s=><StoryPreview key={s.id} post={s} onOpen={()=>setStory(s)}/>)}
-      {stories.isError?<button onClick={()=>stories.refetch()}>Tentar carregar stories</button>:stories.data?.length===0&&<p>Os stories publicados nas últimas 24 horas aparecem aqui.</p>}</div></section>
+    <StoryStrip posts={stories.data} onOpen={setStory}
+      onCreate={user&&userType!=='admin'&&!author?()=>create(true):undefined}
+      retry={stories.isError?()=>stories.refetch():undefined}/>
     <section><div className="cm-feed-head"><h2>Publicações</h2>{!author&&<select aria-label="Filtrar publicações" value={filter} onChange={e=>{setFilter(e.target.value);setLimit(12);}}><option value="">Todos os perfis</option>{user&&<option value="seguindo">Seguindo</option>}{Object.entries(papeis).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>}</div>
     {feed.isPending?<p>Carregando publicações…</p>:feed.isError?<button onClick={()=>feed.refetch()}>Tentar carregar publicações</button>:(params.get('previa')==='1'||feed.data.length===0)&&!author&&filter!=='seguindo'?<CommunitySamples filter={filter}/>:feed.data.length===0?<div className="cm-visual-empty"><Camera size={28}/><h3>Ainda não há publicações{filter==='seguindo'?' de quem você segue':filter?' deste perfil':''}.</h3><p>Compartilhe um serviço, uma peça em uso ou uma dúvida sobre sua máquina.</p></div>:author?<div className="cm-grid">{feed.data.slice(0,limit).map(p=><Tile key={p.id} post={p} onOpen={()=>openPost(p)}/>)}</div>:feed.data.slice(0,limit).map(p=><Card key={p.id} post={p} refresh={refresh}/>)}
     {feed.data && feed.data.length>limit&&<button onClick={()=>setLimit(limit+12)}>Carregar mais</button>}</section>
