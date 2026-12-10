@@ -9,6 +9,12 @@ export type CoverageTech = Partial<Coverage> & {
   cidade: string | null; estado: string | null; latitude: number | null; longitude: number | null;
 };
 export type Destination = { city?:string; state?:string; point?:ServicePoint };
+// A radius can cross a state line. Group an already eligible result under
+// the destination, without advertising service in the entire neighbouring state.
+export function directoryStates(t: CoverageTech, eligibleState?: string): readonly string[] {
+  if (t.cobertura_modo === 'raio' && eligibleState) return [eligibleState];
+  return t.cobertura_modo === 'estados' ? t.cobertura_estados ?? [] : t.estado ? [t.estado.trim().toUpperCase()] : [];
+}
 export function covers(tech:CoverageTech, destination?:Destination) {
   if (!destination) return true; // Browsing the directory without a destination.
   const {city,state,point} = destination;

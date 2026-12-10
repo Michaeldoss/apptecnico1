@@ -1,12 +1,13 @@
 import { useAuth } from '@/context/AuthContext';
-import { serviceRequestUrl } from '@/lib/directory-visit';
+import { serviceRequestUrl, type DirectoryResults } from '@/lib/directory-visit';
+import { useDirectoryReturn } from './useDirectoryReturn';
 import { useContext, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, BadgeCheck, Clock3, MapPin, MessageSquareQuote } from 'lucide-react';
 import type { loadOrderTechnicians } from '@/components/service-orders/OrderTechnician';
 import { TechnicianAvatar, TechnicianRating, skillLabel, useTechnicianPreviews } from '@/components/reputation/TechnicianIdentity';
 import { DirectoryProfileContext, directoryProfileTarget } from './DirectoryProfileContext';
-import { coverageText } from '@/lib/service-coverage';
+import { coverageText, directoryStates } from '@/lib/service-coverage';
 import { compareRanking, performanceLabels, type Ranking } from '@/lib/technician-ranking';
 
 type Tech = Awaited<ReturnType<typeof loadOrderTechnicians>>[number];
@@ -18,10 +19,6 @@ const regions = [
   ['Sudeste',['ES','MG','RJ','SP']],
   ['Sul',['PR','RS','SC']],
 ] as const;
-
-export function directoryStates(t:Tech):readonly string[] {
-  return t.cobertura_modo==='estados' ? t.cobertura_estados ?? [] : t.estado ? [t.estado.trim().toUpperCase()] : [];
-}
 
 type CardListProps = {items:Tech[];reviews?:boolean;performance?:boolean};
 function CardBatch({items,reviews,performance}:CardListProps) {
@@ -62,17 +59,21 @@ function CardBatch({items,reviews,performance}:CardListProps) {
     </li>;
   })}</>;
 }
-function Cards({items,reviews=false,performance=false}:CardListProps) {
-  const [pages,setPages]=useState(1);
+function Cards({items,reviews=false,performance=false,saved,group}:CardListProps & {saved:DirectoryResults; group:string}) {
+  const [pages,setPages]=useState(saved.pages.get(group) ?? 1);
   const batches=Array.from({length:Math.min(pages,Math.ceil(items.length/9))},(_,page)=>items.slice(page*9,(page+1)*9));
   return <>
     <ul className="ts-card-grid">{batches.map((batch,index)=><CardBatch key={index} items={batch} reviews={reviews} performance={performance}/>)}</ul>
-    {items.length>pages*9 && <button className="ux-secondary" onClick={()=>setPages(n=>n+1)}>Mostrar mais técnicos</button>}
+    {items.length>pages*9 && <button className="ux-secondary" onClick={()=>{
+      saved.pages.set(group,pages+1);
+      setPages(pages+1);
+    }}>Mostrar mais técnicos</button>}
   </>;
 }
 
-type Props = {tab:Exclude<DirectoryTab,'mapa'>; technicians:Tech[]; sort:Ranking; state:string; scope:string; filtered:boolean};
-export default function TechnicianDiscovery({tab,technicians,sort,state,scope,filtered}:Props) {
+type Props = {tab:Exclude<DirectoryTab,'mapa'>; technicians:Tech[]; sort:Ranking; state:string; scope:string; filtered:boolean; saved:DirectoryResults};
+export default function TechnicianDiscovery({tab,technicians,sort,state,scope,filtered,saved}:Props) {
+  const restore = useDirectoryReturn<HTMLElement>(saved,'cards',technicians.length>0);
   const titles = {destaques:'Técnicos em destaque',regioes:'Técnicos por região',avaliacoes:'Avaliações dos clientes'};
   const descriptions = {
     destaques:'Profissionais que se destacam pela avaliação dos clientes, pelo retorno no chat ou pelo início do serviço.',
@@ -83,7 +84,7 @@ export default function TechnicianDiscovery({tab,technicians,sort,state,scope,fi
   const bestReviews=reviewed.filter(t=>t.stars>=4.5);
   const order=(items:Tech[],criterion:Ranking)=>[...items].sort((a,b)=>compareRanking(a,b,criterion));
   const regional = regions.map(([name,ufs])=>({
-    name, items:technicians.filter(t=>t.cobertura_modo!=='brasil' && ufs.some(uf=>(!state || state===uf) && directoryStates(t).includes(uf))),
+    name, items:technicians.filter(t=>t.cobertura_modo!=='brasil' && ufs.some(uf=>(!state || state===uf) && directoryStates(t,state).includes(uf))),
   }));
   const groups = tab==='regioes' ? [
     ...regional, {name:'Atendimento nacional',items:technicians.filter(t=>t.cobertura_modo==='brasil')},
@@ -95,12 +96,12 @@ export default function TechnicianDiscovery({tab,technicians,sort,state,scope,fi
   ] : [];
   const display=groups.filter(g=>g.items.length);
   const showDirectory=tab==='destaques' && !display.length && technicians.length>0;
-  return <section className="td-section" aria-labelledby="td-heading">
+  return <section {...restore} className="td-section" aria-labelledby="td-heading">
     <header><h2 id="td-heading">{showDirectory?'Técnicos cadastrados':titles[tab]}</h2><p>{showDirectory?'Confira as especialidades e a região atendida antes de pedir um orçamento.':descriptions[tab]}</p>{scope && <p className="td-scope"><MapPin size={15} aria-hidden="true"/>{scope}</p>}</header>
-    {tab==='avaliacoes' ? reviewed.length ? <Cards items={order(reviewed,sort==='padrao'?'nota':sort)} reviews/> :
+    {tab==='avaliacoes' ? reviewed.length ? <Cards saved={saved} group="reviews" items={order(reviewed,sort==='padrao'?'nota':sort)} reviews/> :
       <p className="td-empty" role="status">{filtered?'Nenhum técnico com avaliações publicadas corresponde a esses filtros.':'Ainda não há avaliações publicadas para os técnicos.'}</p>
-      : display.length ? display.map(({name,items})=><section className="td-group" key={name}><h3>{name}</h3><Cards items={items} performance={tab==='destaques'}/></section>)
+      : display.length ? display.map(({name,items})=><section className="td-group" key={name}><h3>{name}</h3><Cards saved={saved} group={name} items={items} performance={tab==='destaques'}/></section>)
       : (tab==='regioes' || !technicians.length) && <p className="td-empty" role="status">Nenhum técnico localizado para esta seleção.</p>}
-    {showDirectory && <Cards items={technicians}/>}
+    {showDirectory && <Cards saved={saved} group="all" items={technicians}/>}
   </section>;
 }

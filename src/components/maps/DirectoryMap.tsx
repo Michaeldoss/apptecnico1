@@ -3,7 +3,8 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { groupMapBubbles, type DirectoryWindow } from '@/lib/map-bubbles';
 import type { MapOrigin, ServicePoint, ServicePin } from '@/lib/service-location';
-import type { DirectoryVisit } from '@/lib/directory-visit';
+import { resultsFor, type DirectoryVisit } from '@/lib/directory-visit';
+import { useDirectoryReturn } from './useDirectoryReturn';
 import { Maximize2, Minimize2, MapPin, ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useContext } from 'react';
@@ -32,8 +33,9 @@ export default function DirectoryMap({ranked, locations, visible, mapWindow, set
     visit.pin = pin;
     setActive(pin);
   }
-  const [expanded,setExpanded] = useState(false);
-  const [limit,setLimit] = useState(3);
+  const saved = resultsFor(visit);
+  const [expanded,setExpanded] = useState(saved.expanded);
+  const [limit,setLimit] = useState(saved.limit);
   const pins = useMemo(() => rows.flatMap(row => row.point ? [{id:row.tech.id,point:row.point,label:row.tech.nome || 'Técnico'}] : []),[rows]);
   const groups = groupMapBubbles(visible,mapWindow?.zoom ?? 4);
   const bubbleFor = new Map<string,string>();
@@ -68,14 +70,18 @@ export default function DirectoryMap({ranked, locations, visible, mapWindow, set
   const previews=useTechnicianPreviews(nearby.slice(0,9).map(row=>row.tech.id));
   const ResultsContainer = inline && !atPin ? 'details' : 'div';
   const pending = loading || lookup.isPending || (locations.byPoint && locations.borders.isPending) || !mapWindow;
+  const restore = useDirectoryReturn<HTMLElement>(saved, 'map', !pending && nearby.length > 0);
   const expandControl = inline ? <button type="submit" form="busca-assistencia-form" value="ampliar" className="map-expand-control">
     <Maximize2 size={16} aria-hidden="true"/> Ampliar mapa
   </button> : enlarged ? <button type="button" className="ux-secondary" onClick={()=>
     navigate({pathname:'/',search:visit.filters,hash:'#busca-tecnica'},{state:{directoryView:{...visit}}})}>
     <ArrowLeft size={16} aria-hidden="true"/> Voltar à busca
-  </button> : <button type="button" className="ux-secondary" aria-pressed={expanded} onClick={()=>setExpanded(!expanded)}>
+  </button> : <button type="button" className="ux-secondary" aria-pressed={expanded} onClick={()=>{
+    saved.expanded = !expanded;
+    setExpanded(saved.expanded);
+  }}>
     {expanded?<Minimize2 size={16}/>:<Maximize2 size={16}/>} {expanded?'Reduzir mapa':'Ampliar mapa'}</button>;
-  return <section className={'directory-map'+(inline?' map-preview':'')+(expanded||enlarged?' map-expanded':'')} aria-labelledby="mapa-titulo">
+  return <section {...restore} className={'directory-map'+(inline?' map-preview':'')+(expanded||enlarged?' map-expanded':'')} aria-labelledby="mapa-titulo">
     <div className="directory-map-head"><div><h2 id="mapa-titulo">{inline?'Técnicos por perto':'Técnicos no mapa'}</h2>
       {origin && <p className="map-reference"><MapPin size={16} aria-hidden="true"/>{origin.kind==='city'?'Referência: centro de ':''}{origin.label}</p>}
     </div>{!inline && expandControl}</div>
@@ -109,7 +115,10 @@ export default function DirectoryMap({ranked, locations, visible, mapWindow, set
         {pending?<p role="status">Localizando técnicos…</p>:failed?<p role="alert">Falha ao atualizar os técnicos.</p>:!available.length?
           <p role="status">{ranked?'Nenhum técnico atende às preferências desta busca.':locations.destination?'Nenhum técnico com cobertura confirmada para esta busca.':pins.length?'Nenhum técnico nesta área. Afaste ou mova o mapa.':'Nenhum técnico com localização publicada para esta busca.'}</p>:null}
         {!inline && !pending && !failed && visible.length>0 && <p role="status">{visible.length} {visible.length===1?'profissional na área visível':'profissionais na área visível'}</p>}
-        {nearby.length>0 && <ResultsContainer key={atPin ? selected : 'resultados'} className="map-result-details">
+        {nearby.length>0 && <ResultsContainer key={atPin ? selected : 'resultados'} className="map-result-details"
+          {...(ResultsContainer==='details' ? {open:saved.open, onToggle:(event:React.SyntheticEvent<HTMLDetailsElement>)=>{
+            saved.open=event.currentTarget.open;
+          }} : {})}>
           {inline && !atPin && <summary>{available.length} {available.length===1?'técnico':'técnicos'} {locations.destination?'para este local':ranked?'na busca':'nesta área'}</summary>}
           {origin && <p>Distâncias aproximadas em linha reta.</p>}
           <ol className="map-shortlist">{nearby.map(({tech,regional,distance,point})=><li key={tech.id}>
@@ -128,7 +137,10 @@ export default function DirectoryMap({ranked, locations, visible, mapWindow, set
           {(!user||userType==='customer') && <Link to={requestUrl(tech.id,'orcamento')} state={locations.byPoint?{serviceOrigin:origin}:undefined}>Pedir orçamento</Link>}</div>
         </li>)}</ol>
         {atPin ? <button className="ux-link" onClick={()=>selectPin()}>Voltar aos resultados</button> :
-          available.length>limit && <button className="ux-link" onClick={()=>setLimit(limit+5)}>Ver mais técnicos</button>}
+          available.length>limit && <button className="ux-link" onClick={()=>{
+            saved.limit=limit+5;
+            setLimit(saved.limit);
+          }}>Ver mais técnicos</button>}
         </ResultsContainer>}
         {canPublish && <Link className="ux-link" to="/tecnico/perfil#base-de-atendimento">Configurar minha base</Link>}
         {!inline && <><p className="map-legend"><i aria-hidden="true"/>Base publicada <i className="regional" aria-hidden="true"/>Região da cidade</p>

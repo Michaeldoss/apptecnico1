@@ -75,7 +75,7 @@ test('ranks neighbouring municipalities and explicit bases without inventing coo
   assert.equal(rows[2].distance,null);
 });
 
-import { homeDirectoryParams, directoryFilters, openVisit, previousVisit, serviceRequestUrl } from '../src/lib/directory-visit.ts';
+import { homeDirectoryParams, directoryFilters, openVisit, previousVisit, resultsFor, serviceRequestUrl } from '../src/lib/directory-visit.ts';
 
 test('expanding and returning keep the active search, pin and viewport in distinct history entries', () => {
   const query = directoryFilters(new URLSearchParams('equipamento=eco-solvent&cidade=Joinville'));
@@ -114,6 +114,45 @@ test('changing the submitted city discards the previous zoom, pin and geographic
   previous.pin = 'old';
   previous.origin = {kind:'map',point:[-26.3,-48.84],label:'Centro escolhido no mapa'};
   assert.deepEqual(openVisit('draft','cidade=Araquari',previous),{filters:'cidade=Araquari'});
+});
+
+test('changing machine preserves the chosen location without carrying a mismatched technician forward',()=>{
+  const previous=openVisit('machine','cidade=Joinville&equipamento=dtf-textile&estado=SC');
+  previous.origin={kind:'device',point:[-26.30,-48.85],label:'Sua localização'};
+  previous.pin='textile';
+  previous.viewport={center:[-26.3,-48.8],zoom:12};
+  const filtered=openVisit('machine','cidade=Joinville&equipamento=dtf-uv&estado=SC');
+  assert.deepEqual(filtered,{filters:'cidade=Joinville&equipamento=dtf-uv&estado=SC',origin:previous.origin});
+  assert.equal(openVisit('next-machine','cidade=Joinville&estado=PR',filtered).origin,undefined);
+  assert.equal(openVisit('clear-location','',filtered).origin,undefined);
+  const deviceOnly=openVisit('device-only','');
+  deviceOnly.origin=previous.origin;
+  assert.deepEqual(openVisit('device-next','categoria=printers',deviceOnly).origin,deviceOnly.origin);
+});
+
+test('back restores expanded results only for the original search entry',()=>{
+  const visit=openVisit('list','cidade=Joinville');
+  const view=resultsFor(visit);
+  view.pages.set('Sul',2);
+  view.open=true;
+  view.limit=8;
+  view.returnTo={section:'cards',href:'/perfil/tecnico/A',index:0};
+  const another=resultsFor(openVisit('other-tab','cidade=Joinville',visit));
+  assert.equal(another.open,false);
+  assert.equal(another.pages.size,0);
+  assert.equal(another.limit,3);
+  assert.equal(another.returnTo,undefined);
+  assert.equal(resultsFor(previousVisit('list')).pages.get('Sul'),2);
+  assert.equal(resultsFor(previousVisit('list')).open,true);
+  assert.equal(resultsFor(openVisit('list','cidade=Blumenau')).pages.size,0);
+});
+
+test('deferred technician selection keeps only the service context in the request URL',()=>{
+  const search=new URLSearchParams('cidade=Joinville&estado=SC&equipamento=dtf-uv&aba=mapa&nota=4&lat=-26&lng=-48');
+  const url=new URL(serviceRequestUrl('depois','assistencia',search),'https://instalei.example');
+  assert.deepEqual(Object.fromEntries(url.searchParams),{
+    tecnico:'depois',tipo:'assistencia',cidade:'Joinville',estado:'SC',equipamento:'dtf-uv'
+  });
 });
 
 import { groupMapBubbles } from '../src/lib/map-bubbles.ts';

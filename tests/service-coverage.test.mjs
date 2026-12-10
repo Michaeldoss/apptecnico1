@@ -3,12 +3,20 @@ import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
-import {covers,orderCity,orderMapOrigin,stateAt,municipalityAt} from '../src/lib/service-coverage.ts';
+import {covers,directoryStates,orderCity,orderMapOrigin,stateAt,municipalityAt} from '../src/lib/service-coverage.ts';
 import {distanceKm} from '../src/lib/service-location.ts';
 
 const tech={cidade:'Joinville',estado:'SC',latitude:-26.30,longitude:-48.85};
 const target={city:'Joinville',state:'SC',point:[tech.latitude,tech.longitude]};
 const curitiba={city:'Curitiba',state:'PR',point:[-25.43,-49.27]};
+test('regional results show a cross-border radius only for a destination inside the radius',()=>{
+  const radius={...tech,cobertura_modo:'raio',cobertura_raio_km:150};
+  const eligible=[radius,{...radius,cobertura_raio_km:30}].filter(t=>covers(t,curitiba));
+  assert.equal(eligible.length,1);
+  assert.deepEqual(directoryStates(eligible[0],curitiba.state),['PR']);
+  assert.deepEqual(directoryStates(radius),['SC']);
+  assert.deepEqual(directoryStates({...tech,cobertura_modo:'estados',cobertura_estados:['SC','PR']}),['SC','PR']);
+});
 test('coverage follows the service destination independently from travel pricing',()=>{
   assert.equal(covers(tech,target),true);
   assert.equal(covers(tech,curitiba),false);
