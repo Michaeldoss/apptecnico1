@@ -1,4 +1,4 @@
-import {Autor,Like} from './CommunityActions';
+import {Autor,Like,CommentIcon,Comments} from './CommunityActions';
 import {BookmarkButton} from './CommunityBookmarks';
 import CommunitySamples from './CommunitySamples';
 import {CommunityClips} from './CommunityClips';
@@ -8,7 +8,7 @@ import {useCommunityPreference,CommunityPreference} from '@/components/layout/Co
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Camera, Clapperboard, Bookmark, House, UserRound, UsersRound, ChevronLeft, ChevronRight, MessageCircle, Plus } from 'lucide-react';
+import { Camera, Clapperboard, Bookmark, House, UserRound, UsersRound, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import PublicLayout from '@/components/layout/PublicLayout';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -98,30 +98,6 @@ function Media({post}:{post:Post}) {
   </div>;
 }
 
-function Comments({post}:{post:Post}) {
-  const {user}=useAuth();
-  const [draft,setDraft]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[limit,setLimit]=useState(20);
-  const q=useQuery({queryKey:['cm-comments',post.id,limit],queryFn:async()=>{
-    const r=await supabase.from('comunidade_comentarios').select('*').eq('post',post.id).order('criado',{ascending:false}).order('id').limit(limit+1);
-    if(r.error) throw r.error;
-    return r.data;
-  }});
-  async function send(e:FormEvent) {
-    e.preventDefault(); if(busy || !draft.trim())return;
-    setBusy(true);
-    const r=await supabase.from('comunidade_comentarios').insert({post:post.id,texto:draft.trim()});
-    if(r.error)setNotice('Falha ao comentar. Seu texto foi mantido.');
-    else {setDraft('');setNotice('');await q.refetch();}
-    setBusy(false);
-  }
-  return <section className="cm-comments"><h3>Comentários</h3>{q.isError&&<button onClick={()=>q.refetch()}>Tentar carregar comentários</button>}
-    {q.data?.slice(0,limit).map(c=><p key={c.id}><strong>{c.nome}</strong> {c.texto}</p>)}
-    {q.data && q.data.length>limit && <button onClick={()=>setLimit(limit+20)}>Ver anteriores</button>}
-    {q.data?.length===0 && <p>Seja o primeiro a comentar.</p>}
-    {user ? <form onSubmit={send}><input aria-label="Comentário" placeholder="Escreva um comentário" value={draft} onChange={e=>setDraft(e.target.value)} maxLength={1200}/><button disabled={busy||!draft.trim()}>Enviar</button></form>:login}
-    <small role="status">{notice}</small></section>;
-}
-
 function Card({post,refresh,showComments=false}:{post:Post;refresh:()=>void;showComments?:boolean}) {
   const {user}=useAuth();
   const [comments,setComments]=useState(showComments),[notice,setNotice]=useState('');
@@ -147,13 +123,13 @@ function Card({post,refresh,showComments=false}:{post:Post;refresh:()=>void;show
     if(r.error || !r.data?.length){setNotice('Não foi possível excluir.');return;}
     await bucket.remove(post.arquivos.map(f=>caminho(post)+f));refresh();
   }
-  return <article className="cm-card"><Autor post={post}/>{user&&user.id!==post.autor&&follow.isSuccess&&<button className="cm-follow" disabled={changing} onClick={toggleFollow}>{follow.data?'Deixar de seguir':'Seguir perfil'}</button>}<div className="cm-stage"><div className="cm-rail"><Like post={post}/><button aria-label="Comentários" title="Comentários" onClick={()=>setComments(!comments)} aria-expanded={comments}><MessageCircle size={20}/></button>{!post.story&&<BookmarkButton item={post.id}/>}</div><Media post={post}/></div><div className="cm-body">
+  return <article className="cm-card"><Autor post={post}/>{user&&user.id!==post.autor&&follow.isSuccess&&<button className="cm-follow" disabled={changing} onClick={toggleFollow}>{follow.data?'Deixar de seguir':'Seguir perfil'}</button>}<div className="cm-stage"><div className="cm-rail"><Like id={post.id}/><button aria-label="Comentários" title="Comentários" onClick={()=>setComments(!comments)} aria-expanded={comments}><CommentIcon id={post.id}/></button>{!post.story&&<BookmarkButton item={post.id}/>}</div><Media post={post}/></div><div className="cm-body">
     {post.legenda&&<p>{post.legenda}</p>}
     <div className="cm-tools">
     {post.produto&&<Link to={'/marketplace/produto/'+post.produto}>Ver produto →</Link>}
     {post.papel!=='cliente' && <Link to={'/perfil/'+post.papel+'/'+post.autor}>{post.papel==='loja'?'Conhecer loja':'Conhecer técnico'} →</Link>}
     {user?.id===post.autor&&<button onClick={remove}>Excluir</button>}</div>
-    {notice&&<p role="alert">{notice}</p>}{comments&&<Comments post={post}/>}</div></article>;
+    {notice&&<p role="alert">{notice}</p>}<Comments key={user?.id} id={post.id} open={comments} expand={()=>setComments(true)}/></div></article>;
 }
 
 function Editor({done,initialStory=false}:{done:()=>void;initialStory?:boolean}) {

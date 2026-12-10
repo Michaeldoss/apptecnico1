@@ -1,9 +1,9 @@
 import CommunitySamples from './CommunitySamples';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {Autor,Like} from './CommunityActions';
+import {Autor,Like,CommentIcon} from './CommunityActions';
 import {BookmarkButton} from './CommunityBookmarks';
-import { MessageCircle } from 'lucide-react';
+
 import { supabase } from '@/integrations/supabase/client';
 import type { Post } from '@/types/community';
 
@@ -27,7 +27,7 @@ function Clip({post,open}:{post:Post & {arquivo:string};open:(p:Post)=>void}) {
     return ()=>{watch.disconnect();document.removeEventListener('visibilitychange',hide);video.pause();};
   },[q.data]);
   return <article className="cm-clip">
-    <Autor post={post}/><div className="cm-stage"><div className="cm-rail"><Like post={post}/><button aria-label="Comentários" onClick={()=>{node.current?.pause();open(post);}}><MessageCircle size={20}/></button><BookmarkButton item={post.id}/></div>{q.data?<video ref={node} src={q.data} muted controls loop playsInline preload="metadata" aria-label={post.legenda||'Vídeo de '+post.nome}/>:<p>{q.isError?'Vídeo indisponível.':'Carregando vídeo…'}</p>}
+    <Autor post={post}/><div className="cm-stage"><div className="cm-rail"><Like id={post.id}/><button aria-label="Comentários" onClick={()=>{node.current?.pause();open(post);}}><CommentIcon id={post.id}/></button><BookmarkButton item={post.id}/></div>{q.data?<video ref={node} src={q.data} muted controls loop playsInline preload="metadata" aria-label={post.legenda||'Vídeo de '+post.nome}/>:<p>{q.isError?'Vídeo indisponível.':'Carregando vídeo…'}</p>}
     </div><footer><p>{post.legenda}</p></footer>
   </article>;
 }

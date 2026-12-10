@@ -25,10 +25,12 @@ export type Database = {
     Tables: {
       comunidade_salvos:{Row:{usuario:string;chave:string;post:string|null;criado:string};Insert:{chave:string;post:string|null};Update:never;Relationships:[{foreignKeyName:'comunidade_salvos_post_fkey';columns:['post'];isOneToOne:false;referencedRelation:'comunidade_posts';referencedColumns:['id']}]}
       comunidade_curtidas:{Row:{post:string;autor:string};Insert:{post:string};Update:never;Relationships:[]}
+      comunidade_previa_curtidas:{Row:{post:string;autor:string};Insert:{post:string};Update:never;Relationships:[]}
       preferencias_comunidade: { Row:{usuario:string;exibir:boolean};Insert:{usuario:string;exibir:boolean};Update:{exibir:boolean};Relationships:[] }
       comunidade_seguidos: {Row:{seguidor:string;perfil:string}; Insert:{perfil:string};Update:never;Relationships:[]}
       comunidade_posts: { Row: Post; Insert: Pick<Post,'id'|'legenda'|'story'|'arquivos'|'produto'>; Update: never; Relationships: [] }
       comunidade_comentarios: { Row: Comment; Insert: Pick<Comment,'post'|'texto'>; Update: never; Relationships: [] }
+      comunidade_previa_comentarios: { Row: Comment; Insert: Pick<Comment,'post'|'texto'>; Update: never; Relationships: [] }
       cobertura_tecnicos: { Row: Coverage & {tecnico_id:string}; Insert: Coverage & {tecnico_id:string}; Update: Partial<Coverage>; Relationships:[] }
       market_checkout_details: { Row: CheckoutDetail; Insert:never; Update:never; Relationships:[] }
       marketplace_questions: { Row: { id:string; shop_id:string; buyer_id:string; product_id:string; product_name:string; question:string; answer:string|null; created_at:string; answered_at:string|null }; Insert:never; Update:never; Relationships:[] }

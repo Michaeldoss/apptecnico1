@@ -21,12 +21,26 @@ test('community publishes media for all three roles and expires stories and comm
  await db.exec(await readFile(new URL('../supabase/migrations/20261208100000_painel_comunidade.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/20261208110000_comunidade_videos_curtidas.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/20261208120000_comunidade_salvos.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/20261210130000_interacoes_previa.sql',import.meta.url),'utf8'));
  await db.exec('grant usage on schema instalei_private to authenticated');
  let previous;
  for(const [role,table] of [['cliente','clientes'],['tecnico','tecnicos'],['loja','lojas']]){
  const user=randomUUID(),post=randomUUID(),story=role==='loja';
  await db.exec('reset role');await db.query('insert into auth.users values ($1)',[user]);await db.query('insert into '+table+' values ($1,$2'+(table==='clientes'?'':',true')+')',[user,'Nome Teste']);
  await db.query("select set_config('app.user',$1,false),set_config('app.role',$2,false)",[user,role]);await db.exec('set role authenticated');
+ const likeDemo="insert into comunidade_previa_curtidas(post) values('demo-loja')";
+ if(previous){
+   assert.equal((await db.query("delete from comunidade_previa_curtidas where autor=$1 returning post",[previous])).rows.length,0);
+   assert.equal((await db.query("select nome from comunidade_previa_comentarios where autor=$1",[previous])).rows.length,1);
+ }
+ await db.exec(likeDemo);
+ await assert.rejects(db.exec(likeDemo));
+ await db.exec("insert into comunidade_previa_comentarios(post,texto) values('demo-loja','Teste público')");
+ await db.exec("reset role;set role anon");
+ assert.equal((await db.query("select * from comunidade_previa_curtidas where autor=$1",[user])).rows.length,1);
+ assert.equal((await db.query("select nome from comunidade_previa_comentarios where autor=$1",[user])).rows[0].nome,role==='cliente'?'Nome':'Nome Teste');
+ await assert.rejects(db.exec(likeDemo));
+ await db.exec('reset role;set role authenticated');
  const upload=async f=>db.query("insert into storage.objects values ('comunidade',$1)",[user+'/'+post+'/'+f]);
  await upload('0.jpg');if(!story)await upload('1.mp4');
  const add=files=>db.query('insert into comunidade_posts(id,story,arquivos,legenda) values ($1,$2,$3,$4) returning nome,papel',[post,story,files,'Teste']);
