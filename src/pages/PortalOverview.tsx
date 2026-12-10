@@ -1,3 +1,4 @@
+import { SalesActivity, ServiceActivity } from './PortalActivity';
 import PortalNextSteps from './PortalNextSteps';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -10,7 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 
 const priorities: Record<Area, string[]> = {
   cliente: ['/cliente/solicitar-servico', '/cliente/equipamentos', '/cliente/agenda'],
-  tecnico: ['/tecnico/perfil', '/tecnico/servicos', '/tecnico/agenda'],
+  tecnico: ['/tecnico/servicos', '/tecnico/mensagens', '/tecnico/agenda'],
   loja: ['/loja/products/create', '/loja/products', '/loja/estoque'],
   admin: ['/admin/usuarios', '/admin/services', '/admin/reports'],
 };
@@ -103,16 +104,12 @@ export default function PortalOverview({ area }: { area: Area }) {
         {
           cliente: 'Abra um pedido, acompanhe o atendimento e consulte suas máquinas.',
           tecnico: 'Organize as visitas e as ordens de serviço da sua oficina.',
-          loja: 'Publique seus produtos e acompanhe o catálogo da loja.',
+          loja: 'Acompanhe pedidos, organize o estoque e publique produtos.',
           admin: 'Consulte as contas, os atendimentos e as transações da plataforma.',
         }[area]
       }
     >
-      {area!=='admin' && verification.data && sheet?.estado!=='aprovado' && <section className="ux-overview">
-        <h2>Verificação do cadastro</h2>
-        <p>{sheet ? stages[sheet.estado] : 'Envie os documentos que comprovam sua identidade.'}</p>
-        <Link className="ux-link" to={(area==='loja'?'/loja/profile':'/'+area+'/perfil')+'#identidade'}>Abrir identidade e documentos</Link>
-      </section>}
+      {area==='loja' ? <SalesActivity/> : area!=='admin' && <ServiceActivity area={area}/>}
       <section className="ux-overview">
         <h2>Ações principais</h2>
         <div className="ux-operations portal-actions">
@@ -144,6 +141,11 @@ export default function PortalOverview({ area }: { area: Area }) {
           </div>
         )}
       </section>
+      {area!=='admin' && verification.data && sheet?.estado!=='aprovado' && <section className="ux-overview pa-identity">
+        <h2>Verificação do cadastro</h2>
+        <p>{sheet ? stages[sheet.estado] : 'Envie os documentos que comprovam sua identidade.'}</p>
+        <Link className="ux-link" to={(area==='loja'?'/loja/profile':'/'+area+'/perfil')+'#identidade'}>Abrir identidade e documentos</Link>
+      </section>}
       {user && area!=='admin' && <PortalNextSteps area={area} id={user.id}
         equipmentCount={overview.data?.find(s=>s.to==='/cliente/equipamentos')?.count}
         activeProducts={overview.data?.find(s=>s.label==='Anúncios ativos')?.count}
