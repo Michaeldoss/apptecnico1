@@ -1,3 +1,4 @@
+import {customerStep} from '@/lib/customer-desk';
 import {jobGroup} from '@/lib/technician-desk';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -57,14 +58,14 @@ export function ServiceActivity({area}:{area:TrackingRole}) {
   const today=new Date();
   const rows=(query.data??[]).filter(o=>o.mediacao_ativa || !['concluida','cancelada','encerrada_sem_pecas'].includes(o.status??'')).map(o=>{
     const state=trackingState(o,area);
-    const open=['aberta','em_negociacao'].includes(o.status??'');
+    const decision=client?customerStep(o):undefined;
     const priority=!o.mediacao_ativa && (client
-      ? o.status==='aguardando_aceite'||(open&&(!o.tecnico_id||o.cotacao==='enviado'))
+      ? decision?.queue==='revisar'
       : ['orcar','revisao'].includes(jobGroup(o)));
     const booked=!!o.data_agendada && visitActive(o.status);
     return {title:o.titulo||'Atendimento',label:state.label,tone:orderTone(o),priority,
       event:booked && visitOnDay(o,today),time:Date.parse(o.data_agendada??''),
-      detail:(booked?visitPeriod(o)+' · ':'')+state.hint,
+      detail:(booked?visitPeriod(o)+' · ':'')+(decision?.hint??state.hint),
       to:(client?'/cliente/servicos/':'/tecnico/servicos?ordem=')+o.id};
   });
   return <Activity title={client?'Meus serviços':'Chamados'} to={'/'+area+'/servicos'} rows={rows}

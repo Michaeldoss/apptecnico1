@@ -1,0 +1,32 @@
+.client-desk{border-radius:16px;overflow:hidden;border:1px solid #c8d9ee;margin-bottom:20px;box-shadow:0 6px 18px #1429550c}
+.client-focus{display:flex;justify-content:space-between;gap:18px;align-items:center;background:linear-gradient(115deg,#102d59,#19489e);color:white;padding:22px}
+.client-focus>div{display:grid;gap:8px;min-width:0;overflow-wrap:anywhere}
+.client-focus h2{font-size:1.42rem;line-height:1.25;color:white;margin:0}
+.client-focus p{color:#e3edff;margin:0;font-size:.93rem}
+.client-focus span,.client-focus a,.client-desk nav a,.client-jobs a{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.89rem}
+.client-focus span{color:#d5e8ff}
+.client-focus a{min-height:42px;border-radius:9px;padding:10px 15px;white-space:nowrap;justify-content:center;background:white;color:#133e8a}
+.client-focus a+a{background:transparent;color:white;border:1px solid #9dbff1}
+.client-desk nav{display:flex;flex-wrap:wrap;gap:1px;background:#d4e2f2}
+.client-desk nav a{flex:1 1 auto;padding:14px;justify-content:center;color:#163b7f;background:white}
+.client-desk nav a:hover,.client-jobs a:hover{background:#e9f1ff}
+.client-desk nav strong{padding:1px 7px;border-radius:7px;background:#ebefff}
+.client-jobs{display:grid;gap:14px}
+.client-jobs article{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:20px;border:1px solid #d3dfec;border-radius:14px;background:white;box-shadow:0 4px 12px #15375508}
+.client-jobs article>div{flex:1 1 310px;overflow-wrap:anywhere;min-width:0}
+.client-jobs h2{font-size:1.13rem;margin:10px 0 4px}
+.client-jobs small{color:#4a627a}
+.client-jobs p{font-size:.93rem;color:#354d68;margin:6px 0 0}
+.client-jobs a{min-height:44px;color:#153d90;background:#f4f7ff;border:1px solid #cbd9f4;border-radius:9px;padding:9px 14px}
+.client-jobs article[data-queue=revisar] a{background:#1845bd;color:white}
+.client-jobs article[data-queue=revisar] a:hover{background:#0c318a}
+@media(max-width:620px){
+ .client-focus{display:grid;grid-template-columns:minmax(0,1fr);padding:16px}
+ .client-focus>div:last-child{display:flex;flex-wrap:wrap}
+ .client-focus a,.client-desk nav a{font-size:.8rem;padding:10px;white-space:normal}
+ .client-jobs article{padding:15px}
+ .client-jobs a{width:100%;justify-content:center}
+}
+.tech-filters.client-filters button[aria-pressed=true],.tech-filters.client-filters button:hover{background:#1845bd;border-color:#1845bd}
+.client-rating{margin-top:12px}
+.client-rating summary{font-weight:700;font-size:.9rem;color:#163d90;cursor:pointer}

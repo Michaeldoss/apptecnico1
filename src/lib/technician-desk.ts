@@ -27,7 +27,10 @@ export function nextVisit<T extends Job>(orders:T[], now:number) {
   const candidates=orders.filter(o=>!o.mediacao_ativa && ['agendada','retorno_agendado','em_deslocamento','em_diagnostico','em_andamento'].includes(o.status??''))
     .map(job=>({job,start:Date.parse(job.data_agendada??''),active:['em_deslocamento','em_diagnostico','em_andamento'].includes(job.status??'')}))
     .filter(v=>v.active || v.start+(v.job.duracao_visita_minutos??60)*60000>now)
-    .sort((a,b)=>Number(b.active)-Number(a.active)||a.start-b.start);
+    .sort((a,b)=>Number(b.active)-Number(a.active)
+      || Number(b.job.status==='em_deslocamento')-Number(a.job.status==='em_deslocamento')
+      || Number(Number.isFinite(b.start))-Number(Number.isFinite(a.start))
+      || a.start-b.start);
   return candidates[0];
 }
 type Entry={financeiro:string;valor_retido:number|null;mediacao_ativa?:string|null};

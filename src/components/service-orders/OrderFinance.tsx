@@ -20,7 +20,7 @@ export default function OrderFinance({
   const [term, setTerm] = useState('');
   const entries = orders.filter((o) => o.cotacao === 'aprovado' || o.financeiro !== 'sem_pagamento');
   const rows = entries.filter((o) =>
-    (!technician || filter==='todos' || paymentGroup(o)===filter) &&
+    (filter==='todos' || paymentGroup(o)===filter) &&
     [o.titulo, o.id]
       .join(' ')
       .toLocaleLowerCase('pt-BR')
@@ -36,14 +36,14 @@ export default function OrderFinance({
           <input type="search" value={term} onChange={(e) => setTerm(e.target.value)} />
         </label>
       )}
-      {technician && entries.length>0 && <>
-        <nav className="tech-filters" aria-label="Filtrar recebimentos">
+      {entries.length>0 && <>
+        <nav className={technician?"tech-filters":"tech-filters client-filters"} aria-label={technician?"Filtrar recebimentos":"Filtrar pagamentos"}>
           {Object.entries(labels).map(([key,label])=>{
             const count=key==='todos'?entries.length:entries.filter(o=>paymentGroup(o)===key).length;
             return count || key===filter ? <button key={key} type="button" aria-pressed={filter===key} onClick={()=>setFilter(key)}>{label} · {count}</button> : null;
           })}
         </nav>
-        <p className="tech-note" role="status">{rows.length} de {entries.length} atendimentos · Valor retido na seleção <strong>{formatCurrency(rows.reduce((sum,o)=>sum+Math.round((o.valor_retido??0)*100),0)/100)}</strong>. Valores retidos ainda não estão disponíveis para saque.</p>
+        <p className="tech-note" role="status">{rows.length} de {entries.length} atendimentos · Valor retido na seleção <strong>{formatCurrency(rows.reduce((sum,o)=>sum+Math.round((o.valor_retido??0)*100),0)/100)}</strong>. {technician?'Valores retidos ainda não estão disponíveis para saque.':'O valor retido ainda não foi repassado ao técnico.'}</p>
       </>}
       {rows.map((o) => (
         <article key={o.id} className="oj-card">

@@ -64,7 +64,7 @@ function feedback(error: unknown) {
   return typeof error==='object' && error && 'message' in error && typeof error.message==='string' ? error.message : 'Não foi possível salvar. Tente novamente.';
 }
 const stamp=(date:string)=>new Date(date).toLocaleDateString('pt-BR');
-export function ReviewForm({context,id}:{context:ReviewContext;id:string}) {
+export function ReviewForm({context,id,showUnavailable=false}:{context:ReviewContext;id:string;showUnavailable?:boolean}) {
   const {user}=useAuth();
   const cache=useQueryClient();
   const [score,setScore]=useState(0),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
@@ -74,7 +74,8 @@ export function ReviewForm({context,id}:{context:ReviewContext;id:string}) {
   }});
   if(query.isError) return <button className="ux-link" onClick={()=>void query.refetch()}>Recarregar avaliação</button>;
   const info=query.data;
-  if(!info || (!info.eligible && !info.mine)) return null;
+  if(query.isPending && showUnavailable) return <p role="status">Consultando avaliação…</p>;
+  if(!info || (!info.eligible && !info.mine)) return showUnavailable ? <p role="status">Este atendimento não está disponível para avaliação.</p> : null;
   const subject={loja:'a loja',tecnico:'o técnico',cliente:'o cliente'}[info.role];
   async function save(e:FormEvent<HTMLFormElement>) {
     e.preventDefault(); if(busy || !score) return;

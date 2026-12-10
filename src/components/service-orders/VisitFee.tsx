@@ -20,11 +20,12 @@ export default function VisitFee({order,technician=false}:{order:TrackedOrder;te
   }});
   const fee=q.data;
   if (!technician && q.isSuccess && !fee) return null;
-  const locked=quoteClosed(order.status) && order.status!=='contestada';
+  const locked=!!order.mediacao_ativa || (quoteClosed(order.status) && order.status!=='contestada');
   const canPropose=technician && !locked && (!fee || fee.decisao==='recusada');
   const canRecord=technician && order.houve_chegada && !locked && fee?.tipo==='diagnostico' && fee.decisao==='aprovada' && !fee.realizada_em;
   async function act(action:string,form?:FormData) {
     if(busy) return;
+    if(order.mediacao_ativa) return;
     setBusy(true);setMessage('');
     try {
       const {error}=action==='confirmar' && fee ? await supabase.rpc('confirmar_execucao_taxa_os',{p_taxa:fee.id}) : await supabase.rpc('taxa_avulsa_os',{
@@ -44,7 +45,7 @@ export default function VisitFee({order,technician=false}:{order:TrackedOrder;te
     {q.isPending?<p>Consultando taxa…</p>:q.isError?<p role="alert">Falha ao consultar a taxa. <button className="ux-link" onClick={()=>void q.refetch()}>Tentar novamente</button></p>:<>
       {fee && <><p><strong>{fee.tipo==='visita'?'Visita':'Diagnóstico'} · {formatCurrency(fee.valor)}</strong> · {fee.decisao==='pendente'?(locked?'Sem aceite registrado':'Aguardando aceite separado'):fee.decisao==='aprovada'?'Aprovada pelo cliente':'Recusada'}</p>
         <p>{fee.descricao}</p>{fee.realizada_em && <p>Execução registrada em {new Date(fee.realizada_em).toLocaleString('pt-BR')}. {fee.comprovacao}</p>}</>}
-      {fee?.realizada_em && fee.decisao==='aprovada' && <p>{fee.confirmada_cliente_em ? 'Execução confirmada pelo cliente.' : technician ? 'Aguardando o cliente confirmar a execução da taxa.' : <button className="ux-secondary" disabled={busy} onClick={()=>void act('confirmar')}>Confirmar que recebi {fee.tipo==='visita'?'a visita':'o diagnóstico'} de {formatCurrency(fee.valor)}</button>}</p>}
+      {fee?.realizada_em && fee.decisao==='aprovada' && <p>{fee.confirmada_cliente_em ? 'Execução confirmada pelo cliente.' : order.mediacao_ativa ? 'Confirmação pausada durante a mediação.' : technician ? 'Aguardando o cliente confirmar a execução da taxa.' : <button className="ux-secondary" disabled={busy} onClick={()=>void act('confirmar')}>Confirmar que recebi {fee.tipo==='visita'?'a visita':'o diagnóstico'} de {formatCurrency(fee.valor)}</button>}</p>}
       {technician && !locked && fee?.decisao==='aprovada' && !fee.realizada_em && !order.houve_chegada && <p>Registre a chegada ao local para comprovar a visita ou iniciar o diagnóstico.</p>}
       {(canPropose || fee?.decisao==='pendente') && <p>A taxa faz parte do valor total. Se o chamado encerrar por falta de peças, o cliente recebe o valor retido de volta, descontada apenas a taxa aprovada separadamente e com execução confirmada pelo cliente.</p>}
       {!technician && fee?.decisao==='pendente' && !locked && <div className="ux-inline">

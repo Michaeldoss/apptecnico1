@@ -1,3 +1,7 @@
+import {customerQueues, customerStep, matchesCustomerSearch} from '@/lib/customer-desk';
+import {visitPeriod} from '@/components/service-orders/VisitCalendar';
+import {ReviewForm} from '@/components/reputation/Reputation';
+import './customer-desk.css';
 import { TechnicianAvatar, TechnicianRating } from '@/components/reputation/TechnicianIdentity';
 import { servicePoint, type MapOrigin } from '@/lib/service-location';
 import FormAutofill from '@/components/address/FormAutofill';
@@ -18,15 +22,15 @@ import OrderFinance from '@/components/service-orders/OrderFinance';
 import OrderConversation from '@/components/service-orders/OrderConversation';
 import { CustomerAcceptance, CustomerCancellation } from '@/components/service-orders/OrderProgress';
 import { useTrackedOrders } from '@/hooks/useTrackedOrders';
-import OrderJourney, { type TrackedOrder } from '@/components/service-orders/OrderJourney';
+import OrderJourney from '@/components/service-orders/OrderJourney';
 import { trackingState } from '@/lib/tracking-state';
-import { canCancel, orderStatuses, quoteClosed } from '@/lib/service-workflow';
+import { canCancel, orderStatuses, quoteClosed, visitActive } from '@/lib/service-workflow';
 import VisitFee from '@/components/service-orders/VisitFee';
 import OrderQuote from '@/components/service-orders/OrderQuote';
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, ClipboardList, MapPin, Plus } from 'lucide-react';
+import { CalendarDays, ChevronRight, MapPin, Plus } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import CustomerLayout from '@/components/layout/CustomerLayout';
@@ -48,7 +52,7 @@ const amount = (v: number | null | undefined) =>
 const nice = (s: string | null) => statusName[s ?? ''] ?? (s || 'Não informado').replace(/_/g, ' ');
 const needsTechnician = (order: { status: string | null; tecnico_id: string | null }) =>
   order.status === 'aberta' && !order.tecnico_id;
-const customerOrderStatus = (order: TrackedOrder) => trackingState(order,'cliente').label;
+
 export function useCustomerOrders() { return useTrackedOrders('cliente'); }
 export function OrderRequest() {
   const [params] = useSearchParams();
@@ -305,10 +309,17 @@ export function OrderRequest() {
 type View = 'list' | 'orders' | 'detail' | 'payments' | 'payment';
 export default function OrderCenter({ view = 'list' }: { view?: View }) {
   const { user } = useAuth();
-  const [params] = useSearchParams();
+  const [params,setParams] = useSearchParams();
+  const location=useLocation();
   const { id } = useParams();
-  const [filter, setFilter] = useState(params.get('busca') ?? '');
+  const [filter, setFilter] = useState<string>(location.state?.serviceSearch ?? params.get('busca') ?? '');
+  const raw=params.get('fila')??'';
+  const queue=Object.keys(customerQueues).includes(raw)?raw:'todos';
   const orders = useCustomerOrders();
+  const all=orders.data??[];
+  const shown=all.filter(o=>(queue==='todos'||customerStep(o).queue===queue) && matchesCustomerSearch(o,filter));
+  const backQueue=location.state?.serviceQueue;
+  const back=Object.keys(customerQueues).includes(backQueue)?'?fila='+backQueue:'';
   const isMoney = view === 'payments' || view === 'payment';
   const money = useQuery({
     queryKey: ['customer-transactions', user?.id],
@@ -447,57 +458,63 @@ export default function OrderCenter({ view = 'list' }: { view?: View }) {
           ) : (
             <p>Atendimento não encontrado nesta conta.</p>
           )}
-          <Link className="ux-link" to="/cliente/servicos">
+          <Link className="ux-link" to={(location.state?.fromOrders?'/cliente/ordens':'/cliente/servicos')+back} state={{serviceSearch:location.state?.serviceSearch}}>
             Voltar aos meus serviços
           </Link>
         </div>
       ) : (
         <>
+          <nav className="tech-filters client-filters" aria-label="Filtrar serviços">
+            {Object.entries(customerQueues).map(([key,label])=>{
+              const n=key==='todos'?all.length:all.filter(o=>customerStep(o).queue===key).length;
+              if(!n && key!==queue && key!=='todos') return null;
+              return <button key={key} type="button" aria-pressed={queue===key} onClick={()=>{
+                const next=new URLSearchParams(params);
+                next.set('fila',key);
+                setParams(next,{preventScrollReset:true});
+              }}>{label} · {n}</button>;
+            })}
+          </nav>
           <label className="ux-list-filter">
             Pesquisar atendimentos
-            <input
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              placeholder="Assunto, protocolo ou equipamento"
-            />
+            <input type="search" value={filter} onChange={(e)=>setFilter(e.target.value)}
+              placeholder="Assunto, protocolo, local ou equipamento"/>
           </label>
-          <div className="ux-records">
-            {(orders.data ?? [])
-              .filter((o) =>
-                [o.titulo, o.descricao, o.id].join(' ').toLowerCase().includes(filter.toLowerCase()),
-              )
-              .map((o) => (
-                <article key={o.id}>
-                  <ClipboardList size={22} />
-                  <div>
-                    <span className="ux-status portal-status" data-tone={orderTone(o)}>{customerOrderStatus(o)}</span>
-                    <h2>{o.titulo}</h2>
-                    <p>
-                      {date(o.created_at)} · {o.endereco_servico || 'Local a combinar'}
-                    </p>
-                  </div>
-                  <Link className="ux-link" to={'/cliente/servicos/' + o.id}>
-                    {needsTechnician(o)
-                      ? 'Escolher técnico'
-                      : o.status === 'aguardando_aceite'
-                        ? 'Conferir entrega'
-                        : 'Ver atendimento'}
-                  </Link>
-                </article>
-              ))}
-            {!(orders.data ?? []).some((o) =>
-              [o.titulo, o.descricao, o.id].join(' ').toLowerCase().includes(filter.toLowerCase()),
-            ) && (
-              <div className="ux-empty">
-                <p role="status">{filter
-                  ? 'Nenhum atendimento corresponde à busca.'
-                  : 'Você ainda não tem atendimentos registrados.'}</p>
-                {filter ? <button className="ux-link" onClick={() => setFilter('')}>Limpar busca</button> : <Link className="ux-link" to="/cliente/solicitar-servico">Solicitar atendimento</Link>}
-              </div>
-            )}
+          <div className="client-jobs">
+            {shown.map(o=>{
+              const step=customerStep(o);
+              const state=trackingState(o,'cliente');
+              return <article key={o.id} data-queue={step.queue}>
+                <div>
+                  <span className="ux-status portal-status" data-tone={orderTone(o)}>{state.label}</span>
+                  <h2>{o.titulo || 'Atendimento'}</h2>
+                  <small>OS-{o.id.slice(0,8).toUpperCase()} · {date(o.created_at)} · {o.endereco_servico || 'Local a combinar'}</small>
+                  {o.data_agendada && visitActive(o.status) && <p><strong>{visitPeriod(o)}</strong></p>}
+                  {o.cotacao==='aprovado' && o.valor_total!=null && <p>Orçamento aprovado · <strong>{amount(o.valor_total)}</strong></p>}
+                  <p>{step.hint??state.hint}</p>
+                  {step.queue==='encerrados' && o.tecnico_id && <ServiceRating id={o.id}/>}
+                </div>
+                <Link to={'/cliente/servicos/'+o.id} state={{serviceSearch:filter,serviceQueue:queue,fromOrders:view==="orders"}}>
+                  {step.action}<ChevronRight size={16}/>
+                </Link>
+              </article>;
+            })}
+            {!shown.length && <div className="ux-empty">
+              <p role="status">{all.length?'Nenhum atendimento nesta seleção.':'Você ainda não tem atendimentos registrados.'}</p>
+              {all.length ? <button className="ux-link" onClick={()=>{setFilter('');setParams({});}}>Limpar filtros</button> :
+                <Link className="ux-link" to="/cliente/solicitar-servico">Solicitar atendimento</Link>}
+            </div>}
           </div>
         </>
       )}
     </CustomerLayout>
   );
+}
+
+function ServiceRating({id}:{id:string}) {
+  const [open,setOpen]=useState(false);
+  return <details className="client-rating" onToggle={e=>{if(e.currentTarget.open)setOpen(true)}}>
+    <summary>Avaliação do atendimento</summary>
+    {open && <ReviewForm id={id} context="servico" showUnavailable/>}
+  </details>;
 }

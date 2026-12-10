@@ -1,3 +1,4 @@
+import {customerStep} from '@/lib/customer-desk';
 import { OrderLinks } from './OrderLinks';
 import { visitPeriod } from './VisitCalendar';
 import VisitMember from '@/components/assistance/VisitMember';
@@ -42,9 +43,9 @@ export default function OrderJourney({order:o,role,expanded=false,links=true,onQ
   const tech=role==='tecnico';
   const terminal=['concluida','cancelada','encerrada_sem_pecas'].includes(o.status??'');
   const visit=o.data_agendada && ['agendada','retorno_agendado','em_deslocamento'].includes(o.status??'');
-  const quoteAction=o.cotacao==='enviado' && !terminal;
+  const quoteAction=o.cotacao==='enviado' && !terminal && !o.mediacao_ativa && !['contestada','aguardando_aceite'].includes(o.status??'');
   const action=tech ? (terminal?'Ver atendimento':!o.cotacao && o.status==='aberta'?'Preparar orçamento':o.status==='aguardando_aceite'?'Ver atendimento':'Ver próxima etapa')
-    : (!o.tecnico_id && !terminal?'Escolher técnico':o.taxa_decisao==='pendente' && !terminal?'Conferir taxa':o.status==='aguardando_aceite'?'Conferir entrega':quoteAction?'Revisar orçamento':'Ver atendimento');
+    : customerStep(o).action;
   const url=tech?'/tecnico/servicos?ordem='+o.id+(action==='Preparar orçamento'?'&acao=orcamento':''):'/cliente/servicos/'+o.id;
   return <section className="oj-card" aria-label={'Rastreamento de '+o.titulo}>
     <header className="oj-top"><div><h2>{o.titulo || 'Atendimento'}</h2><small>{o.endereco_servico || 'Local a combinar'}{o.created_at?' · '+new Date(o.created_at).toLocaleDateString('pt-BR'):''}</small></div>
@@ -58,7 +59,7 @@ export default function OrderJourney({order:o,role,expanded=false,links=true,onQ
     {quoteAction && phase!==1 && <p className="oj-line" data-tone="attention"><FileCheck2 size={16}/>{tech?'Orçamento enviado · aguardando o cliente':'Você tem um orçamento para revisar.'}</p>}
     {o.cotacao==='aprovado' && <p className="oj-line" data-tone="success"><FileCheck2 size={16}/>{phase===1?'Valor aprovado':'Orçamento aprovado'}{o.valor_total!=null?' · '+formatCurrency(o.valor_total):''}</p>}
     <p className="oj-line oj-money" data-tone={statusTone(o.financeiro)}><CreditCard size={16}/><span>{o.financeiro === 'sem_pagamento' && o.cotacao === 'aprovado' ? 'Orçamento aceito · nenhuma cobrança pelo site' : moneyLabels[o.financeiro] ?? 'Consulte o pagamento'}{o.valor_retido!=null?' · '+formatCurrency(o.valor_retido):''}</span></p>
-    {o.taxa_decisao==='pendente' && !terminal && <p className="oj-line" data-tone="attention"><FileCheck2 size={16}/>{tech?'Taxa enviada para aceite separado':'Taxa de visita ou diagnóstico aguardando seu aceite'}</p>}
+    {o.taxa_decisao==='pendente' && !terminal && !o.mediacao_ativa && o.status!=='aguardando_aceite' && <p className="oj-line" data-tone="attention"><FileCheck2 size={16}/>{tech?'Taxa enviada para aceite separado':'Taxa de visita ou diagnóstico aguardando seu aceite'}</p>}
     </div>
     {o.valor_cliente!=null && o.valor_tecnico!=null && <p className="oj-breakdown">Cliente <strong>{formatCurrency(o.valor_cliente)}</strong> · Técnico <strong>{formatCurrency(o.valor_tecnico)}</strong></p>}
     {!links && o.tecnico_id && o.cliente_id && <OrderLinks order={o} role={role} onQuote={onQuote}/>}
