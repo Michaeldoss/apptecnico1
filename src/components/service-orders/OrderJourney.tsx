@@ -1,3 +1,4 @@
+import { OrderLinks } from './OrderLinks';
 import { visitPeriod } from './VisitCalendar';
 import VisitMember from '@/components/assistance/VisitMember';
 import { Counterparty, ReviewForm } from '@/components/reputation/Reputation';
@@ -32,7 +33,7 @@ export function JourneyHistory({id,role,version,quote}:{id:string;role:TrackingR
     {e.visita_em && <span>Visita marcada para {when(e.visita_em)}</span>}
     {e.relato && <p>{e.relato}</p>}</div></li>)}</ol>;
 }
-export default function OrderJourney({order:o,role,expanded=false,links=true}:{order:TrackedOrder;role:TrackingRole;expanded?:boolean;links?:boolean}) {
+export default function OrderJourney({order:o,role,expanded=false,links=true,onQuote}:{onQuote?:()=>void;order:TrackedOrder;role:TrackingRole;expanded?:boolean;links?:boolean}) {
   const {userType}=useAuth();
   const [open,setOpen]=useState(expanded);
   const {phase,label,hint}=trackingState(o,role);
@@ -60,6 +61,7 @@ export default function OrderJourney({order:o,role,expanded=false,links=true}:{o
     {o.taxa_decisao==='pendente' && !terminal && <p className="oj-line" data-tone="attention"><FileCheck2 size={16}/>{tech?'Taxa enviada para aceite separado':'Taxa de visita ou diagnóstico aguardando seu aceite'}</p>}
     </div>
     {o.valor_cliente!=null && o.valor_tecnico!=null && <p className="oj-breakdown">Cliente <strong>{formatCurrency(o.valor_cliente)}</strong> · Técnico <strong>{formatCurrency(o.valor_tecnico)}</strong></p>}
+    {!links && o.tecnico_id && o.cliente_id && <OrderLinks order={o} role={role} onQuote={onQuote}/>}
     <footer><button type="button" aria-expanded={open} onClick={()=>setOpen(!open)}><ChevronDown size={16} className={open?'oj-flip':''}/>{open?'Ocultar histórico':'Ver histórico'}</button>
     {links && <Link className="ux-link" to={url}>{action}</Link>}</footer>
     {!links && terminal && <ReviewForm key={o.id} context="servico" id={o.id}/>}

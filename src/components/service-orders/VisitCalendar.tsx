@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ptBR } from 'date-fns/locale';
 import { Calendar } from '@/components/ui/calendar';
 
@@ -21,10 +23,45 @@ export function visitPeriod(visit: Visit) {
   return stamp.format(start) + ' – ' + (start.toDateString() === end.toDateString() ? hour : stamp).format(end);
 }
 
+export function visitDayKey(day:Date) {
+  return [day.getFullYear(),String(day.getMonth()+1).padStart(2,'0'),String(day.getDate()).padStart(2,'0')].join('-');
+}
+
+export function useVisitDay(){
+  const [params,setParams]=useSearchParams();
+  const raw=params.get('dia');
+  const parsed=raw && /^\d{4}-\d{2}-\d{2}$/.test(raw)?new Date(raw+'T12:00:00'):undefined;
+  const day=parsed && visitDayKey(parsed)===raw?parsed:undefined;
+  function change(date?:Date){
+    const next=new URLSearchParams(params);
+    if(date)next.set('dia',visitDayKey(date));else next.delete('dia');
+    setParams(next,{replace:true,preventScrollReset:true});
+  }
+  return [day,change] as const;
+}
+
 export default function VisitCalendar({ visits, day, onSelect }: {
   visits: Visit[]; day: Date | undefined; onSelect: (day: Date | undefined) => void;
 }) {
-  return <Calendar mode="single" selected={day} onSelect={onSelect} locale={ptBR}
-    modifiers={{ agendado: date => visits.some(visit => visitOnDay(visit, date)) }}
-    modifiersStyles={{ agendado: { fontWeight: 800, textDecoration: 'underline' } }} />;
+  const [month,setMonth]=useState(day??new Date());
+  const count=(date:Date)=>visits.filter(v=>visitOnDay(v,date)).length;
+  const total=day?count(day):visits.length;
+  function choose(date?:Date){
+    if(date)setMonth(date);
+    onSelect(date);
+  }
+  return <div className="visit-picker">
+    <div className="visit-switch">
+      <button type="button" onClick={()=>choose(new Date())}>Hoje</button>
+      <button type="button" onClick={()=>choose(undefined)} aria-pressed={!day}>Todas as datas</button>
+    </div>
+    <Calendar mode="single" selected={day} month={month} onMonthChange={setMonth} onSelect={choose} locale={ptBR}
+      modifiers={{ agendado: date => count(date)>0 }}
+      modifiersClassNames={{agendado:'visit-booked'}}
+      components={{DayContent:({date})=>{
+        const n=count(date);
+        return <span title={n?n+(n===1?' visita':' visitas'):undefined}>{date.getDate()}{n>0&&<small aria-label={n+' visitas'}>{n}</small>}</span>;
+      }}}/>
+    <p role="status">{total} {total===1?'visita':'visitas'} {day?'no dia selecionado':'na agenda'}</p>
+  </div>;
 }

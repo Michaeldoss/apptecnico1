@@ -1,3 +1,4 @@
+import { ThreadProgress } from '@/components/service-orders/OrderLinks';
 import { Counterparty } from '@/components/reputation/Reputation';
 import { ShieldCheck } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -223,7 +224,7 @@ export default function OrderInbox({ area }: { area: 'cliente' | 'tecnico' }) {
                     <Avatar name={t.participante} />
                     <div className="im-contact">
                       <h2>{t.participante}</h2>
-                      <Counterparty role={area==='tecnico'?'cliente':'tecnico'} id={area==='tecnico'?t.cliente_id:t.tecnico_id}/>
+                      <Counterparty compact role={area==='tecnico'?'cliente':'tecnico'} id={area==='tecnico'?t.cliente_id:t.tecnico_id}/>
                       <span>
                         OS-{t.id.slice(0, 8).toUpperCase()} · {t.titulo}
                       </span>
@@ -241,6 +242,7 @@ export default function OrderInbox({ area }: { area: 'cliente' | 'tecnico' }) {
                   </>
                 )}
               </header>
+              {t && user && <ThreadProgress user={user.id} role={area} id={t.id}/>}
               {t && user ? (
                 <OrderConversation
                   key={user.id + t.id + t.tecnico_id}

@@ -36,9 +36,16 @@ export function ProfileLink({role,id,mean,count}:{role:ReputationRole;id:string;
   return <Link className="rep-link" {...target}><Star size={15} aria-hidden="true"/>
     {count==null?'Ver perfil e avaliações':ratingText(mean ?? null,count)}<ChevronRight size={14}/></Link>;
 }
-export function Counterparty({role,id}:{role:ReputationRole;id:string}) {
+export function Counterparty({role,id,compact=false}:{role:ReputationRole;id:string;compact?:boolean}) {
   const profile=useProfile(role,id);
   const location=useLocation();
+  if(compact){
+    const p=profile.data;
+    if(!p && role==='cliente')return null;
+    const note=p?.count && p.mean!=null?'★ '+scoreLabel(p.mean)+' ('+p.count+')':'';
+    return <Link className="im-profile-link" to={profileUrl(role,id)} state={{fromService:location.pathname+location.search}}
+      aria-label={'Ver perfil e avaliações'+(note?' · '+note:'')}>{note && note+' · '}Ver perfil</Link>;
+  }
   if(role==='cliente'){
     const p=profile.data;
     if(profile.isPending) return <small role="status">Carregando perfil do cliente…</small>;

@@ -1,3 +1,4 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Camera, LoaderCircle, Mic, Send, Square, Trash2, X } from 'lucide-react';
 export type ChatDraft = { text: string; photo: File | null; voice: Blob | null; id: string };
@@ -15,9 +16,13 @@ function usePreview(file: Blob | null) {
   }, [file]);
   return src;
 }
-export default function ChatComposer({ onSend }: { onSend: (draft: ChatDraft) => Promise<void> }) {
-  const [text, setText] = useState(''),
-    [photo, setPhoto] = useState<File | null>(null),
+export default function ChatComposer({ onSend,draftKey }: { draftKey:string[]; onSend: (draft: ChatDraft) => Promise<void> }) {
+  const cache=useQueryClient();
+  const key=['chat-draft',...draftKey];
+  // Keep keystrokes synchronous. Only restore the cached text when opening a thread.
+  useQuery<string>({queryKey:key,enabled:false,gcTime:30*60_000,queryFn:async()=>'',notifyOnChangeProps:[]});
+  const [text,setText]=useState(()=>cache.getQueryData<string>(key)??'');
+  const [photo, setPhoto] = useState<File | null>(null),
     [voice, setVoice] = useState<Blob | null>(null);
   const [stage, setStage] = useState<'idle' | 'asking' | 'recording'>('idle'),
     [seconds, setSeconds] = useState(0);
@@ -140,6 +145,7 @@ export default function ChatComposer({ onSend }: { onSend: (draft: ChatDraft) =>
     setStatus('');
     try {
       await onSend({ id: (id.current ||= crypto.randomUUID()), text: text.trim(), photo, voice });
+      if(cache.getQueryData(key)===text)cache.setQueryData(key,'');
       setText('');
       clearMedia();
       setStatus('Mensagem enviada.');
@@ -214,6 +220,7 @@ export default function ChatComposer({ onSend }: { onSend: (draft: ChatDraft) =>
               onChange={(e) => {
                 edit();
                 setText(e.target.value);
+                cache.setQueryData(key,e.target.value);
                 const el = e.target;
                 el.style.height = 'auto';
                 el.style.height = Math.min(el.scrollHeight, 104) + 'px';

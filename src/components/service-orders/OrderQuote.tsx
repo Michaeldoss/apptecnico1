@@ -204,7 +204,7 @@ export default function OrderQuote({
   }
   return (
     <section
-      className="ux-order-sheet portal-quote"
+      id={'proposta-'+orderId} className="ux-order-sheet portal-quote"
       data-tone={statusTone(q.data?.[0]?.status ?? 'rascunho')}
     >
       <h3>

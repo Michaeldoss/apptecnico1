@@ -380,3 +380,15 @@
     margin-left: -0.35rem;
   }
 }
+.im-contact .im-profile-link {display:block;font-size:.8rem;font-weight:650;line-height:1.6;color:var(--portal-dark);text-decoration:underline;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@container (max-width:640px) {
+  .im-contact .im-profile-link {color:white}
+}
+@container (max-width:355px) {
+  .im-thread-head .im-avatar {display:none}
+}
+@container (max-width:640px) {
+  .ux-inbox-frame .im-thread-head .im-contact a.im-profile-link {color:#fff}
+  .ux-inbox-frame .im-thread-head a.im-details {background:#fff;color:var(--portal-dark)}
+  .ux-inbox-frame .im-thread-head a.im-details svg {color:var(--portal-dark)}
+}

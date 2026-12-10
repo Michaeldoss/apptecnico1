@@ -1,0 +1,27 @@
+.os-shortcuts {display:flex;flex-wrap:wrap;gap:6px;margin-block:14px 0}
+.os-shortcuts a {display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:9px;border:1px solid var(--portal-line);color:var(--portal-dark);background:var(--portal-tint);min-height:42px;padding:6px 12px;font-size:.87rem;line-height:1.25;font-weight:700;text-decoration:none}
+.os-shortcuts svg {width:16px;height:16px;flex:none}
+.os-shortcuts a:is(:hover,:focus-visible) {background:var(--portal-primary);color:white}
+.os-thread-progress {background:white;border-bottom:1px solid #cedaea;padding:8px 16px;flex:none}
+.os-thread-progress>strong {display:block;color:var(--portal-dark);font-size:.84rem;line-height:1.35}
+.os-thread-progress .os-shortcuts {margin-top:6px}
+.os-thread-progress .os-shortcuts a {min-height:36px;font-size:.8rem}
+[id^="documentos-"],[id^="proposta-"] {scroll-margin-top:92px}
+@media(max-width:600px){
+  .os-thread-progress {padding:6px 8px}
+  .os-shortcuts a {flex:1 1 42%;padding-inline:5px;font-size:.78rem}
+  .os-thread-progress .os-shortcuts a {flex:1 1 auto;padding:4px;font-size:.75rem}
+  .os-thread-progress .os-shortcuts svg {display:none}
+}
+@media(max-height:590px){.os-thread-progress {display:none}}
+.ux-agenda .visit-picker {min-width:0;max-width:100%;border:1px solid var(--portal-line);box-shadow:0 5px 18px #1235460c;overflow:hidden;justify-self:center}
+.visit-switch {display:flex;gap:5px;padding:7px;background:var(--portal-tint)}
+.visit-switch button {flex:1;min-height:40px;border-radius:7px;color:var(--portal-dark);font-weight:700;font-size:.84rem}
+.visit-switch button:hover,.visit-switch button[aria-pressed=true] {background:var(--portal-dark);color:white}
+.visit-picker .visit-booked {position:relative;background:var(--portal-tint);color:var(--portal-dark);font-weight:750;border:1px solid var(--portal-line)}
+.visit-picker .visit-booked[aria-selected=true] {background:var(--portal-dark);color:#fff}
+.visit-booked small {position:absolute;right:0;top:0;background:#09675b;color:white;font-size:.63rem;line-height:12px;min-width:12px;border-radius:10px}
+.visit-picker p {text-align:center;font-size:.85rem;font-weight:650;margin:0;padding:12px;background:var(--portal-tint);color:var(--portal-dark)}
+.visit-picker table :is(th,td) {width:clamp(28px,10vw,38px)}
+.visit-picker td button {max-width:100%}
+@media(max-width:420px){.visit-picker>div:nth-child(2){padding:8px}.ux-agenda>section{min-width:0}}

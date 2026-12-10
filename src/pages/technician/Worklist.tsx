@@ -1,4 +1,4 @@
-import VisitCalendar, { visitOnDay, visitPeriod } from '@/components/service-orders/VisitCalendar';
+import VisitCalendar, { visitOnDay, useVisitDay, visitPeriod } from '@/components/service-orders/VisitCalendar';
 import { Counterparty } from '@/components/reputation/Reputation';
 import ServiceMediation from '@/components/service-orders/ServiceMediation';
 import AttendanceIssue from '@/components/service-orders/AttendanceIssue';
@@ -32,7 +32,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
   const [params, setParams] = useSearchParams();
   const selected = params.get('ordem');
   const [term, setTerm] = useState('');
-  const [day, setDay] = useState<Date>();
+  const [day, setDay] = useVisitDay();
   const [quoteFor, setQuoteFor] = useState(params.get('acao')==='orcamento' ? selected ?? '' : '');
   const [editing, setEditing] = useState('');
   const formTitle = useRef<HTMLHeadingElement>(null);
@@ -50,7 +50,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
       (selected || [o.id, 'OS-' + o.id, o.titulo, o.endereco_servico, o.status, trackingState(o, 'tecnico').label].join(' ').toLocaleLowerCase('pt-BR').includes(term.trim().toLocaleLowerCase('pt-BR'))),
   );
   const rows = schedule && day && !selected ? matching.filter(o => visitOnDay(o, day)) : matching;
-  if (schedule) rows.sort((a, b) => a.data_agendada!.localeCompare(b.data_agendada!));
+  if (schedule) rows.sort((a, b) => Date.parse(a.data_agendada!)-Date.parse(b.data_agendada!));
   async function update(e: FormEvent<HTMLFormElement>, id: string) {
     e.preventDefault();
     if (!user || busy) return;
@@ -121,7 +121,6 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
         {schedule && !selected && <VisitCalendar visits={matching} day={day} onSelect={setDay} />}
         <section>
           {schedule && !selected && <h2>{day ? day.toLocaleDateString('pt-BR') : 'Atendimentos agendados'}</h2>}
-          {schedule && !selected && day && <button type="button" className="ux-link" onClick={() => setDay(undefined)}>Ver todas as datas</button>}
           <div className="ux-records">
         {query.isLoading ? (
           <p role="status">Consultando atendimentos…</p>
@@ -132,7 +131,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
         ) : rows.length ? (
           rows.map((o) => (
             <article key={o.id} id={'os-' + o.id} className={selected?'oj-work-detail':undefined}>
-              {selected && <OrderJourney order={o} role="tecnico" links={false}/>}
+              {selected && <OrderJourney order={o} role="tecnico" links={false} onQuote={()=>setQuoteFor(o.id)}/>}
               <div>
                 {!selected && <>
                 <span className="ux-status portal-status" data-tone={orderTone(o)}>{trackingState(o,'tecnico').label}</span>
@@ -222,7 +221,7 @@ export default function Worklist({ schedule = false }: { schedule?: boolean }) {
                 </form>
               )}
               {message && feedbackOrder === o.id && <p role="status" className="ux-notice">{message}</p>}
-              {o.cliente_id && <Link className="ux-secondary" to={'/tecnico/mensagens?ordem=' + o.id}>Conversa do chamado</Link>}
+              {!selected && o.cliente_id && <Link className="ux-secondary" to={'/tecnico/mensagens?ordem=' + o.id}>Conversa do chamado</Link>}
               {o.cliente_id && user && (
                 <div id={'orcamento-' + o.id} tabIndex={-1}>
                   <button

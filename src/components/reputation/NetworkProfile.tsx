@@ -56,12 +56,12 @@ export default function NetworkProfile({role,id,profile:p,owner,editor,reviews,r
   const filled=fields.filter(([,ok])=>ok).length;
   const verified=p.checks?.identity===true;
   const returnPath=location.state?.fromService;
-  const back=typeof returnPath==='string' && /^\/tecnico\/(servicos|mensagens|ordens-servico|agenda)(\?|$)/.test(returnPath)?returnPath:null;
+  const back=typeof returnPath==='string' && /^\/(tecnico|cliente)\/(servicos|mensagens|ordens-servico|agenda)(\?|$)/.test(returnPath)?returnPath:null;
   const checks=[[company?'Identidade da empresa':'Identidade do titular',verified],...(tech && !company?[['Certificado ou comprovante de atividade',p.checks?.qualification],['Registro profissional',p.checks?.registration]]:[])] as [string,boolean][];
   function panel(t:Tab,content:ReactNode){return <section className="np-panel" id={'np-panel-'+t} role="tabpanel" aria-labelledby={'np-tab-'+t} tabIndex={0} hidden={tab!==t}>{content}</section>;}
   return <>
     {tech && location.state?.fromDirectory && <button className="np-return ux-link" onClick={()=>navigate(-1)}>← Voltar à busca</button>}
-    {back && <Link className="np-return ux-link" to={back}>{back.startsWith('/tecnico/mensagens')?'Voltar à conversa':'Voltar ao atendimento'}</Link>}
+    {back && <Link className="np-return ux-link" to={back}>{back.includes('/mensagens')?'Voltar à conversa':'Voltar ao atendimento'}</Link>}
     <article className="ts-profile">
       <header><div className="ts-profile-cover" aria-hidden="true"><img src={tech?coverPhoto(id,skills):'/fotografia/oficina.webp'} alt=""/></div>
         <div className="ts-head"><TechnicianAvatar name={name} photo={p.image}/>

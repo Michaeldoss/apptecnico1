@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { FileText } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -27,7 +28,10 @@ export default function OrderDocuments({
   const folder = purchase ? context+'/'+order : order;
   const { user } = useAuth();
   const [kindChoice,setKindChoice] = useState(purchase?'nf':'os');
-  const [open, setOpen] = useState(false);
+  const {hash}=useLocation();
+  const anchor=purchase?undefined:'documentos-'+order;
+  const [open,setOpen]=useState(!!anchor && hash==='#'+anchor);
+  useEffect(()=>{if(anchor && hash==='#'+anchor)setOpen(true)},[anchor,hash]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const docs = useQuery({
@@ -114,7 +118,7 @@ export default function OrderDocuments({
   }
   return (
     <details
-      className="ux-order-sheet service-documents"
+      id={anchor} className="ux-order-sheet service-documents"
       open={open}
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >

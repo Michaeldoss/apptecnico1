@@ -321,7 +321,7 @@ export default function OrderConversation({
           );
         })}
       </ol>
-      <ChatComposer onSend={send} />
+      <ChatComposer draftKey={[user,order,technician]} onSend={send} />
     </section>
   );
 }
