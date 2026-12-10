@@ -97,7 +97,7 @@ function Media({post}:{post:Post}) {
   </div>;
 }
 
-function Card({post,refresh,showComments=false}:{post:Post;refresh:()=>void;showComments?:boolean}) {
+export function Card({post,refresh,showComments=false}:{post:Post;refresh:()=>void;showComments?:boolean}) {
   const {user}=useAuth();
   const [comments,setComments]=useState(showComments),[notice,setNotice]=useState('');
   const cache=useQueryClient();

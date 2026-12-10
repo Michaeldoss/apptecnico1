@@ -5,7 +5,11 @@ import { groupMapBubbles, type DirectoryWindow } from '@/lib/map-bubbles';
 import type { MapOrigin, ServicePoint, ServicePin } from '@/lib/service-location';
 import type { DirectoryVisit } from '@/lib/directory-visit';
 import { Maximize2, Minimize2, MapPin, ArrowLeft } from 'lucide-react';
-import { ProfileLink, ratingText } from '@/components/reputation/Reputation';
+import { useAuth } from '@/context/AuthContext';
+import { useContext } from 'react';
+import { DirectoryProfileContext,directoryProfileTarget } from './DirectoryProfileContext';
+import { TechnicianAvatar,TechnicianRating,useTechnicianPreviews } from '@/components/reputation/TechnicianIdentity';
+import { ratingText } from '@/components/reputation/Reputation';
 import type { useNearbyDirectory } from './useNearbyDirectory';
 
 const ServiceAreaMap = lazy(() => import('./ServiceAreaMap'));
@@ -59,6 +63,9 @@ export default function DirectoryMap({ranked, locations, visible, mapWindow, set
   const localIds=new Set(visible.map(row=>row.tech.id));
   const available=ranked ? rows : locations.destination ? [...visible,...rows.filter(row=>!localIds.has(row.tech.id))] : visible;
   const nearby = atPin ?? available.slice(0,limit);
+  const directory=useContext(DirectoryProfileContext);
+  const {user,userType}=useAuth();
+  const previews=useTechnicianPreviews(nearby.slice(0,9).map(row=>row.tech.id));
   const ResultsContainer = inline && !atPin ? 'details' : 'div';
   const pending = loading || lookup.isPending || (locations.byPoint && locations.borders.isPending) || !mapWindow;
   const expandControl = inline ? <button type="submit" form="busca-assistencia-form" value="ampliar" className="map-expand-control">
@@ -86,7 +93,10 @@ export default function DirectoryMap({ranked, locations, visible, mapWindow, set
           onArea={(area,zoom)=>setMapWindow({area,zoom})}
           startingView={startingView} onViewportChange={viewport=>{visit.viewport=viewport;}}
           wheelZoom compact={inline} mapControl={inline ? expandControl : undefined}
-          onSelect={selectPin}
+          onSelect={selectPin} onProfile={id=>{
+            const target=directoryProfileTarget(id,directory);
+            navigate(target.to,{state:target.state});
+          }}
           onOrigin={(point,device)=>{
             const next:MapOrigin = {point,kind:device?'device':'map',label:device?'Sua localização':'Centro escolhido no mapa'};
             visit.origin=next;
@@ -103,14 +113,19 @@ export default function DirectoryMap({ranked, locations, visible, mapWindow, set
           {inline && !atPin && <summary>{available.length} {available.length===1?'técnico':'técnicos'} {locations.destination?'para este local':ranked?'na busca':'nesta área'}</summary>}
           {origin && <p>Distâncias aproximadas em linha reta.</p>}
           <ol className="map-shortlist">{nearby.map(({tech,regional,distance,point})=><li key={tech.id}>
-          <strong>{tech.nome || 'Técnico'}</strong>
+          <Link className="dm-person" {...directoryProfileTarget(tech.id,directory)}>
+            <TechnicianAvatar name={tech.nome||'Técnico'} photo={previews.data?.get(tech.id)?.photo??tech.foto_perfil_url}/>
+            <strong>{tech.nome || 'Técnico'}</strong>
+            <TechnicianRating mean={tech.stars} count={tech.reviews_count}/>
+          </Link>
           <span>{[tech.cidade,tech.estado].filter(Boolean).join(' / ')}{distance!==null && ' · '+km.format(distance)+' km'}
             {regional && ' · referência municipal'}</span>
           <span>{coverageText(tech)}</span>
           {!localIds.has(tech.id) && <small>{point ? locations.destination ? 'Atende este local a partir de outra área do mapa' : 'Base fora da área visível' : 'Base sem localização publicada'}</small>}
           {!atPin && localIds.has(tech.id) && <button type="button" className="ux-link" onClick={()=>selectPin(tech.id)}>Ver no mapa</button>}
-          <ProfileLink role="tecnico" id={tech.id} mean={tech.stars} count={tech.reviews_count}/>
-          <Link className="ux-link" to={requestUrl(tech.id,'orcamento')} state={locations.byPoint?{serviceOrigin:origin}:undefined}>Pedir orçamento</Link>
+          {previews.data?.get(tech.id)?.excerpt && <Link className="dm-review" {...directoryProfileTarget(tech.id,directory,true)}>“{previews.data.get(tech.id)?.excerpt}”</Link>}
+          <div className="dm-actions"><Link {...directoryProfileTarget(tech.id,directory)}>Ver perfil</Link>
+          {(!user||userType==='customer') && <Link to={requestUrl(tech.id,'orcamento')} state={locations.byPoint?{serviceOrigin:origin}:undefined}>Pedir orçamento</Link>}</div>
         </li>)}</ol>
         {atPin ? <button className="ux-link" onClick={()=>selectPin()}>Voltar aos resultados</button> :
           available.length>limit && <button className="ux-link" onClick={()=>setLimit(limit+5)}>Ver mais técnicos</button>}

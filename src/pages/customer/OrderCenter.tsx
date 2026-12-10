@@ -1,3 +1,4 @@
+import { TechnicianAvatar, TechnicianRating } from '@/components/reputation/TechnicianIdentity';
 import { servicePoint, type MapOrigin } from '@/lib/service-location';
 import FormAutofill from '@/components/address/FormAutofill';
 import ReceivingBank from '@/components/payments/ReceivingBank';
@@ -66,6 +67,7 @@ export function OrderRequest() {
   const [usePoint,setUsePoint]=useState(!!mapPoint);
   const {options,destination}=useOrderCoverage(directory,serviceCity,usePoint && mapPoint ? fromMap : undefined);
   const provider = options.find((t) => t.id === choice && t.id !== user?.id);
+  const candidate=provider ?? directory.data?.find(t=>t.id===choice && t.id!==user?.id);
   const requested = params.get('equipamento') ?? params.get('equipment') ?? '';
   const [machineEdit, setMachineEdit] = useState<string | null>(null);
   const machineQuery = useQuery({
@@ -168,6 +170,14 @@ export function OrderRequest() {
       title="Solicitar atendimento"
       subtitle="Conte o que aconteceu para registrar sua ordem de serviço."
     >
+      {candidate && <div className="request-provider">
+        <TechnicianAvatar name={candidate.nome||'Técnico'} photo={candidate.foto_perfil_url}/>
+        <div><small>{provider?'Seu pedido será enviado para':'Profissional escolhido'}</small>
+          <strong>{candidate.nome||'Técnico'}</strong>
+          <TechnicianRating mean={candidate.stars} count={candidate.reviews_count}/>
+          {!provider && <small role="status">{destination?.state?'Cobertura não confirmada para este local.':'Informe a cidade e a UF para verificar a cobertura.'}</small>}
+        </div>
+      </div>}
       <form className="ux-form ux-order-form" onSubmit={submit}>
         <label>
           Tipo de atendimento
@@ -266,9 +276,9 @@ export function OrderRequest() {
             O pedido ficará salvo. Você poderá escolher o técnico nos detalhes, usando o mesmo protocolo.
           </p>
         )}
-        {choice && choice !== chooseLater && !provider && directory.isSuccess && (
+        {choice && choice !== chooseLater && !provider && directory.isSuccess && (!candidate || destination?.state) && (
           <p role="status" className="ux-wide">
-            O técnico selecionado está indisponível. Escolha outro profissional.
+            Não foi possível confirmar esse técnico para o atendimento. Confira o local ou escolha outro profissional.
           </p>
         )}
         {problem && (

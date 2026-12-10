@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import ProfilePosts from "./ProfilePosts";
+import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { BadgeCheck, BriefcaseBusiness, CalendarDays, ChevronRight, MapPin, ShieldCheck } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -26,6 +27,7 @@ export default function NetworkProfile({role,id,profile:p,owner,editor,reviews,r
     return data;
   }});
   const location=useLocation();
+  const navigate=useNavigate();
   const [params,setParams]=useSearchParams();
   const tabs:Tab[]=tech?['sobre','atendimento','formacao','verificacoes','avaliacoes']:['sobre','verificacoes','avaliacoes'];
   const company=Array.isArray(p.equipe);
@@ -58,6 +60,7 @@ export default function NetworkProfile({role,id,profile:p,owner,editor,reviews,r
   const checks=[[company?'Identidade da empresa':'Identidade do titular',verified],...(tech && !company?[['Certificado ou comprovante de atividade',p.checks?.qualification],['Registro profissional',p.checks?.registration]]:[])] as [string,boolean][];
   function panel(t:Tab,content:ReactNode){return <section className="np-panel" id={'np-panel-'+t} role="tabpanel" aria-labelledby={'np-tab-'+t} tabIndex={0} hidden={tab!==t}>{content}</section>;}
   return <>
+    {tech && location.state?.fromDirectory && <button className="np-return ux-link" onClick={()=>navigate(-1)}>← Voltar à busca</button>}
     {back && <Link className="np-return ux-link" to={back}>{back.startsWith('/tecnico/mensagens')?'Voltar à conversa':'Voltar ao atendimento'}</Link>}
     <article className="ts-profile">
       <header><div className="ts-profile-cover" aria-hidden="true"><img src={tech?coverPhoto(id,skills):'/fotografia/oficina.webp'} alt=""/></div>
@@ -78,7 +81,13 @@ export default function NetworkProfile({role,id,profile:p,owner,editor,reviews,r
           {tech && detail?.experience>0 && <li><BriefcaseBusiness size={16}/>{detail.experience} {detail.experience===1?'ano':'anos'} de experiência</li>}
           {p.completed!=null && <li><BriefcaseBusiness size={16}/>{p.completed} {p.completed===1?'atendimento concluído':'atendimentos concluídos'} no Instalei</li>}
           {verified && <li><ShieldCheck size={16}/>Identidade conferida pelo Instalei</li>}
-        </ul><div className="np-progress"><strong>{filled===fields.length?'Apresentação completa':'Preenchimento da apresentação'}</strong>
+        </ul>
+        {tech && <ProfilePosts key={id} id={id} owner={owner}/>}
+        {tech && detail?.excerpt && <button type="button" className="np-review" onClick={()=>select('avaliacoes')}>
+          <strong>Avaliação de cliente {detail.excerpt_score ? '· '+detail.excerpt_score+'/5' : ''}</strong>
+          <span>“{detail.excerpt}”</span><b>Ler avaliações →</b>
+        </button>}
+        <div className="np-progress"><strong>{filled===fields.length?'Apresentação completa':'Preenchimento da apresentação'}</strong>
           <span>{filled} de {fields.length} itens</span><progress value={filled} max={fields.length} aria-label="Preenchimento da apresentação"/>
           <small>{fields.map(([label])=>label).join(' · ')}</small></div>
         {!tech && <p className="np-private">Visível para o titular e para quem tem um chamado ou pedido com este cliente.</p>}</>)}

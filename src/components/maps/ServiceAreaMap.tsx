@@ -14,6 +14,7 @@ type Props = {
   wheelZoom?: boolean;
   mapControl?: ReactNode;
   selected?: string;
+  onProfile?: (id:string)=>void;
   onSelect?: (id: string) => void;
   onArea?: (area: MapArea, zoom: number) => void;
   viewKey?: string;
@@ -22,7 +23,7 @@ type Props = {
   onOrigin?: (point: ServicePoint, device: boolean) => void;
   onPick?: (point: ServicePoint) => void;
 };
-export default function ServiceAreaMap({ pins, displayPins=pins, selected, onSelect, onArea, onPick, viewKey, onOrigin, reference, framePending=false, startingView, onViewportChange, compact=false, wheelZoom=false, mapControl }: Props) {
+export default function ServiceAreaMap({ pins, displayPins=pins, selected, onSelect, onProfile, onArea, onPick, viewKey, onOrigin, reference, framePending=false, startingView, onViewportChange, compact=false, wheelZoom=false, mapControl }: Props) {
   const node = useRef<HTMLDivElement>(null);
   const restoreView = useRef(startingView);
   const restoredPin = useRef(startingView ? selected : undefined);
@@ -30,13 +31,13 @@ export default function ServiceAreaMap({ pins, displayPins=pins, selected, onSel
   const originMarker = useRef<L.CircleMarker | null>(null);
   const map = useRef<L.Map | null>(null);
   const markers = useRef(new Map<string, {marker: L.Marker; label: HTMLSpanElement; caption?: HTMLSpanElement;
-    popup?: {title:HTMLElement; names:HTMLElement; zoom:HTMLButtonElement}; pin:ServicePin}>());
-  const actions = useRef({ onSelect, onArea, onPick, onViewportChange });
+    popup?: {title:HTMLElement; names:HTMLElement; profile:HTMLButtonElement; zoom:HTMLButtonElement}; pin:ServicePin}>());
+  const actions = useRef({ onSelect, onProfile, onArea, onPick, onViewportChange });
   const [locationStatus, setLocationStatus] = useState('');
   const [locating, setLocating] = useState(false);
   useEffect(() => {
-    actions.current = { onSelect, onArea, onPick, onViewportChange };
-  }, [onSelect, onArea, onPick, onViewportChange]);
+    actions.current = { onSelect, onProfile, onArea, onPick, onViewportChange };
+  }, [onSelect, onProfile, onArea, onPick, onViewportChange]);
   useEffect(() => {
     const container = node.current;
     if (!container) return;
@@ -161,8 +162,12 @@ export default function ServiceAreaMap({ pins, displayPins=pins, selected, onSel
             marker.closePopup();
             instance.fitBounds(L.latLngBounds(points),{padding:[30,30],maxZoom:19});
           });
-          panel.append(title,names,zoom);
-          entry.popup={title,names,zoom};
+          const profile=document.createElement('button');
+          profile.type='button';
+          profile.textContent='Ver perfil e avaliações';
+          profile.addEventListener('click',()=>actions.current.onProfile?.(pin.id));
+          panel.append(title,profile,names,zoom);
+          entry.popup={title,names,profile,zoom};
           marker.bindPopup(panel,{
             minWidth:140, maxWidth:245, maxHeight:compact ? 86 : 185, autoPanPadding:[12,10],
             closeButton:true,
@@ -182,6 +187,7 @@ export default function ServiceAreaMap({ pins, displayPins=pins, selected, onSel
         entry.caption.textContent=pin.bubble.caption;
         entry.popup.title.textContent=pin.bubble.caption;
         entry.popup.names.textContent=pin.bubble.count===1 ? pin.label.replace(pin.bubble.caption+' · ','') : pin.label;
+        entry.popup.profile.hidden=pin.bubble.count!==1 || !actions.current.onProfile;
         entry.popup.zoom.hidden=instance.getZoom()>=19 || !pin.bubble.points.some(p=>p[0]!==pin.point[0] || p[1]!==pin.point[1]);
       }
       const element = entry.marker.getElement();

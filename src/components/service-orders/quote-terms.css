@@ -114,3 +114,12 @@
   margin-block: 12px;
   max-width: 26rem;
 }
+.quote-check {margin:auto;padding:clamp(16px,4vw,28px);width:min(460px,92vw);max-height:88dvh;border-radius:18px;color:#152944;background:white;box-shadow:0 15px 65px #08152640}
+.quote-check::backdrop {background:#0c1e38a6}
+.quote-check h3 {font-size:1.35rem;margin-bottom:12px;font-weight:750}
+.quote-check>strong {display:block;background:#eaf1ff;padding:14px;border-radius:10px;color:#173e91;font-size:1.15rem}
+.quote-check p {margin-block:12px}
+.request-provider {display:flex;align-items:center;gap:14px;padding:16px;background:#f1f6ff;border:1px solid #bed1ed;border-radius:14px;margin-bottom:18px;overflow-wrap:anywhere}
+.request-provider .ts-avatar {width:56px;height:56px}
+.request-provider>div {display:grid;min-width:0}
+.request-provider .ts-rating {flex-wrap:wrap}

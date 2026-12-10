@@ -1,5 +1,5 @@
 import AgreedPrice from './AgreedPrice';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { statusTone } from '@/lib/status-tone';
@@ -335,26 +335,12 @@ export default function OrderQuote({
                       visita ou diagnóstico precisa do seu aceite separado.
                     </p>
                     <div className="ux-inline">
-                      <button
-                        disabled={
-                          busy ||
-                          (!!item.formas_propostas &&
-                            item.formas_propostas.length > 1 &&
-                            choices[item.id] === undefined)
-                        }
-                        className="ux-primary"
-                        onClick={() =>
-                          decide(
-                            item.id,
-                            'aprovado',
-                            item.formas_propostas
-                              ? (choices[item.id] ?? item.formas_propostas[0])
-                              : undefined,
-                          )
-                        }
-                      >
-                        Aprovar orçamento
-                      </button>
+                      <ConfirmQuote key={JSON.stringify([item,choices[item.id]])}
+                        disabled={busy || (!!item.formas_propostas && item.formas_propostas.length>1 && choices[item.id]===undefined)}
+                        total={Number(item.valor_total)} entry={Number(item.entrada_proposta??0)}
+                        method={choices[item.id]??item.formas_propostas?.[0]}
+                        expires={item.data_validade}
+                        approve={()=>void decide(item.id,'aprovado',choices[item.id]??item.formas_propostas?.[0])}/>
                       <button
                         disabled={busy}
                         className="ux-secondary"
@@ -397,4 +383,32 @@ export default function OrderQuote({
       {notice && <p role="status">{notice}</p>}
     </section>
   );
+}
+
+function ConfirmQuote({disabled,total,entry,method,expires,approve}:{
+  disabled:boolean;total:number;entry:number;method?:number;expires:string|null;approve:()=>void;
+}){
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [expired,setExpired]=useState(false);
+  return <>
+    <button className="ux-primary" disabled={disabled || expired} onClick={()=>dialog.current?.showModal()}>
+      {expired?'Orçamento vencido':'Revisar e aprovar'}
+    </button>
+    <dialog className="quote-check" ref={dialog} aria-label="Confirmar orçamento">
+      <h3>Confirmar contratação</h3>
+      <strong>Total do serviço · {formatCurrency(total)}</strong>
+      {entry>0 && <p>Entrada combinada · {formatCurrency(entry)}{entry<total?' via Pix':method!==undefined?' via '+formLabel(method):''}</p>}
+      {method!==undefined && entry<total && <p>{entry>0?'Saldo no aceite final':'Pagamento'} · {formatCurrency(total-entry)} via {formLabel(method)}</p>}
+      <p>O aceite contrata o serviço. O Instalei não fará nenhum débito agora. A cobrança protegida ainda está indisponível.</p>
+      <p>Visita ou diagnóstico exigem aprovação separada.</p>
+      <div className="ux-inline">
+        <button type="button" className="ux-secondary" autoFocus onClick={()=>dialog.current?.close()}>Voltar</button>
+        <button type="button" className="ux-primary" disabled={disabled} onClick={()=>{
+          dialog.current?.close();
+          if(expires && Date.parse(expires)<=Date.now()){setExpired(true);return;}
+          approve();
+        }}>Aprovar orçamento</button>
+      </div>
+    </dialog>
+  </>;
 }

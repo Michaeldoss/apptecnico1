@@ -9,6 +9,6 @@ export function directoryProfileTarget(id: string, directory?: DirectoryProfileC
   if (reviews) query.set('aba', 'avaliacoes');
   return {
     to: { pathname: '/perfil/tecnico/' + id, search: query.toString() },
-    state: directory?.serviceOrigin ? {serviceOrigin: directory.serviceOrigin} : undefined,
+    state: directory ? {fromDirectory:true,serviceOrigin:directory.serviceOrigin} : undefined,
   };
 }
