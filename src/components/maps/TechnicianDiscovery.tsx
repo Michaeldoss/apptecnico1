@@ -1,3 +1,5 @@
+import { useAuth } from '@/context/AuthContext';
+import { serviceRequestUrl } from '@/lib/directory-visit';
 import { useContext, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, BadgeCheck, Clock3, MapPin, MessageSquareQuote } from 'lucide-react';
@@ -23,6 +25,7 @@ export function directoryStates(t:Tech):readonly string[] {
 
 type CardListProps = {items:Tech[];reviews?:boolean;performance?:boolean};
 function CardBatch({items,reviews,performance}:CardListProps) {
+  const {user,userType}=useAuth();
   const directory=useContext(DirectoryProfileContext);
   const prefix=useId();
   const previews=useTechnicianPreviews(items.map(t=>t.id));
@@ -49,6 +52,12 @@ function CardBatch({items,reviews,performance}:CardListProps) {
           <span className="ts-card-cta">{reviews?'Ler avaliações':'Ver perfil do técnico'}<ArrowUpRight size={16} aria-hidden="true"/></span>
         </div>
       </Link>
+      {(!user || userType==='customer') && user?.id!==t.id &&
+        <Link className="ts-quote" to={serviceRequestUrl(t.id,'orcamento',directory?.search ?? new URLSearchParams())}
+          state={directory?.serviceOrigin ? {serviceOrigin:directory.serviceOrigin} : undefined}
+          aria-label={'Pedir orçamento a '+name}>
+          <MessageSquareQuote size={17} aria-hidden="true"/> Pedir orçamento
+        </Link>}
     </li>;
   })}</>;
 }
@@ -84,12 +93,13 @@ export default function TechnicianDiscovery({tab,technicians,sort,state,scope,fi
     {name:'Iniciam o serviço rapidamente',items:order(technicians.filter(t=>(t.inicio_24h_pct ?? 0)>=80),'inicio').slice(0,3)},
   ] : [];
   const display=groups.filter(g=>g.items.length);
+  const showDirectory=tab==='destaques' && !display.length && technicians.length>0;
   return <section className="td-section" aria-labelledby="td-heading">
-    <header><h2 id="td-heading">{titles[tab]}</h2><p>{descriptions[tab]}</p>{scope && <p className="td-scope"><MapPin size={15} aria-hidden="true"/>{scope}</p>}</header>
+    <header><h2 id="td-heading">{showDirectory?'Técnicos cadastrados':titles[tab]}</h2><p>{showDirectory?'Confira as especialidades e a região atendida antes de pedir um orçamento.':descriptions[tab]}</p>{scope && <p className="td-scope"><MapPin size={15} aria-hidden="true"/>{scope}</p>}</header>
     {tab==='avaliacoes' ? reviewed.length ? <Cards items={order(reviewed,sort==='padrao'?'nota':sort)} reviews/> :
       <p className="td-empty" role="status">{filtered?'Nenhum técnico com avaliações publicadas corresponde a esses filtros.':'Ainda não há avaliações publicadas para os técnicos.'}</p>
       : display.length ? display.map(({name,items})=><section className="td-group" key={name}><h3>{name}</h3><Cards items={items} performance={tab==='destaques'}/></section>)
       : (tab==='regioes' || !technicians.length) && <p className="td-empty" role="status">Nenhum técnico localizado para esta seleção.</p>}
-    {tab==='destaques' && !display.length && technicians.length>0 && <section className="td-group"><h3>Conheça os técnicos cadastrados</h3><Cards items={technicians.slice(0,6)}/></section>}
+    {showDirectory && <Cards items={technicians}/>}
   </section>;
 }

@@ -13,11 +13,11 @@ import { formatCurrency } from '@/lib/format';
 const campaigns = [
   {
     image: 'carnaval',
-    title: 'Carnaval em cores',
-    text: 'Tintas para impressão digital',
+    title: 'Cores para sua produção',
+    text: 'Tintas DTF, UV e sublimáticas',
     action: 'Explorar tintas',
     to: '/marketplace?categoria=tintas',
-    alt: 'Campanha de Carnaval com uma profissional segurando um frasco de tinta.',
+    alt: 'Profissional segurando um frasco de tinta colorida.',
   },
   {
     image: 'plotter',

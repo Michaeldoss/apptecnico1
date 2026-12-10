@@ -91,8 +91,8 @@ export default function Index() {
         <header className="sh-hero">
           <div className="sh-frame sh-hero-layout">
             <div className="sh-intro">
-              <h1>Da instalação <em>ao reparo.</em></h1>
-              <p>Encontre um técnico para sua máquina, peça um orçamento e acompanhe o serviço.</p>
+              <h1>Assistência para <em>sua máquina.</em></h1>
+              <p>Encontre técnicos na sua região, peça orçamentos e acompanhe cada etapa do serviço.</p>
               <p>Compre e venda peças, conheça profissionais e encontre vagas.</p>
             </div>
             <div className="sh-hero-photo">

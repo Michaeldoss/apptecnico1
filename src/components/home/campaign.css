@@ -27,8 +27,8 @@
 .sh-hero { position: relative; isolation: isolate; overflow: hidden; color: #fff; background: #102642; }
 .sh-hero-layout { display: grid; grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); min-height: clamp(14rem,19vw,18rem); align-items: center; }
 .sh-intro { z-index: 1; padding-block: clamp(1.3rem,2vw,2rem); }
-.sh-intro h1 { max-width: 15ch; font-size: clamp(2.4rem,3.75vw,3.6rem); line-height: 1.02; }
-.sh-intro h1 em { display: block; color: #b2d4ff; font-style: normal; }
+.sh-intro h1 { max-width: 18ch; font-size: clamp(2.4rem,3.75vw,3.6rem); line-height: 1.02; }
+.sh-intro h1 em { display: block; color: #9cdfff; font-style: normal; }
 .sh-intro p { margin-top: .85rem; max-width: 52ch; font-size: clamp(1rem,1.15vw,1.1rem); line-height:1.45; color: #e6eef9; }
 .sh-intro p + p { margin-top: .45rem; color: #ccdaea; }
 .sh-hero-photo { position: absolute; inset: 0 0 0 46%; z-index: -1; }
@@ -173,9 +173,9 @@
 
   .sh-hero-photo::before { background: linear-gradient(90deg,#102642 0%,#102642d9 45%,#1026429c 100%); }
   .sh-hero-photo::after { display: none; }
-  .sh-intro { padding-block: 1.15rem; }
-  .sh-intro h1 { max-width: 15ch; font-size: clamp(2.2rem,7vw,3rem); }
-  .sh-intro p { max-width: 36ch; margin-top: .55rem; font-size: .95rem; }
+  .sh-intro { padding-block: 1rem; }
+  .sh-intro h1 { max-width: 18ch; font-size: clamp(1.8rem,8vw,3rem); }
+  .sh-intro p { max-width: 37ch; margin-top: .55rem; font-size: .95rem; }
   .sh-intro p + p { display:none; }
   .service-home .sh-assistance #contratar-titulo {font-size:clamp(1.3rem,5.8vw,1.7rem);letter-spacing:-.035em}
   .sh-families legend {font-size:1.03rem}
