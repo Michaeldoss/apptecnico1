@@ -125,6 +125,7 @@ function Card({post,refresh,showComments=false}:{post:Post;refresh:()=>void;show
   return <article className="cm-card"><Autor post={post}/>{user&&user.id!==post.autor&&follow.isSuccess&&<button className="cm-follow" disabled={changing} onClick={toggleFollow}>{follow.data?'Deixar de seguir':'Seguir perfil'}</button>}<div className="cm-stage"><div className="cm-rail"><Like id={post.id}/><button aria-label="Comentários" title="Comentários" onClick={()=>setComments(!comments)} aria-expanded={comments}><CommentIcon id={post.id}/></button>{!post.story&&<BookmarkButton item={post.id}/>}</div><Media post={post}/></div><div className="cm-body">
     {post.legenda&&<p>{post.legenda}</p>}
     <div className="cm-tools">
+    {!post.story&&<Link to={'/comunidade?autor='+post.autor}>Mais publicações</Link>}
     {post.produto&&<Link to={'/marketplace/produto/'+post.produto}>Ver produto →</Link>}
     {post.papel!=='cliente' && <Link to={'/perfil/'+post.papel+'/'+post.autor}>{post.papel==='loja'?'Conhecer loja':'Conhecer técnico'} →</Link>}
     {user?.id===post.autor&&<button onClick={remove}>Excluir</button>}</div>
@@ -209,6 +210,7 @@ export default function Comunidade({area}:{area?:Area}){
   return area?<Workspace area={area} title="Comunidade">{pref.isPending?<p>Carregando preferência…</p>:<CommunityPreference/>}</Workspace>:<PublicLayout><CommunityContent/></PublicLayout>;
 }
 function CommunityContent(){
+  const {key:pageKey}=useLocation();
   const {user,userType}=useAuth(),cache=useQueryClient();
   const [params,setParams]=useSearchParams();
   const publicAuthor=params.get('autor');
@@ -227,6 +229,14 @@ function CommunityContent(){
   const [selected,setSelected]=useState<Post|null>(null);
   const selectedRef=useRef<HTMLDialogElement>(null);
   useEffect(()=>{if(selected)selectedRef.current?.showModal();},[selected]);
+  useEffect(()=>{
+    if(publicAuthor){
+      setSelected(null);
+      setMode('feed');
+      setFilter('');
+      setSavedTab(false);
+    }
+  },[publicAuthor,pageKey]);
   const author=mine?user?.id:publicAuthor;
   const [editor,setEditor]=useState(false),[filter,setFilter]=useState(''),[limit,setLimit]=useState(12),[story,setStory]=useState<Post|null>(null);
   const dialog=useRef<HTMLDialogElement>(null);
@@ -253,6 +263,13 @@ function CommunityContent(){
     setInitialStory(storyMode);setEditor(true);
 
   }
+  useEffect(()=>{
+    if(params.get('criar')!=='1'||!user||!userType||userType==='admin'||publicAuthor)return;
+    setEditor(true);
+    const next=new URLSearchParams(params);
+    next.delete('criar');
+    setParams(next,{replace:true,preventScrollReset:true});
+  },[params,user,userType,publicAuthor,setParams]);
   const panelArea=(userType==='company'?'loja':userType==='technician'?'tecnico':'cliente');
   return <div className="cm-wrap cm-social">
     <header className="cm-mast"><h1>Comunidade</h1>
@@ -263,15 +280,19 @@ function CommunityContent(){
       {user&&!publicAuthor&&<button aria-pressed={mode==='feed'&&filter==='seguindo'} onClick={()=>{setMode('feed');setFilter('seguindo');}}><UsersRound/> Seguindo</button>}
       {user&&!publicAuthor&&userType!=='admin'&&<button aria-pressed={mine} onClick={()=>setMode('perfil')}><UserRound/> Meu perfil</button>}
     </nav>
+    {publicAuthor && mode==='feed' && feed.data?.[0] && <div className="cm-wall-heading">
+      <Autor post={feed.data[0]}/>
+      <button onClick={()=>setParams({})}><ChevronLeft size={16}/> Voltar ao feed</button>
+    </div>}
     {mine&&user&&<MyHeader area={panelArea} id={user.id}/>}
 
 
     {editor&&<dialog className="cm-dialog cm-composer" aria-label="Criar na Comunidade" ref={compose} onCancel={e=>{e.preventDefault();closeEditor();}}><button className="cm-close-editor" onClick={closeEditor}>Fechar editor</button><Editor key={String(initialStory)} initialStory={initialStory} done={()=>{setEditor(false);setMode('feed');setFilter('');if(publicAuthor)setParams({});refresh();void cache.invalidateQueries({queryKey:['cm-clips']});}}/></dialog>}
     {mine&&<div className="cm-profile-tabs"><button aria-pressed={!savedTab} onClick={()=>setSavedTab(false)}>Minhas publicações</button><button aria-pressed={savedTab} onClick={()=>setSavedTab(true)}><Bookmark size={16}/> Salvos</button></div>}
     {mine&&savedTab?<section><h2>Salvos</h2>{saved.isError?<button onClick={()=>saved.refetch()}>Tentar carregar salvos</button>:saved.isPending?<p>Carregando…</p>:!saved.data.length?<p>As publicações que você salvar aparecem aqui. Só você pode vê-las.</p>:saved.data.slice(0,savedLimit).map(r=>r.comunidade_posts?<Card key={r.chave} post={r.comunidade_posts} refresh={()=>{refresh();void saved.refetch();}}/>:<CommunitySamples key={r.chave} filter={r.chave.replace('demo-','')}/>)}{(saved.data?.length??0)>savedLimit&&<button onClick={()=>setSavedLimit(savedLimit+12)}>Mais salvos</button>}</section>:mode==='videos'?<CommunityClips open={p=>openPost(p,true)}/>:<>
-    <StoryStrip posts={stories.data} onOpen={setStory}
+    {!author&&<StoryStrip posts={stories.data} onOpen={setStory}
       onCreate={user&&userType!=='admin'&&!author?()=>create(true):undefined}
-      retry={stories.isError?()=>stories.refetch():undefined}/>
+      retry={stories.isError?()=>stories.refetch():undefined}/>}
     <section><div className="cm-feed-head"><h2>Publicações</h2>{!author&&<select aria-label="Filtrar publicações" value={filter} onChange={e=>{setFilter(e.target.value);setLimit(12);}}><option value="">Todos os perfis</option>{user&&<option value="seguindo">Seguindo</option>}{Object.entries(papeis).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>}</div>
     {feed.isPending?<p>Carregando publicações…</p>:feed.isError?<button onClick={()=>feed.refetch()}>Tentar carregar publicações</button>:(params.get('previa')==='1'||feed.data.length===0)&&!author&&filter!=='seguindo'?<CommunitySamples filter={filter}/>:feed.data.length===0?<div className="cm-visual-empty"><Camera size={28}/><h3>Ainda não há publicações{filter==='seguindo'?' de quem você segue':filter?' deste perfil':''}.</h3><p>Compartilhe um serviço, uma peça em uso ou uma dúvida sobre sua máquina.</p></div>:author?<div className="cm-grid">{feed.data.slice(0,limit).map(p=><Tile key={p.id} post={p} onOpen={()=>openPost(p)}/>)}</div>:feed.data.slice(0,limit).map(p=><Card key={p.id} post={p} refresh={refresh}/>)}
     {feed.data && feed.data.length>limit&&<button onClick={()=>setLimit(limit+12)}>Carregar mais</button>}</section>

@@ -294,6 +294,7 @@ export default function MarketHome() {
                   </Link>
                 </p>
               )}
+              {filtered && !isFavorites && <p><Link className="ux-link" to="/catalogo-de-pecas">Conferir códigos no catálogo de peças</Link></p>}
               {filtered ? (
                 <Link className="ux-link" to="/marketplace">
                   Ver todos os anúncios

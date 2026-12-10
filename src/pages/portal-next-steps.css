@@ -1,0 +1,7 @@
+.portal-next {border:1px solid var(--portal-line);border-radius:16px;background:white;overflow:hidden;margin-block:1.1rem}
+.portal-next h2 {font-size:1.06rem;margin:0;padding:1rem 1.2rem;color:var(--portal-dark);background:var(--portal-tint)}
+.portal-next ul {list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr))}
+.portal-next a {display:flex;align-items:center;gap:.8rem;min-height:58px;padding:.8rem 1.2rem;font-weight:600;font-size:.92rem;color:#182b43;text-decoration:none;border-top:1px solid #ebeff6}
+.portal-next a:hover,.portal-next a:focus-visible {background:var(--portal-tint)}
+.portal-next svg {flex:none;color:var(--portal-primary)}
+.portal-next span {flex:1}

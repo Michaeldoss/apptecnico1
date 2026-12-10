@@ -1,0 +1,20 @@
+.mobile-dock {display:none}
+@media screen and (max-width: 760px) {
+  body:has(.mobile-dock) {--dock-height:calc(60px + env(safe-area-inset-bottom,0px))}
+  html:has(.mobile-dock) {scroll-padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+  .ux-foot:has(+ .mobile-dock) {margin-bottom:var(--dock-height)}
+  .mobile-dock {
+    position:fixed;inset:auto 0 0;z-index:40;display:flex;align-items:stretch;
+    padding:0 4px env(safe-area-inset-bottom,0px);background:#fff;
+    border-top:1px solid #d6dfea;box-shadow:0 -5px 20px #1229530d
+  }
+  .mobile-dock a {
+    display:flex;flex:1 1 0;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    position:relative;min-height:60px;color:#45556b;font-size:clamp(10px,2.9vw,12px);
+    line-height:1.25;font-weight:650;text-decoration:none
+  }
+  .mobile-dock a[aria-current] {color:#153fc5;background:linear-gradient(#eef4ff,white)}
+  .mobile-dock a[aria-current]::before {content:"";position:absolute;top:0;width:38px;height:3px;background:currentColor;border-radius:0 0 3px 3px}
+  .mobile-dock a:focus-visible {outline:2px solid #153fc5;outline-offset:-3px}
+  body:has(.ux-inbox-frame,dialog[open],[role=dialog][data-state=open],input:not([type=checkbox],[type=radio],[type=button],[type=submit]):focus,textarea:focus,[contenteditable=true]:focus) .mobile-dock {display:none}
+}

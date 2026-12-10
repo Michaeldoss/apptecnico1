@@ -1,3 +1,4 @@
+import MobileNavigation from './MobileNavigation';
 import { Link } from 'react-router-dom';
 import { Brand } from './Brand';
 import { useAuth } from '@/context/AuthContext';
@@ -9,7 +10,7 @@ export default function Footer() {
     ? { label: 'Minha conta', items: [{ label: 'Meu painel', to: areas[area].home }, ...homeShortcuts[area]] }
     : accessMenu;
   return (
-    <footer className="in-foot ux-foot">
+    <><footer className="in-foot ux-foot">
       <div className="in-frame">
         <div className="in-foot-top">
           <Brand />
@@ -33,6 +34,6 @@ export default function Footer() {
           <a href="/fotografia/creditos.txt">Créditos das fotos</a>
         </div>
       </div>
-    </footer>
+    </footer><MobileNavigation/></>
   );
 }

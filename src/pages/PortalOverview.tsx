@@ -1,3 +1,4 @@
+import PortalNextSteps from './PortalNextSteps';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { myVerification, stages } from '@/components/verification/model';
@@ -143,6 +144,10 @@ export default function PortalOverview({ area }: { area: Area }) {
           </div>
         )}
       </section>
+      {user && area!=='admin' && <PortalNextSteps area={area} id={user.id}
+        equipmentCount={overview.data?.find(s=>s.to==='/cliente/equipamentos')?.count}
+        activeProducts={overview.data?.find(s=>s.label==='Anúncios ativos')?.count}
+        productCount={overview.data?.find(s=>s.label==='Produtos cadastrados')?.count}/>}
     </Workspace>
   );
 }
