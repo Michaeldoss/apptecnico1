@@ -4,7 +4,6 @@ import {ReviewForm} from '@/components/reputation/Reputation';
 import './customer-desk.css';
 import { TechnicianAvatar, TechnicianRating } from '@/components/reputation/TechnicianIdentity';
 import { servicePoint, type MapOrigin } from '@/lib/service-location';
-import FormAutofill from '@/components/address/FormAutofill';
 import ReceivingBank from '@/components/payments/ReceivingBank';
 import ServiceMediation from '@/components/service-orders/ServiceMediation';
 import AttendanceIssue from '@/components/service-orders/AttendanceIssue';
@@ -21,6 +20,8 @@ import OrderDocuments from '@/components/service-orders/OrderDocuments';
 import OrderFinance from '@/components/service-orders/OrderFinance';
 import OrderConversation from '@/components/service-orders/OrderConversation';
 import { CustomerAcceptance, CustomerCancellation } from '@/components/service-orders/OrderProgress';
+import { newRequestDraft, requestDraftKey } from '@/lib/service-request-draft';
+import { useServiceRequestDraft } from '@/hooks/useServiceRequestDraft';
 import { useTrackedOrders } from '@/hooks/useTrackedOrders';
 import OrderJourney from '@/components/service-orders/OrderJourney';
 import { trackingState } from '@/lib/tracking-state';
@@ -28,8 +29,8 @@ import { canCancel, orderStatuses, quoteClosed, visitActive } from '@/lib/servic
 import VisitFee from '@/components/service-orders/VisitFee';
 import OrderQuote from '@/components/service-orders/OrderQuote';
 import { useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { CalendarDays, ChevronRight, MapPin, Plus } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -54,54 +55,58 @@ const needsTechnician = (order: { status: string | null; tecnico_id: string | nu
   order.status === 'aberta' && !order.tecnico_id;
 
 export function useCustomerOrders() { return useTrackedOrders('cliente'); }
+const types: Record<string, string> = {
+  assistencia: 'Assistência técnica',
+  orcamento: 'Orçamento',
+  visita: 'Visita técnica',
+  urgente: 'Atendimento urgente',
+  ...serviceTypeLabels,
+};
+
 export function OrderRequest() {
-  const [params] = useSearchParams();
   const { user } = useAuth();
-  const navigate = useNavigate();
-  const cache = useQueryClient();
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState('');
-  const [draftId] = useState(() => crypto.randomUUID());
+  const [params] = useSearchParams();
+  const location = useLocation();
+  const fromMap = location.state?.serviceOrigin as MapOrigin | undefined;
+  if (!user) return null;
+  const scope = requestDraftKey(user.id, params, fromMap ? location.key : undefined);
+  return <RequestForm key={scope} scope={scope} client={user.id} params={params} fromMap={fromMap}/>;
+}
+
+function RequestForm({scope,client,params,fromMap}:{
+  scope:string; client:string; params:URLSearchParams; fromMap?:MapOrigin;
+}) {
   const directory = useOrderTechnicians();
-  const [changedTech, setChangedTech] = useState<string | null>(null);
-  const choice = changedTech ?? params.get('tecnico') ?? '';
-  const [serviceCity,setServiceCity]=useState(params.get('cidade') ? [params.get('cidade'),params.get('estado')].filter(Boolean).join('/') : '');
-  const fromMap=useLocation().state?.serviceOrigin as MapOrigin | undefined;
   const mapPoint=fromMap?.point && servicePoint(fromMap.point[0],fromMap.point[1]);
-  const [usePoint,setUsePoint]=useState(!!mapPoint);
+  const requestedType=params.get('tipo') ?? '';
+  const initialType=Object.prototype.hasOwnProperty.call(types,requestedType) ? requestedType : 'assistencia';
+  const { draft, restored, storageFailed, busy, problem, setProblem, send, discard, update, lookingUp, addressNote } =
+    useServiceRequestDraft(client,scope,()=>newRequestDraft(params,initialType,!!mapPoint));
+  const {choice,serviceCity,usePoint}=draft;
   const {options,destination}=useOrderCoverage(directory,serviceCity,usePoint && mapPoint ? fromMap : undefined);
-  const provider = options.find((t) => t.id === choice && t.id !== user?.id);
-  const candidate=provider ?? directory.data?.find(t=>t.id===choice && t.id!==user?.id);
+  const provider = options.find((t) => t.id === choice && t.id !== client);
+  const candidate=provider ?? directory.data?.find(t=>t.id===choice && t.id!==client);
   const requested = params.get('equipamento') ?? params.get('equipment') ?? '';
-  const [machineEdit, setMachineEdit] = useState<string | null>(null);
   const machineQuery = useQuery({
-    queryKey: ['request-machines', user?.id],
-    enabled: !!user,
+    queryKey: ['request-machines', client],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('portal_equipamentos')
         .select('id,nome,marca,modelo')
-        .eq('owner_id', user!.id);
+        .eq('owner_id', client);
       if (error) throw error;
       return data ?? [];
     },
     retry: false,
   });
   const machines = machineQuery.data;
-  const types: Record<string, string> = {
-    assistencia: 'Assistência técnica',
-    orcamento: 'Orçamento',
-    visita: 'Visita técnica',
-    urgente: 'Atendimento urgente',
-    ...serviceTypeLabels,
-  };
   function today() {
     const now = new Date();
     return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
   }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy || !user) return;
+    if (busy || lookingUp) return;
     const f = new FormData(e.currentTarget);
     const subject = String(f.get('title')).trim(),
       description = String(f.get('description')).trim(),
@@ -133,12 +138,10 @@ export function OrderRequest() {
     ]
       .filter(Boolean)
       .join('\n');
-    setBusy(true);
-    setProblem('');
-    try {
+    await send(async () => {
       const { error } = await supabase.from('ordens_servico').insert({
-        id: draftId,
-        cliente_id: user.id,
+        id: draft.id,
+        cliente_id: client,
         tecnico_id: provider?.id ?? null,
         categoria: String(f.get('category')),
         titulo: subject,
@@ -147,25 +150,8 @@ export function OrderRequest() {
         status: 'aberta',
         prioridade: f.get('category') === 'urgente' ? 'alta' : 'normal',
       });
-      if (error) {
-        if (error.code !== '23505') throw error;
-        const check = await supabase
-          .from('ordens_servico')
-          .select('id')
-          .eq('id', draftId)
-          .eq('cliente_id', user.id)
-          .maybeSingle();
-        if (!check.data) throw error;
-      }
-      await cache.invalidateQueries({ queryKey: ['customer-orders', user.id] });
-      navigate('/cliente/servicos/' + draftId, { replace: true });
-    } catch {
-      setProblem(
-        'Não foi possível registrar o pedido. Seus dados continuam no formulário para tentar novamente.',
-      );
-    } finally {
-      setBusy(false);
-    }
+      if (error) throw error;
+    });
   }
   const chosen = machines?.find((m) => String(m.id) === requested);
   const machineDefault = chosen ? chosen.nome : (equipmentTypeLabels[requested as EquipmentType] ?? '');
@@ -182,16 +168,18 @@ export function OrderRequest() {
           {!provider && <small role="status">{destination?.state?'Cobertura não confirmada para este local.':'Informe a cidade e a UF para verificar a cobertura.'}</small>}
         </div>
       </div>}
-      <form className="ux-form ux-order-form" onSubmit={submit}>
+      <form key={draft.id} className="ux-form ux-order-form" onSubmit={submit} aria-busy={busy}>
+        {restored && <p className="ux-wide" role="status">
+          {busy && draft.attempted ? 'Conferindo o envio…' : 'Rascunho recuperado nesta aba.'}{' '}
+          <button type="button" className="ux-link" disabled={busy} onClick={discard}>Descartar rascunho</button>
+        </p>}
+        {storageFailed && <p className="ux-wide" role="status">Não foi possível guardar o rascunho nesta aba. Mantenha a página aberta até confirmar o envio.</p>}
         <label>
           Tipo de atendimento
           <select
             name="category"
-            defaultValue={
-              Object.prototype.hasOwnProperty.call(types, params.get('tipo') ?? '')
-                ? params.get('tipo')!
-                : 'assistencia'
-            }
+            value={draft.category}
+            onChange={e=>update({category:e.target.value})}
           >
             {Object.entries(types).map(([key, val]) => (
               <option key={key} value={key}>
@@ -202,14 +190,14 @@ export function OrderRequest() {
         </label>
         <label>
           Assunto
-          <input name="title" maxLength={150} required placeholder="Ex.: falha na impressão do branco" />
+          <input name="title" value={draft.title} onChange={e=>update({title:e.target.value})} maxLength={150} required placeholder="Ex.: falha na impressão do branco" />
         </label>
         <label>
           Máquina <small>opcional</small>
           <input
             name="machine"
-            value={machineEdit ?? machineDefault}
-            onChange={e => setMachineEdit(e.target.value)}
+            value={draft.machine ?? machineDefault}
+            onChange={e => update({machine:e.target.value})}
             list="registered-machines"
             maxLength={160}
             placeholder="Modelo ou tipo de equipamento"
@@ -223,7 +211,7 @@ export function OrderRequest() {
         {machineQuery.isError && <p className="ux-wide" role="status">Não foi possível carregar suas máquinas. Você pode digitar o modelo ou <button className="ux-link" type="button" onClick={() => void machineQuery.refetch()}>consultar novamente</button>.</p>}
         <label>
           Onde percebeu o problema? <small>opcional</small>
-          <select name="region">
+          <select name="region" value={draft.region} onChange={e=>update({region:e.target.value})}>
             <option value="">Não sei informar</option>
             {[
               'Entrada de material',
@@ -239,7 +227,7 @@ export function OrderRequest() {
         <label className="ux-wide">
           Descrição
           <textarea
-            name="description"
+            name="description" value={draft.description} onChange={e=>update({description:e.target.value})}
             rows={4}
             minLength={10}
             maxLength={4000}
@@ -247,26 +235,24 @@ export function OrderRequest() {
             placeholder="O que a máquina está fazendo? Quando começou?"
           />
         </label>
-        {mapPoint && <label className="tech-later ux-wide"><input type="checkbox" checked={usePoint} onChange={e=>setUsePoint(e.target.checked)}/> Usar o ponto que selecionei no mapa como local da visita</label>}
-        <label>CEP do atendimento <small>opcional</small><input name="cep" autoComplete="postal-code" maxLength={9} inputMode="numeric"/></label>
-        <FormAutofill cep="cep" address={false} fields={{endereco:'address',cidade:'serviceCity',estado:'serviceState'}}
-          onFilled={form=>{const data=new FormData(form);setUsePoint(false);setServiceCity([data.get('serviceCity'),data.get('serviceState')].filter(Boolean).join('/'));}}/>
-        <input type="hidden" name="serviceState"/>
+        {mapPoint && <label className="tech-later ux-wide"><input type="checkbox" checked={usePoint} onChange={e=>update({usePoint:e.target.checked})}/> Usar o ponto que selecionei no mapa como local da visita</label>}
+        <label>CEP do atendimento <small>opcional</small><input name="cep" value={draft.cep} onChange={e=>update({cep:e.target.value})} autoComplete="postal-code" maxLength={9} inputMode="numeric"/></label>
+        <span role="status" aria-live="polite" className="br-lookup-note">{addressNote}</span>
         <label>Cidade e UF do atendimento<input name="serviceCity" autoComplete="address-level2" placeholder="Ex.: Joinville/SC" required
-          value={serviceCity} onChange={e=>{setUsePoint(false);setServiceCity(e.target.value);}} maxLength={120}/></label>
+          value={serviceCity} onChange={e=>update({usePoint:false,serviceCity:e.target.value})} maxLength={120}/></label>
         <label>
           Rua e número do serviço <small>opcional</small>
-          <input name="address" autoComplete="street-address" maxLength={135} />
+          <input name="address" value={draft.address} onChange={e=>update({address:e.target.value})} autoComplete="street-address" maxLength={135} />
         </label>
         <label>
           Data de preferência <small>opcional</small>
-          <input name="day" type="date" min={today()} />
+          <input name="day" value={draft.day} onChange={e=>update({day:e.target.value})} type="date" min={today()} />
         </label>
         <TechnicianSelect
           directory={directory} eligible={options} destination={destination}
-          client={user?.id ?? ''}
+          client={client}
           value={provider?.id ?? (choice === chooseLater ? chooseLater : '')}
-          onChange={setChangedTech}
+          onChange={choice=>update({choice})}
           allowLater
         />
         {provider && (
@@ -291,9 +277,9 @@ export function OrderRequest() {
           </p>
         )}
         <div className="ux-inline ux-wide">
-          <button className="ux-primary" disabled={busy}>
-            {busy
-              ? 'Registrando…'
+          <button className="ux-primary" disabled={busy || lookingUp}>
+            {busy || lookingUp
+              ? lookingUp ? 'Consultando CEP…' : 'Registrando…'
               : choice === chooseLater
                 ? 'Salvar para escolher depois'
                 : 'Encaminhar pedido'}
