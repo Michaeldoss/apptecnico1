@@ -115,3 +115,8 @@
 .cm-clip .cm-stage{flex:1;min-height:0}
 .cm-clip .cm-stage video{height:100%}
 .cm-social .cm-author{padding-right:7rem}
+
+.cm-recent{border-top:1px solid #e1e6ef;margin-top:.6rem;padding-top:.65rem;font-size:.93rem}
+.cm-recent p{white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:.35rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cm-recent button{font-weight:600;color:var(--accent);padding:.35rem 0}
+.cm-comments p{overflow-wrap:anywhere}
