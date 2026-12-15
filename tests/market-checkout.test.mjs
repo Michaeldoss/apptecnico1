@@ -27,28 +27,26 @@ test('delivery quote binds items, transport, term, amount and eligible shop', ()
   );
   assert.throws(() => addressOf({ cep: '12345' }), /endereço/);
   assert.equal(
-    shopSummary(lines, offers, { [shop]: { service: null, method: 'NONE' } }, [], () => false)[shop]
-      .freight,
+    shopSummary(lines, offers, { [shop]: { service: null, method: 'NONE' } }, [], () => false)[shop].freight,
     null,
   );
 });
 test('checkout accepts free pickup only when quoted by that shop and records no delivery date', () => {
-  const pickup = { service:'Retirada na loja', days:null, price:0 };
-  const selected = { [shop]:{service:pickup.service,freight:0,days:null,method:'NONE'} };
-  const quote = shopSummary(lines, offers, selected, [{shopId:shop,options:[pickup]}],()=>false)[shop];
-  assert.equal(quote.freight,0);
-  assert.equal(quote.days,null);
-  assert.equal(quote.service,pickup.service);
-  assert.throws(()=>shopSummary(lines,offers,selected,rates,()=>false),/frete mudou/);
+  const pickup = { service: 'Retirada na loja', days: null, price: 0 };
+  const selected = { [shop]: { service: pickup.service, freight: 0, days: null, method: 'NONE' } };
+  const quote = shopSummary(lines, offers, selected, [{ shopId: shop, options: [pickup] }], () => false)[
+    shop
+  ];
+  assert.equal(quote.freight, 0);
+  assert.equal(quote.days, null);
+  assert.equal(quote.service, pickup.service);
+  assert.throws(() => shopSummary(lines, offers, selected, rates, () => false), /frete mudou/);
 });
 test('hosted card uses only its seller installment limit and a sandbox link for this session', () => {
   const order = { request_id: id, total: 72.75, max_installments: 3 };
   const payload = cardBody(order, 'https://instalei.com.br');
   assert.deepEqual(payload.installment, { maxInstallmentCount: 3 });
-  assert.equal(
-    cardBody({ ...order, max_installments: 1 }, 'https://instalei.com.br').installment,
-    undefined,
-  );
+  assert.equal(cardBody({ ...order, max_installments: 1 }, 'https://instalei.com.br').installment, undefined);
   assert.equal(payload.items[0].value, 72.75);
   assert.equal(payload.externalReference, refFor(id));
   assert.equal(sandboxUrl('https://example.com/' + id, id), null);
@@ -113,9 +111,10 @@ test('only an authenticated full receipt with an active matching guarantee can r
   };
   let guarantee = { id: 'esc_1', status: 'ACTIVE', expirationDate: '2099-12-12' };
   const sent = [];
+  const release = async (id) => sent.push('/escrow/' + id + '/finish');
   const api = async (path, body) => {
     if (body) {
-      sent.push(path);
+      assert.fail('subaccount must not release escrow');
       return {};
     }
     return path.endsWith('/escrow') ? guarantee : payment;
@@ -128,18 +127,21 @@ test('only an authenticated full receipt with an active matching guarantee can r
   for (const type of ['missing', 'partial', 'damaged']) {
     await receiveOrder(api, row, 'cus_1', type, claim);
     assert.deepEqual(claims.at(-1), [type, []]);
-    await receiveOrder(api, { ...row, delivery_state: type }, 'cus_1', 'complete', claim);
+    await receiveOrder(api, { ...row, delivery_state: type }, 'cus_1', 'complete', claim, release);
   }
-  await receiveOrder(api, row, 'cus_1', 'complete', async () => false);
+  const before = claims.length;
+  await assert.rejects(receiveOrder(api, row, 'cus_1', 'complete', claim), /principal/);
+  assert.equal(claims.length, before);
+  await receiveOrder(api, row, 'cus_1', 'complete', async () => false, release);
   assert.deepEqual(sent, []);
   guarantee.expirationDate = '2020-01-01';
-  await assert.rejects(receiveOrder(api, row, 'cus_1', 'complete', claim));
+  await assert.rejects(receiveOrder(api, row, 'cus_1', 'complete', claim, release));
   guarantee.expirationDate = '2099-12-12';
   payment.refunds = [{ status: 'PENDING' }];
-  await assert.rejects(receiveOrder(api, row, 'cus_1', 'complete', claim));
+  await assert.rejects(receiveOrder(api, row, 'cus_1', 'complete', claim, release));
   delete payment.refunds;
-  await assert.rejects(receiveOrder(api, row, 'cus_other', 'complete', claim));
-  await receiveOrder(api, row, 'cus_1', 'complete', claim);
+  await assert.rejects(receiveOrder(api, row, 'cus_other', 'complete', claim, release));
+  await receiveOrder(api, row, 'cus_1', 'complete', claim, release);
   assert.deepEqual(claims.at(-1), ['complete', ['esc_1']]);
   assert.deepEqual(sent, ['/escrow/esc_1/finish']);
   const accepted = { ...row, delivery_state: 'complete', release_escrows: ['esc_1'] };
@@ -176,17 +178,25 @@ test('installment release checks all pieces of the charge, deduplicates a shared
     { ...base, id: 'esc_b' },
   ];
   const sent = [];
+  const release = async (id) => sent.push('/escrow/' + id + '/finish');
   const api = async (path, body) => {
     if (body) {
-      sent.push(path);
+      assert.fail('subaccount must not release escrow');
       return {};
     }
     return path.includes('?') ? { data: payments } : escrows[Number(path.split('/')[2].slice(-1))];
   };
-  await receiveOrder(api, row, null, 'complete', async (_, ids) => {
-    assert.deepEqual(ids, ['esc_a', 'esc_b']);
-    return true;
-  });
+  await receiveOrder(
+    api,
+    row,
+    null,
+    'complete',
+    async (_, ids) => {
+      assert.deepEqual(ids, ['esc_a', 'esc_b']);
+      return true;
+    },
+    release,
+  );
   assert.deepEqual(sent, ['/escrow/esc_a/finish', '/escrow/esc_b/finish']);
   Object.assign(row, { delivery_state: 'complete', release_escrows: ['esc_a', 'esc_b'] });
   for (const escrow of escrows.slice(0, 2))

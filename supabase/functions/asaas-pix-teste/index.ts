@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { asaasClient, runPilot, sandboxConfigured, scenarios } from './pilot.mjs';
+import { runPilot, scenarios, demoPercent } from './pilot.mjs';
+import { asaasClient, configurationIssues, sandboxRelease, verifySandbox } from './sandbox.mjs';
 
 const headers = {
   'Access-Control-Allow-Origin': '*',
@@ -43,11 +44,31 @@ Deno.serve(async (req) => {
   } catch {
     return reply(400, { error: 'Requisição inválida.' });
   }
-  const key = Deno.env.get('ASAAS_SANDBOX_API_KEY'),
-    customer = Deno.env.get('ASAAS_SANDBOX_CUSTOMER_ID');
-  const configured = sandboxConfigured(key, customer);
-  if (input?.action === 'status') return reply(200, { environment: 'sandbox', configured });
-  if (!configured) return reply(409, { error: 'Configure a subconta e o cliente de testes do Asaas.' });
+  const config = {
+    key: Deno.env.get('ASAAS_SANDBOX_API_KEY'),
+    mainKey: Deno.env.get('ASAAS_SANDBOX_MAIN_API_KEY'),
+    account: Deno.env.get('ASAAS_SANDBOX_ACCOUNT_ID'),
+    customer: Deno.env.get('ASAAS_SANDBOX_CUSTOMER_ID'),
+  };
+  const { key, mainKey, customer } = config;
+  const missing = configurationIssues(config);
+  const configured = missing.length === 0;
+  if (input?.action === 'status')
+    return reply(200, { environment: 'sandbox', configured, missing, demoPercent });
+  if (!configured) return reply(409, { error: 'Complete a configuração de teste do Asaas.' });
+  if (input?.action === 'verificar') {
+    try {
+      const { days } = await verifySandbox(config, true);
+      return reply(200, { days, demoPercent });
+    } catch (e) {
+      return reply(409, {
+        error:
+          e instanceof Error && e.message.startsWith('O Asaas ')
+            ? e.message
+            : 'Não foi possível verificar as contas de teste. Confira as permissões e tente novamente.',
+      });
+    }
+  }
   const action = input?.action,
     scenario = input?.scenario;
   if (
@@ -57,6 +78,7 @@ Deno.serve(async (req) => {
   )
     return reply(400, { error: 'Teste inválido.' });
   try {
+    const { walletId } = await verifySandbox(config, action === 'criar' || action === 'pagar');
     if (action === 'criar') {
       const init = await db
         .from('pix_asaas_testes')
@@ -85,6 +107,8 @@ Deno.serve(async (req) => {
     const result = await runPilot(
       {
         api: asaasClient(key, customer),
+        release: sandboxRelease(key, mainKey),
+        walletId,
         customer,
         id,
         scenario,
@@ -103,7 +127,9 @@ Deno.serve(async (req) => {
       },
       action === 'consultar' ? undefined : action,
     );
-    return reply(200, result);
+    const output = { ...result };
+    for (const field of ['splitId', 'escrowId', 'payment']) Reflect.deleteProperty(output, field);
+    return reply(200, output);
   } catch (e) {
     // Never relay raw response bodies, customer data, request headers or HTTP client errors.
     const message =

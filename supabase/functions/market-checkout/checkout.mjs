@@ -1,5 +1,4 @@
-export const uuid = (v) =>
-  typeof v === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
+export const uuid = (v) => typeof v === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
 export const cents = (n) => (Number.isFinite(n) ? Math.round(n * 100) : NaN);
 export const sameMoney = (a, b) => cents(a) === cents(b);
 export function addressOf(raw) {
@@ -163,8 +162,7 @@ export async function paymentState(api, order, customer, escrows = new Map()) {
       return 'review';
     }
     payment = await api('/payments/' + encodeURIComponent(payments.data[0].id));
-    if (payment.checkoutSession !== order.provider_id || payment.id !== payments.data[0].id)
-      return 'review';
+    if (payment.checkoutSession !== order.provider_id || payment.id !== payments.data[0].id) return 'review';
   } else {
     payment = await api('/payments/' + encodeURIComponent(order.provider_id));
     if (
@@ -218,18 +216,19 @@ async function escrowState(api, id, order, escrows) {
 }
 
 // No scheduler, seller action, shipping label or elapsed date can initiate this call.
-export async function receiveOrder(api, row, customer, result, claim) {
+export async function receiveOrder(api, row, customer, result, claim, release) {
   if (!['complete', 'partial', 'damaged', 'missing'].includes(result)) throw Error('Confira a entrega.');
   if (row.delivery_state !== 'awaiting') return;
   if (result !== 'complete') {
     await claim(result, []);
     return;
   }
+  if (!release) throw Error('Conta principal de teste indisponível.');
   const escrows = new Map();
   if (row.state !== 'held' || (await paymentState(api, row, customer, escrows)) !== 'held')
     throw Error('Confira a situação da garantia antes de confirmar a entrega.');
   if (!(await claim(result, [...escrows.keys()]))) return;
   // Timeouts and partial installment releases are reconciled by reading the provider.
   // The reservation is never replayed blindly.
-  for (const id of escrows.keys()) await api('/escrow/' + encodeURIComponent(id) + '/finish', {});
+  for (const id of escrows.keys()) await release(id);
 }

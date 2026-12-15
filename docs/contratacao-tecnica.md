@@ -37,8 +37,35 @@ Os testes em `tests/service-tracking.test.mjs` exercitam as migrações em Postg
 
 Em `/pagamentos/teste-pix`, qualquer pessoa pode experimentar os três desfechos localmente. O segundo painel usa a função `asaas-pix-teste`, exclusiva de operadores do piloto e administradores autenticados. A simulação do navegador nunca acessa o provedor.
 
-O piloto externo requer uma subconta de **sandbox** com Conta Escrow habilitada e um cliente fictício registrado nela. Configure `ASAAS_SANDBOX_API_KEY` e `ASAAS_SANDBOX_CUSTOMER_ID` nos secrets das Edge Functions. Use a chave da subconta no formato atual de homologação. O servidor aceita exclusivamente o endereço de sandbox do Asaas. Os três testes usam identificadores próprios e não leem nem gravam ordens, transações ou saldos de produção.
+### Preparar o teste externo
 
-Cada cenário gera um QR Pix e permite simular o recebimento. Antes de estornar ou liberar, a função verifica o pagamento pelo ID, a referência, o pagador, os R$ 620, a garantia ativa e a data de expiração. Confirme o estorno pela API de simulação e consulte o estado do estorno antes da liberação de eventual saldo. A parcela do técnico é bruta. As tarifas e a disponibilidade de saldo para devolução devem ser conferidas na conta de teste.
+Use apenas o [Sandbox do Asaas](https://docs.asaas.com/docs/sandbox). Neste exercício uma subconta fictícia representa o técnico e emite o Pix. A conta principal representa o Instalei. Habilite o split e a Conta Escrow no ambiente de teste e configure a garantia da emissora antes do pagamento. Esta integração não ativa produtos bancários.
 
-O Asaas pode encerrar uma garantia na expiração. O painel mostra a data e encaminha uma liberação inesperada para revisão. Uma resposta ambígua impede repetir automaticamente a movimentação. Use “Consultar situação” para reconciliar com o provedor. Antes de lançar cobrança real, valide saldo para estorno, tarifas, prazo máximo de atendimento e tratamento de garantia próxima do vencimento.
+Guarde os quatro valores nos segredos das Edge Functions. Nunca os coloque no navegador, no repositório ou em uma mensagem.
+
+| Segredo | Origem |
+| --- | --- |
+| `ASAAS_SANDBOX_MAIN_API_KEY` | Chave da conta principal de teste, com acesso à própria carteira, consulta de subconta e configuração da garantia, e encerramento manual |
+| `ASAAS_SANDBOX_API_KEY` | Chave distinta da subconta de teste, com acesso à carteira, cliente, Pix, estornos, simulação e leitura da garantia |
+| `ASAAS_SANDBOX_ACCOUNT_ID` | ID da subconta emissora cadastrada na conta principal |
+| `ASAAS_SANDBOX_CUSTOMER_ID` | ID de um cliente fictício ativo da subconta |
+
+No painel restrito, escolha **Verificar conexão sem gerar cobrança**. A verificação faz apenas leituras, compara as carteiras, valida o vínculo do técnico e verifica o cliente e o prazo de 1 a 45 dias. A checagem se repete antes da criação e da simulação do pagamento. O Asaas ainda pode recusar o split ou o estorno. Uma consulta bem-sucedida não atesta permissões de escrita nem saldo para estorno.
+
+### Conferir os três cenários
+
+Cada operador pode abrir um caso por cenário. Os dados do teste ficam separados das ordens e transações de produção.
+
+| Cenário de R$ 620 | Valor para o cliente | Valor bruto de serviço |
+| --- | ---: | ---: |
+| Entrega aceita | R$ 0 | R$ 620 |
+| Cancelamento antes da visita | R$ 620 | R$ 0 |
+| Falta de peça após diagnóstico aprovado e realizado | R$ 520 | R$ 100 |
+
+A comissão fictícia é de 10% sobre o valor líquido informado pelo Asaas. A carteira de destino vem da conta principal. A simulação local ignora as tarifas. No sandbox, o estorno reverte proporcionalmente a comissão do split original, com arredondamento em centavos. As tarifas continuam a cargo da emissora neste exercício. Confira o saldo disponível e se o provedor aceita estorno com garantia ativa. Uma recusa não autoriza liberação prévia.
+
+Gere o QR Pix, simule o pagamento e consulte o resultado. O servidor confere referência, pagador, valor, carteira, divisão, recebimento e garantia. Para os casos com devolução, solicite o estorno, simule a confirmação se estiver pendente e confira a devolução do participante. Só libere o saldo restante de uma garantia ativa após as verificações. A subconta consulta a cobrança. A conta principal encerra a garantia. O teste do marketplace também usa a chave da conta principal para encerrar a garantia e mantém as suas próprias regras de entrega.
+
+As mensagens de prazo são exibidas ao consultar o teste e usam dias de calendário de São Paulo. Não há envio automático de alertas. Uma contestação não suspende a expiração. Se uma ação ficar sem resposta, use **Consultar situação** antes de qualquer intervenção. A reserva da operação impede repetir uma solicitação ambígua. Uma liberação inesperada exige revisão. Confira o extrato de ambas as contas antes de considerar o repasse homologado.
+
+Referências do Asaas para [split com garantia](https://docs.asaas.com/docs/split-para-contas-com-conta-escrow), [estorno](https://docs.asaas.com/reference/estornar-cobranca) e [consulta de estornos](https://docs.asaas.com/reference/listar-estornos-de-uma-cobranca).

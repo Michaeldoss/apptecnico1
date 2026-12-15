@@ -20,8 +20,7 @@ const choices = {
   },
   diagnostico: {
     title: 'Encerrado por falta de peça',
-    description:
-      'O cliente aprovou R$ 100 de diagnóstico separadamente e o técnico registrou sua execução.',
+    description: 'O cliente aprovou R$ 100 de diagnóstico separadamente e o técnico registrou sua execução.',
     customer: 520,
   },
 } as const;
@@ -31,6 +30,11 @@ type State = {
   message: string;
   next?: string;
   expiry?: string;
+  daysLeft?: number | null;
+  fee?: number;
+  commission?: number;
+  commissionRefund?: number;
+  commissionKept?: number;
   escrowStatus?: string;
   refunded?: number;
   releasedGross?: number;
@@ -50,6 +54,8 @@ function Demonstration() {
   const [paid, setPaid] = useState(false);
   const [outcome, setOutcome] = useState<Scenario | null>(null);
   const selected = outcome ? choices[outcome] : null;
+  const service = 620 - (selected?.customer ?? 0);
+  const commission = service / 10; // Illustrative rate without fees, local demo only.
   return (
     <section className="pix-panel" aria-label="Simulação local">
       <ol className="pix-steps" aria-label="Etapas da simulação">
@@ -78,11 +84,18 @@ function Demonstration() {
               <strong>{formatCurrency(selected.customer)}</strong>
             </div>
             <div>
-              <span>Parcela bruta do técnico</span>
-              <strong>{formatCurrency(620 - selected.customer)}</strong>
+              <span>Parcela do técnico</span>
+              <strong>{formatCurrency(service - commission)}</strong>
+            </div>
+            <div>
+              <span>Comissão do Instalei</span>
+              <strong>{formatCurrency(commission)}</strong>
             </div>
           </div>
-          <p className="pix-fine">Valores simulados antes das tarifas do provedor.</p>
+          <p className="pix-fine">
+            Exemplo com comissão fictícia de 10% sobre o serviço realizado. Esta simulação desconsidera as
+            tarifas do Asaas.
+          </p>
           <button
             className="ux-secondary"
             onClick={() => {
@@ -140,6 +153,28 @@ async function invoke<T>(action: string, scenario?: Scenario): Promise<T> {
   return data;
 }
 
+function Deadline({ state }: { state: State }) {
+  const days = state.daysLeft;
+  if (!state.expiry || state.escrowStatus !== 'ACTIVE' || days == null) return null;
+  const date = state.expiry.split('-').reverse().join('/');
+  const label =
+    days <= 0
+      ? 'Prazo no limite ou encerrado. Confira o Asaas.'
+      : days === 1
+        ? 'Vence amanhã. Revise agora qualquer pendência.'
+        : days <= 3
+          ? `Faltam ${days} dias. Priorize a revisão de pendências.`
+          : days <= 7
+            ? `Faltam ${days} dias. Confira se há contestação.`
+            : `Faltam ${days} dias.`;
+  return (
+    <p role={days <= 3 ? 'alert' : undefined}>
+      A garantia vence em {date}. <strong>{label}</strong>{' '}
+      {days <= 7 && 'A contestação não suspende a liberação automática.'}
+    </p>
+  );
+}
+
 function ProviderRun({ scenario }: { scenario: Scenario }) {
   const { user } = useAuth();
   const query = useQuery({
@@ -171,7 +206,24 @@ function ProviderRun({ scenario }: { scenario: Scenario }) {
       {state && (
         <>
           <strong>{state.message}</strong>
-          {state.expiry && <p>Vencimento da garantia: {state.expiry.split('-').reverse().join('/')}</p>}
+          <Deadline state={state} />
+          {state.commission != null && state.fee != null && (
+            <div>
+              <p>
+                O Asaas informou {formatCurrency(state.fee)} em tarifas e {formatCurrency(state.commission)}{' '}
+                de comissão inicial.
+              </p>
+              {state.commissionRefund != null && state.commissionRefund > 0 && (
+                <p>
+                  {state.refunded != null ? 'Comissão devolvida' : 'Comissão a devolver'}:{' '}
+                  {formatCurrency(state.commissionRefund)}
+                </p>
+              )}
+              {state.stage === 'concluido' && state.commissionKept != null && (
+                <p>Comissão final do Instalei no teste: {formatCurrency(state.commissionKept)}</p>
+              )}
+            </div>
+          )}
           {state.refunded != null && <p>Estorno confirmado: {formatCurrency(state.refunded)}</p>}
           {state.releasedGross != null && (
             <p>Valor bruto cuja garantia foi liberada: {formatCurrency(state.releasedGross)}</p>
@@ -196,11 +248,7 @@ function ProviderRun({ scenario }: { scenario: Scenario }) {
       {message && <p role="alert">{message}</p>}
       <div className="ux-inline">
         {state?.next && !query.isError && (
-          <button
-            disabled={busy || query.isFetching}
-            className="ux-primary"
-            onClick={() => void advance()}
-          >
+          <button disabled={busy || query.isFetching} className="ux-primary" onClick={() => void advance()}>
             {actions[state.next]}
           </button>
         )}
@@ -219,13 +267,43 @@ function ProviderRun({ scenario }: { scenario: Scenario }) {
   );
 }
 
+function ConnectionCheck() {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  async function verify() {
+    setBusy(true);
+    setMessage('');
+    try {
+      const { days } = await invoke<{ days: number }>('verificar');
+      setMessage(
+        `Contas e cliente conferidos. Garantia ativa por ${days} ${days === 1 ? 'dia' : 'dias'}. Nenhuma cobrança foi gerada.`,
+      );
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div>
+      <button type="button" className="ux-link" disabled={busy} onClick={() => void verify()}>
+        {busy ? 'Verificando…' : 'Verificar conexão sem gerar cobrança'}
+      </button>
+      {message && <p role="status">{message}</p>}
+    </div>
+  );
+}
+
 function ProviderPanel() {
   const { user } = useAuth();
   const [scenario, setScenario] = useState<Scenario>('conclusao');
   const q = useQuery({
     queryKey: ['asaas-piloto-acesso', user?.id],
     enabled: !!user,
-    queryFn: () => invoke<{ authorized?: boolean; configured?: boolean }>('status'),
+    queryFn: () =>
+      invoke<{ authorized?: boolean; configured?: boolean; missing?: string[]; demoPercent?: number }>(
+        'status',
+      ),
     retry: false,
   });
   if (!user || q.data?.authorized === false) return null;
@@ -244,9 +322,19 @@ function ProviderPanel() {
       ) : !q.data.configured ? (
         <>
           <p>
-            Para gerar um Pix de teste, conecte uma subconta do sandbox com Conta Escrow habilitada e um
-            cliente fictício.
+            Complete a configuração no servidor para testar o Pix com garantia. Use apenas dados fictícios do
+            sandbox.
           </p>
+          {!!q.data.missing?.length && (
+            <div>
+              <strong>Pendências de configuração</strong>
+              <ul>
+                {q.data.missing.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="ux-inline">
             <a className="ux-secondary" href={signup} target="_blank" rel="noreferrer">
               Abrir sandbox do Asaas
@@ -258,6 +346,13 @@ function ProviderPanel() {
         </>
       ) : (
         <>
+          <ConnectionCheck key={user.id} />
+          {q.data.demoPercent != null && (
+            <p>
+              Comissão de teste de {q.data.demoPercent}% sobre o valor após tarifas. A divisão da cobrança não
+              libera a garantia.
+            </p>
+          )}
           <label>
             Cenário de homologação
             <select value={scenario} onChange={(e) => setScenario(e.target.value as Scenario)}>
@@ -269,7 +364,7 @@ function ProviderPanel() {
             </select>
           </label>
           <p>{choices[scenario].description}</p>
-          <ProviderRun key={scenario} scenario={scenario} />
+          <ProviderRun key={user.id + scenario} scenario={scenario} />
         </>
       )}
     </section>
@@ -286,8 +381,8 @@ export default function PixPilot() {
           </span>
           <h1>Teste de pagamento por Pix</h1>
           <p>
-            Experimente o pagamento de um atendimento de R$ 620. A simulação funciona sem conta no Asaas
-            e usa valores fictícios.
+            Experimente o pagamento de um atendimento de R$ 620. A simulação funciona sem conta no Asaas e usa
+            valores fictícios.
           </p>
         </header>
         <Demonstration />

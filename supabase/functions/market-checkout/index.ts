@@ -10,13 +10,14 @@ import {
   shopSummary,
   uuid,
 } from './checkout.mjs';
-import { asaasClient, sandboxConfigured } from '../asaas-pix-teste/pilot.mjs';
+import { asaasClient, sandboxConfigured, sandboxRelease } from '../asaas-pix-teste/sandbox.mjs';
 
 const env = (k: string) => Deno.env.get(k) || '';
 const project = env('SUPABASE_URL');
 const db = createClient(project, env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
 const key = env('ASAAS_SANDBOX_API_KEY'),
   customer = env('ASAAS_SANDBOX_CUSTOMER_ID');
+const release = sandboxRelease(key, env('ASAAS_SANDBOX_MAIN_API_KEY'));
 const shop = env('ASAAS_MARKET_SANDBOX_SHOP_ID'),
   buyer = env('ASAAS_MARKET_SANDBOX_BUYER_ID');
 const hook = env('ASAAS_MARKET_SANDBOX_WEBHOOK_TOKEN');
@@ -155,7 +156,7 @@ Deno.serve(async (req) => {
     if (error || !user) return reply({ error: 'Entre novamente.' }, 401);
     const me = user.id;
     if (input.action === 'options')
-      return reply({ sandboxShop: eligible(me, shop) ? shop : null, maxInstallments: cap });
+      return reply({ sandboxShop: release && eligible(me, shop) ? shop : null, maxInstallments: cap });
     if (input.action === 'prepare') {
       const address = addressOf(input.address),
         lines = linesOf(input.lines);
@@ -211,9 +212,14 @@ Deno.serve(async (req) => {
           return reply({ error: 'Não foi possível validar o frete. Consulte a entrega novamente.' }, 409);
         rates = (await response.json()).quotes || [];
       }
-      const shops = shopSummary(lines, offers.data, input.choices, rates, (s: string) => eligible(me, s));
-      for (const s of Object.values(shops) as any[])
-        s.maxInstallments = s.method === 'CREDIT_CARD' ? cap : 1;
+      const shops = shopSummary(
+        lines,
+        offers.data,
+        input.choices,
+        rates,
+        (s: string) => !!release && eligible(me, s),
+      );
+      for (const s of Object.values(shops) as any[]) s.maxInstallments = s.method === 'CREDIT_CARD' ? cap : 1;
       const save = await db
         .from('market_checkout_quotes')
         .insert({ id: input.id, buyer_id: me, lines, address, shops });
@@ -233,6 +239,8 @@ Deno.serve(async (req) => {
       return reply({ error: 'Cobrança indisponível para este pedido.' }, 409);
     const api = asaasClient(key, customer);
     if (input.action === 'pay' && row.state === 'ready') {
+      if (!release)
+        return reply({ error: 'Configure a conta principal de teste para liberar a garantia.' }, 409);
       const claim = await db.rpc('market_checkout_claim', { p_request: row.request_id, p_buyer: me });
       if (claim.error?.code === 'PST01')
         return reply({ error: 'Estoque insuficiente. Revise a quantidade ou escolha outro anúncio.' }, 409);
@@ -300,16 +308,25 @@ Deno.serve(async (req) => {
       }
     }
     if (input.action === 'delivery') {
-      await receiveOrder(api, row, customer, input.result, async (result: string, escrows: string[]) => {
-        const claim = await db.rpc('market_checkout_delivery', {
-          p_request: row.request_id,
-          p_buyer: me,
-          p_result: result,
-          p_escrows: escrows,
-        });
-        if (claim.error) throw Error();
-        return claim.data === true;
-      });
+      if (input.result === 'complete' && !release)
+        return reply({ error: 'Configure a conta principal de teste antes de confirmar a entrega.' }, 409);
+      await receiveOrder(
+        api,
+        row,
+        customer,
+        input.result,
+        async (result: string, escrows: string[]) => {
+          const claim = await db.rpc('market_checkout_delivery', {
+            p_request: row.request_id,
+            p_buyer: me,
+            p_result: result,
+            p_escrows: escrows,
+          });
+          if (claim.error) throw Error();
+          return claim.data === true;
+        },
+        release,
+      );
       const latest = await db.from(table).select(fields).eq('request_id', row.request_id).single();
       if (latest.error) throw Error();
       Object.assign(row, latest.data);
